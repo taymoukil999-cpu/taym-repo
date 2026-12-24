@@ -1,8 +1,8 @@
 Package: com.ztr.zglass
 Name: ZGlass
-Version: 3.0.0
+Version: 4.0.0
 Architecture: iphoneos-arm
-Description: Liquid Glass for iOS 15. Floating glass dock with drawn Phone/Safari/Messages/Music icons and a glass top bar with clock, date and battery %, real blur, specular highlights, springy appear. Visual overlay only - icons are decorative and touches pass through. Deep live settings in Settings > ZGlass. By taym / ZTR.
+Description: Deep Liquid Glass system for iOS 15: glass dock + top bar, tall iOS 26-style lock clock, passcode glass dots, CC glass panel, widget glass cards, glass banner. Layered blur, specular, chromatic edge, continuous corners. Visual overlay, touches pass through. Deep live settings. By taym / ZTR.
 Maintainer: taym
 Author: taym
 Section: Tweaks

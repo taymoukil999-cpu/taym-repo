@@ -9,59 +9,57 @@
 		<key>label</key>
 		<string>ZGlass</string>
 	</dict>
-	<key>title</key>
-	<string>ZGlass</string>
 	<key>items</key>
 	<array>
 		<dict>
 			<key>cell</key>
 			<string>PSGroupCell</string>
-			<key>label</key>
-			<string>ZGlass 3.0.0 by taym / ZTR</string>
 			<key>footerText</key>
-			<string>Liquid Glass dock and top bar with real blur. Visual overlay only: the dock icons are decorative (not tappable) and touches pass through to your Home Screen. All changes apply live, no respring needed.</string>
+			<string>Deep Liquid Glass system: dock, top bar, tall lock clock, passcode dots, CC panel, widget cards, glass banner. Layered blur + specular + chromatic edge illusion (no true Metal refraction). Visual overlay only, touches pass through. Live settings, no respring.</string>
+			<key>label</key>
+			<string>ZGlass 4.0.0 by taym / ZTR</string>
 		</dict>
 		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zglass/prefsChanged</string>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>Enabled</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
 			<string>com.ztr.zglass</string>
 			<key>key</key>
 			<string>enabled</string>
-			<key>PostNotification</key>
-			<string>com.ztr.zglass/prefsChanged</string>
+			<key>label</key>
+			<string>Enabled</string>
 		</dict>
 		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zglass/prefsChanged</string>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>Show dock</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
 			<string>com.ztr.zglass</string>
 			<key>key</key>
 			<string>showDock</string>
-			<key>PostNotification</key>
-			<string>com.ztr.zglass/prefsChanged</string>
+			<key>label</key>
+			<string>Show dock</string>
 		</dict>
 		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zglass/prefsChanged</string>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>Show top bar</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
 			<string>com.ztr.zglass</string>
 			<key>key</key>
 			<string>showTop</string>
-			<key>PostNotification</key>
-			<string>com.ztr.zglass/prefsChanged</string>
+			<key>label</key>
+			<string>Show top bar</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -70,51 +68,51 @@
 			<string>Glass</string>
 		</dict>
 		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zglass/prefsChanged</string>
 			<key>cell</key>
 			<string>PSSliderCell</string>
-			<key>label</key>
-			<string>Glass opacity</string>
 			<key>default</key>
 			<real>0.8</real>
-			<key>min</key>
-			<real>0.1</real>
-			<key>max</key>
-			<real>1.0</real>
-			<key>showValue</key>
-			<true/>
 			<key>defaults</key>
 			<string>com.ztr.zglass</string>
 			<key>key</key>
 			<string>opacity</string>
-			<key>PostNotification</key>
-			<string>com.ztr.zglass/prefsChanged</string>
+			<key>label</key>
+			<string>Glass opacity</string>
+			<key>max</key>
+			<real>1.0</real>
+			<key>min</key>
+			<real>0.1</real>
+			<key>showValue</key>
+			<true/>
 		</dict>
 		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zglass/prefsChanged</string>
 			<key>cell</key>
 			<string>PSLinkListCell</string>
-			<key>label</key>
-			<string>Blur style</string>
 			<key>default</key>
 			<integer>0</integer>
 			<key>defaults</key>
 			<string>com.ztr.zglass</string>
 			<key>key</key>
 			<string>blurStyle</string>
-			<key>PostNotification</key>
-			<string>com.ztr.zglass/prefsChanged</string>
-			<key>validValues</key>
-			<array>
-				<integer>0</integer>
-				<integer>1</integer>
-				<integer>2</integer>
-				<integer>3</integer>
-			</array>
+			<key>label</key>
+			<string>Blur style</string>
 			<key>validTitles</key>
 			<array>
 				<string>Dark</string>
 				<string>Light</string>
 				<string>Extra Dark</string>
 				<string>Ultra Thin</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+				<integer>3</integer>
 			</array>
 		</dict>
 		<dict>
@@ -124,86 +122,78 @@
 			<string>Dock</string>
 		</dict>
 		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zglass/prefsChanged</string>
 			<key>cell</key>
 			<string>PSSliderCell</string>
-			<key>label</key>
-			<string>Corner radius</string>
 			<key>default</key>
 			<integer>28</integer>
-			<key>min</key>
-			<integer>0</integer>
-			<key>max</key>
-			<integer>42</integer>
-			<key>showValue</key>
-			<true/>
 			<key>defaults</key>
 			<string>com.ztr.zglass</string>
 			<key>key</key>
 			<string>dockCorner</string>
-			<key>PostNotification</key>
-			<string>com.ztr.zglass/prefsChanged</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSliderCell</string>
 			<key>label</key>
-			<string>Bottom offset</string>
-			<key>default</key>
-			<integer>18</integer>
+			<string>Corner radius</string>
+			<key>max</key>
+			<integer>42</integer>
 			<key>min</key>
 			<integer>0</integer>
-			<key>max</key>
-			<integer>60</integer>
 			<key>showValue</key>
 			<true/>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zglass/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<integer>18</integer>
 			<key>defaults</key>
 			<string>com.ztr.zglass</string>
 			<key>key</key>
 			<string>dockBottom</string>
-			<key>PostNotification</key>
-			<string>com.ztr.zglass/prefsChanged</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSliderCell</string>
 			<key>label</key>
-			<string>Width</string>
-			<key>default</key>
-			<real>1.0</real>
-			<key>min</key>
-			<real>0.7</real>
+			<string>Bottom offset</string>
 			<key>max</key>
-			<real>1.0</real>
+			<integer>60</integer>
+			<key>min</key>
+			<integer>0</integer>
 			<key>showValue</key>
 			<true/>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zglass/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>1.0</real>
 			<key>defaults</key>
 			<string>com.ztr.zglass</string>
 			<key>key</key>
 			<string>dockWidth</string>
-			<key>PostNotification</key>
-			<string>com.ztr.zglass/prefsChanged</string>
+			<key>label</key>
+			<string>Width</string>
+			<key>max</key>
+			<real>1.0</real>
+			<key>min</key>
+			<real>0.7</real>
+			<key>showValue</key>
+			<true/>
 		</dict>
 		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zglass/prefsChanged</string>
 			<key>cell</key>
 			<string>PSLinkListCell</string>
-			<key>label</key>
-			<string>Icon color</string>
 			<key>default</key>
 			<integer>0</integer>
 			<key>defaults</key>
 			<string>com.ztr.zglass</string>
 			<key>key</key>
 			<string>iconColor</string>
-			<key>PostNotification</key>
-			<string>com.ztr.zglass/prefsChanged</string>
-			<key>validValues</key>
-			<array>
-				<integer>0</integer>
-				<integer>1</integer>
-				<integer>2</integer>
-				<integer>3</integer>
-				<integer>4</integer>
-			</array>
+			<key>label</key>
+			<string>Icon color</string>
 			<key>validTitles</key>
 			<array>
 				<string>White</string>
@@ -212,20 +202,28 @@
 				<string>Red</string>
 				<string>Gold</string>
 			</array>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+				<integer>3</integer>
+				<integer>4</integer>
+			</array>
 		</dict>
 		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zglass/prefsChanged</string>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>Show labels</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
 			<string>com.ztr.zglass</string>
 			<key>key</key>
 			<string>showLabels</string>
-			<key>PostNotification</key>
-			<string>com.ztr.zglass/prefsChanged</string>
+			<key>label</key>
+			<string>Show labels</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -234,87 +232,307 @@
 			<string>Top Bar</string>
 		</dict>
 		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zglass/prefsChanged</string>
 			<key>cell</key>
 			<string>PSSliderCell</string>
-			<key>label</key>
-			<string>Height</string>
 			<key>default</key>
 			<integer>46</integer>
-			<key>min</key>
-			<integer>34</integer>
-			<key>max</key>
-			<integer>72</integer>
-			<key>showValue</key>
-			<true/>
 			<key>defaults</key>
 			<string>com.ztr.zglass</string>
 			<key>key</key>
 			<string>topHeight</string>
-			<key>PostNotification</key>
-			<string>com.ztr.zglass/prefsChanged</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSliderCell</string>
 			<key>label</key>
-			<string>Position from top</string>
-			<key>default</key>
-			<integer>34</integer>
-			<key>min</key>
-			<integer>0</integer>
+			<string>Height</string>
 			<key>max</key>
-			<integer>90</integer>
+			<integer>72</integer>
+			<key>min</key>
+			<integer>34</integer>
 			<key>showValue</key>
 			<true/>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zglass/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<integer>34</integer>
 			<key>defaults</key>
 			<string>com.ztr.zglass</string>
 			<key>key</key>
 			<string>topY</string>
-			<key>PostNotification</key>
-			<string>com.ztr.zglass/prefsChanged</string>
+			<key>label</key>
+			<string>Position from top</string>
+			<key>max</key>
+			<integer>90</integer>
+			<key>min</key>
+			<integer>0</integer>
+			<key>showValue</key>
+			<true/>
 		</dict>
 		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zglass/prefsChanged</string>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>Show date</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
 			<string>com.ztr.zglass</string>
 			<key>key</key>
 			<string>showDate</string>
-			<key>PostNotification</key>
-			<string>com.ztr.zglass/prefsChanged</string>
+			<key>label</key>
+			<string>Show date</string>
 		</dict>
 		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zglass/prefsChanged</string>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>Show battery</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
 			<string>com.ztr.zglass</string>
 			<key>key</key>
 			<string>showBattery</string>
-			<key>PostNotification</key>
-			<string>com.ztr.zglass/prefsChanged</string>
+			<key>label</key>
+			<string>Show battery</string>
 		</dict>
 		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zglass/prefsChanged</string>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
-			<key>label</key>
-			<string>24-hour clock</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
 			<string>com.ztr.zglass</string>
 			<key>key</key>
 			<string>clock24h</string>
+			<key>label</key>
+			<string>24-hour clock</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Liquid Glass Surfaces</string>
+		</dict>
+		<dict>
 			<key>PostNotification</key>
 			<string>com.ztr.zglass/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zglass</string>
+			<key>key</key>
+			<string>lockClock</string>
+			<key>label</key>
+			<string>Tall lock clock</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zglass/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.ztr.zglass</string>
+			<key>key</key>
+			<string>passDots</string>
+			<key>label</key>
+			<string>Passcode glass dots</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zglass/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.ztr.zglass</string>
+			<key>key</key>
+			<string>ccPanel</string>
+			<key>label</key>
+			<string>CC glass panel</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zglass/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.ztr.zglass</string>
+			<key>key</key>
+			<string>widgets</string>
+			<key>label</key>
+			<string>Widget glass cards</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zglass/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.ztr.zglass</string>
+			<key>key</key>
+			<string>banner</string>
+			<key>label</key>
+			<string>Glass banner on unlock</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Glass Depth</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zglass/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>0.6</real>
+			<key>defaults</key>
+			<string>com.ztr.zglass</string>
+			<key>key</key>
+			<string>specular</string>
+			<key>label</key>
+			<string>Specular intensity</string>
+			<key>max</key>
+			<integer>1</integer>
+			<key>min</key>
+			<integer>0</integer>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zglass/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>0.6</real>
+			<key>defaults</key>
+			<string>com.ztr.zglass</string>
+			<key>key</key>
+			<string>refraction</string>
+			<key>label</key>
+			<string>Refraction edge</string>
+			<key>max</key>
+			<integer>1</integer>
+			<key>min</key>
+			<integer>0</integer>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zglass/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>1.0</real>
+			<key>defaults</key>
+			<string>com.ztr.zglass</string>
+			<key>key</key>
+			<string>cornerScale</string>
+			<key>label</key>
+			<string>Corner scale</string>
+			<key>max</key>
+			<real>1.6</real>
+			<key>min</key>
+			<real>0.4</real>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zglass/prefsChanged</string>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>defaults</key>
+			<string>com.ztr.zglass</string>
+			<key>key</key>
+			<string>tint</string>
+			<key>label</key>
+			<string>Glass tint</string>
+			<key>validTitles</key>
+			<array>
+				<string>Clear</string>
+				<string>Blue</string>
+				<string>Green</string>
+				<string>Pink</string>
+				<string>Gold</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+				<integer>3</integer>
+				<integer>4</integer>
+			</array>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Animation</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zglass/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>1.0</real>
+			<key>defaults</key>
+			<string>com.ztr.zglass</string>
+			<key>key</key>
+			<string>springSpeed</string>
+			<key>label</key>
+			<string>Spring speed</string>
+			<key>max</key>
+			<real>2.0</real>
+			<key>min</key>
+			<real>0.4</real>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zglass/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>0.6</real>
+			<key>defaults</key>
+			<string>com.ztr.zglass</string>
+			<key>key</key>
+			<string>springBounce</string>
+			<key>label</key>
+			<string>Spring bounce</string>
+			<key>max</key>
+			<integer>1</integer>
+			<key>min</key>
+			<integer>0</integer>
+			<key>showValue</key>
+			<true/>
 		</dict>
 	</array>
+	<key>title</key>
+	<string>ZGlass</string>
 </dict>
 </plist>

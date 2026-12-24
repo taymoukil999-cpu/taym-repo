@@ -1,5 +1,10 @@
 void *memcpy(void *, const void *, unsigned long);
-// ZGlass 3.0.0 — Liquid Glass dock + top bar by taym (ZTR)
+// ZGlass 4.0.0 — deep Liquid Glass system by taym (ZTR)
+// Original code, concept-inspired by iOS 26 Liquid Glass: layered blur,
+// specular highlight, chromatic edge gradient, inner shadow, continuous
+// corners on dock/top bar + tall lock clock, passcode dots, CC-style
+// floating panel, widget glass cards and glass banner. No true Metal
+// refraction (honest limit): refraction is a layered illusion.
 // SpringBoard only. Floating glass dock (Phone / Safari / Messages /
 // Music vector icons, drawn with CAShapeLayer — no emoji) and a glass
 // top bar (clock, date, battery %) with real UIVisualEffectView blur,
@@ -77,6 +82,7 @@ int snprintf(char *, unsigned long, const char *, ...);
 - (void)setShadowRadius:(CGFloat)r;
 - (void)setShadowOffset:(CGSize)s;
 - (void)setShadowPath:(void *)p;
+- (void)setCornerCurve:(id)c;
 @end
 @interface CAShapeLayer : CALayer
 + (id)layer;
@@ -185,6 +191,11 @@ static double pDockWidth = 1.0;      // 0.7..1.0 of the inset width
 static long pIconColor = 0;          // 0 White, 1 Green, 2 Blue, 3 Red, 4 Gold
 static double pTopHeight = 46;       // 34..72
 static double pTopY = 34;            // pts from the top edge, 0..90
+// 4.0 surfaces + glass depth
+static BOOL pLockClock = YES, pPassDots = NO, pCCPanel = NO, pWidgets = NO, pBanner = NO;
+static double pSpecular = 0.6, pRefraction = 0.6, pCornerScale = 1.0;
+static double pSpringSpeed = 1.0, pSpringBounce = 0.6;
+static long pTint = 0;               // 0 Clear 1 Blue 2 Green 3 Pink 4 Gold
 
 static double ZGClamp(double v, double lo, double hi) { return v < lo ? lo : (v > hi ? hi : v); }
 static CFTypeRef ZGPref(const char *key) {
@@ -221,6 +232,17 @@ static void ZGLoadPrefs(void) {
     pIconColor   = (long)ZGPrefNum("iconColor", 0, 0, 4);
     pTopHeight   = ZGPrefNum("topHeight", 46, 34, 72);
     pTopY        = ZGPrefNum("topY", 34, 0, 90);
+    pLockClock   = ZGPrefBool("lockClock", YES);
+    pPassDots    = ZGPrefBool("passDots", NO);
+    pCCPanel     = ZGPrefBool("ccPanel", NO);
+    pWidgets     = ZGPrefBool("widgets", NO);
+    pBanner      = ZGPrefBool("banner", NO);
+    pSpecular    = ZGPrefNum("specular", 0.6, 0, 1);
+    pRefraction  = ZGPrefNum("refraction", 0.6, 0, 1);
+    pCornerScale = ZGPrefNum("cornerScale", 1.0, 0.4, 1.6);
+    pSpringSpeed = ZGPrefNum("springSpeed", 1.0, 0.4, 2.0);
+    pSpringBounce= ZGPrefNum("springBounce", 0.6, 0, 1);
+    pTint        = (long)ZGPrefNum("tint", 0, 0, 4);
 }
 
 // ---- state ----
@@ -246,6 +268,42 @@ static CGRect gDockBoxFrame = {{0, 0}, {0, 0}}, gTopBoxFrame = {{0, 0}, {0, 0}};
 static double gDockP = 1, gDockV = 0, gTopP = 1, gTopV = 0;
 static BOOL gDockAnim = NO, gTopAnim = NO;
 static NSTimer *gAnimTimer = nil;
+// 4.0 extra surfaces: 0 lock, 1 cc, 2 widgets, 3 banner
+static UIWindow *gXWin[4] = {nil,nil,nil,nil};
+static UIView *gXBox[4] = {nil,nil,nil,nil};
+static UIView *gXClip[4] = {nil,nil,nil,nil};
+static UIVisualEffectView *gXBlur[4] = {nil,nil,nil,nil};
+static UIView *gXSheen[4] = {nil,nil,nil,nil};
+static UIView *gXHi[4] = {nil,nil,nil,nil};
+static UIView *gXContent[4] = {nil,nil,nil,nil};
+static BOOL gXWas[4] = {NO,NO,NO,NO};
+static double gXP[4] = {1,1,1,1}, gXV[4] = {0,0,0,0};
+static BOOL gXAnim[4] = {NO,NO,NO,NO};
+static UILabel *gLockTime = nil, *gLockDate = nil, *gWidgetA = nil, *gWidgetB = nil, *gBannerT = nil;
+static UIView *gDots[6] = {nil,nil,nil,nil,nil,nil};
+static UIView *gCCCircles[4] = {nil,nil,nil,nil};
+static UILabel *gCCLabels[4] = {nil,nil,nil,nil};
+static BOOL gWasLocked = NO;
+static double gBannerUntil = 0;
+static id ZGC(CGFloat r, CGFloat g, CGFloat b, CGFloat a);
+static id ZGTintColor(double a) {
+    switch (pTint) {
+        case 1: return ZGC(0.25,0.55,1,a);
+        case 2: return ZGC(0.2,0.82,0.4,a);
+        case 3: return ZGC(1,0.45,0.65,a);
+        case 4: return ZGC(1,0.8,0.3,a);
+        default: return ZGC(1,1,1,a*0.35);
+    }
+}
+static BOOL ZGIsLocked(void) {
+    @try {
+        Class c = objc_getClass("SBLockScreenManager");
+        if (!c) return NO;
+        id m = objc_msgSend((id)c, sel_registerName("sharedInstance"));
+        if (!m) return NO;
+        return (BOOL)(long)objc_msgSend(m, sel_registerName("isUILocked"));
+    } @catch (id e) { return NO; }
+}
 
 static id ZGC(CGFloat r, CGFloat g, CGFloat b, CGFloat a) {
     return [UIColor colorWithRed:r green:g blue:b alpha:a];
@@ -379,15 +437,19 @@ static void ZGLayoutPanel(UIView *box, UIView *clip, UIVisualEffectView *blur,
     [clip setFrame:full];
     [blur setFrame:full];
     [content setFrame:full];
+    corner = corner * pCornerScale;
+    double maxC = (w < h ? w : h) / 2; if (corner > maxC) corner = maxC;
     [[clip layer] setCornerRadius:corner];
+    @try { [[clip layer] setCornerCurve:[NSString stringWithUTF8String:"continuous"]]; } @catch (id e) {}
     [[clip layer] setMasksToBounds:YES];
-    [[clip layer] setBorderWidth:0.8];
-    [[clip layer] setBorderColor:[(ZGIsLight() ? ZGC(0, 0, 0, 0.14) : ZGC(1, 1, 1, 0.3)) CGColor]];
+    // chromatic edge + inner shadow illusion: tinted thicker border
+    [[clip layer] setBorderWidth:0.8 + pRefraction * 1.4];
+    [[clip layer] setBorderColor:[ZGTintColor(0.18 + pRefraction * 0.35) CGColor]];
     [blur setAlpha:(CGFloat)pOpacity];
-    [sheen setFrame:CGRectMake(0, 0, w, h * 0.5)];
-    [sheen setBackgroundColor:ZGC(1, 1, 1, ZGIsLight() ? 0.18 : 0.08)];
-    [hi setFrame:CGRectMake(16, 1.5, w - 32, 1.5)];   // specular top highlight
-    [hi setBackgroundColor:ZGC(1, 1, 1, ZGIsLight() ? 0.7 : 0.5)];
+    [sheen setFrame:CGRectMake(0, 0, w, h * 0.55)];
+    [sheen setBackgroundColor:ZGTintColor((ZGIsLight() ? 0.22 : 0.12) * (0.4 + pSpecular))];
+    [hi setFrame:CGRectMake(16, 1.5, w - 32, 1.5 + pSpecular * 1.5)];
+    [hi setBackgroundColor:ZGC(1, 1, 1, (ZGIsLight() ? 0.75 : 0.55) * (0.25 + pSpecular))];
     [[hi layer] setCornerRadius:0.75];
     [[box layer] setShadowColor:[[UIColor blackColor] CGColor]];
     [[box layer] setShadowOpacity:0.32];
@@ -427,7 +489,7 @@ static void ZGStartAppear(BOOL dock) {
 }
 static BOOL ZGStepSpring(double *p, double *v) {   // returns YES when settled
     double dt = 1.0 / 60.0;
-    *v += ((1 - *p) * 170 - *v * 15) * dt;         // underdamped: gentle overshoot
+    *v += ((1 - *p) * 170 * pSpringSpeed - *v * (22 - pSpringBounce * 12)) * dt;
     *p += *v * dt;
     double d = 1 - *p; if (d < 0) d = -d;
     double av = *v; if (av < 0) av = -av;
@@ -448,7 +510,7 @@ static void ZGUpdate(void) {
     if (topVisible && !gTopWasVisible) ZGStartAppear(NO);
     gDockWasVisible = dockVisible;
     gTopWasVisible = topVisible;
-    if (!dockVisible && !topVisible) return;
+    // extra surfaces (lock clock etc.) still update below
 
     if (pBlurStyle != gLastBlurStyle) {
         id effect = [UIBlurEffect effectWithStyle:ZGBlurEffectStyle()];
@@ -542,6 +604,89 @@ static void ZGUpdate(void) {
             ZGDrawBattery(pct, state);
         }
     }
+    // ---- 4.0 extra surfaces ----
+    BOOL locked = ZGIsLocked();
+    if (gWasLocked && !locked && pBanner) gBannerUntil = time(0) + 4;
+    gWasLocked = locked;
+    BOOL xvis[4];
+    xvis[0] = pEnabled && pLockClock && locked && !landscape;
+    xvis[1] = pEnabled && pCCPanel && !locked && !landscape;
+    xvis[2] = pEnabled && pWidgets && !locked && !landscape;
+    xvis[3] = pEnabled && pBanner && !locked && !landscape && time(0) < gBannerUntil;
+    for (int i = 0; i < 4; i++) {
+        if (!gXWin[i]) continue;
+        [gXWin[i] setHidden:!xvis[i]];
+        if (xvis[i] && !gXWas[i]) {
+            gXP[i] = 0; gXV[i] = 0; gXAnim[i] = YES;
+            ZGApplyAppear(gXBox[i], 0, i == 0 ? -20 : 18);
+            if (!gAnimTimer) gAnimTimer = [NSTimer scheduledTimerWithTimeInterval:1.0/60.0 target:gTicker selector:sel_registerName("animTick:") userInfo:nil repeats:YES];
+        }
+        gXWas[i] = xvis[i];
+        if (xvis[i] && pBlurStyle != gLastBlurStyle)
+            [gXBlur[i] setEffect:[UIBlurEffect effectWithStyle:ZGBlurEffectStyle()]];
+    }
+    if (xvis[0]) { // tall iOS26-style lock clock
+        double w = W - 56, h = pPassDots ? 252 : 208;
+        [gXWin[0] setFrame:CGRectMake(28 - ZG_MARGIN, 92 - ZG_MARGIN, w + 2*ZG_MARGIN, h + 2*ZG_MARGIN)];
+        [gXBox[0] setFrame:CGRectMake(ZG_MARGIN, ZG_MARGIN, w, h)];
+        ZGLayoutPanel(gXBox[0], gXClip[0], gXBlur[0], gXSheen[0], gXHi[0], gXContent[0], w, h, 44);
+        time_t now = time(0); struct tm *lt = localtime(&now); char buf[64];
+        const char *days[7] = {"Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"};
+        const char *months[12] = {"January","February","March","April","May","June","July","August","September","October","November","December"};
+        snprintf(buf, sizeof(buf), "%s, %d %s", days[lt->tm_wday], lt->tm_mday, months[lt->tm_mon]);
+        [gLockDate setText:[NSString stringWithUTF8String:buf]];
+        [gLockDate setFrame:CGRectMake(0, 22, w, 22)];
+        [gLockDate setTextColor:ZGTextColor()];
+        if (pClock24h) snprintf(buf, sizeof(buf), "%02d:%02d", lt->tm_hour, lt->tm_min);
+        else { int h12 = lt->tm_hour % 12; if (!h12) h12 = 12; snprintf(buf, sizeof(buf), "%d:%02d", h12, lt->tm_min); }
+        [gLockTime setText:[NSString stringWithUTF8String:buf]];
+        [gLockTime setFrame:CGRectMake(0, 44, w, 140)];
+        [gLockTime setTextColor:ZGTextColor()];
+        for (int d = 0; d < 6; d++) {
+            [gDots[d] setHidden:!pPassDots];
+            [gDots[d] setFrame:CGRectMake(w/2 - 75 + d * 27, h - 42, 14, 14)];
+            [gDots[d] setBackgroundColor:ZGC(1,1,1,0.25)];
+            [[gDots[d] layer] setCornerRadius:7];
+            [[gDots[d] layer] setBorderWidth:1.2];
+            [[gDots[d] layer] setBorderColor:[ZGTintColor(0.8) CGColor]];
+        }
+    }
+    if (xvis[1]) { // CC-style floating panel, right edge
+        double w = 76, h = 300;
+        [gXWin[1] setFrame:CGRectMake(W - w - 12 - ZG_MARGIN, (H - h)/2 - ZG_MARGIN, w + 2*ZG_MARGIN, h + 2*ZG_MARGIN)];
+        [gXBox[1] setFrame:CGRectMake(ZG_MARGIN, ZG_MARGIN, w, h)];
+        ZGLayoutPanel(gXBox[1], gXClip[1], gXBlur[1], gXSheen[1], gXHi[1], gXContent[1], w, h, 38);
+        for (int i = 0; i < 4; i++) {
+            [gCCCircles[i] setFrame:CGRectMake(13, 16 + i * 72, 50, 50)];
+            [gCCCircles[i] setBackgroundColor:i == 0 ? ZGC(0.25,0.55,1,0.85) : ZGC(1,1,1,0.18)];
+            [[gCCCircles[i] layer] setCornerRadius:25];
+            [gCCLabels[i] setFrame:CGRectMake(0, 68 + i * 72, w, 12)];
+            [gCCLabels[i] setTextColor:ZGTextColor()];
+        }
+    }
+    if (xvis[2]) { // widget glass cards above dock
+        double w = W - 28, h = 84;
+        double y = H - pDockBottom - (pShowLabels ? 92 : 76) - h - 14;
+        [gXWin[2] setFrame:CGRectMake(14 - ZG_MARGIN, y - ZG_MARGIN, w + 2*ZG_MARGIN, h + 2*ZG_MARGIN)];
+        [gXBox[2] setFrame:CGRectMake(ZG_MARGIN, ZG_MARGIN, w, h)];
+        ZGLayoutPanel(gXBox[2], gXClip[2], gXBlur[2], gXSheen[2], gXHi[2], gXContent[2], w, h, 28);
+        UIDevice *dev = [UIDevice currentDevice]; [dev setBatteryMonitoringEnabled:YES];
+        float lvl = [dev batteryLevel]; char buf[64];
+        snprintf(buf, sizeof(buf), "Battery %d%%", lvl >= 0 ? (int)(lvl*100+0.5f) : 0);
+        [gWidgetA setText:[NSString stringWithUTF8String:buf]];
+        [gWidgetA setFrame:CGRectMake(18, 14, w/2, 24)]; [gWidgetA setTextColor:ZGTextColor()];
+        [gWidgetB setFrame:CGRectMake(18, 42, w - 36, 20)];
+        [gWidgetB setTextColor:ZGIsLight() ? ZGC(0,0,0,0.6) : ZGC(1,1,1,0.75)];
+    }
+    if (xvis[3]) { // glass banner
+        double w = W - 28, h = 64;
+        double y = pTopY + (pShowTop ? pTopHeight + 10 : 0);
+        [gXWin[3] setFrame:CGRectMake(14 - ZG_MARGIN, y - ZG_MARGIN, w + 2*ZG_MARGIN, h + 2*ZG_MARGIN)];
+        [gXBox[3] setFrame:CGRectMake(ZG_MARGIN, ZG_MARGIN, w, h)];
+        ZGLayoutPanel(gXBox[3], gXClip[3], gXBlur[3], gXSheen[3], gXHi[3], gXContent[3], w, h, 24);
+        [gBannerT setFrame:CGRectMake(18, 10, w - 36, 44)];
+        [gBannerT setTextColor:ZGTextColor()];
+    }
     gLastBlurStyle = pBlurStyle;
 }
 
@@ -558,7 +703,13 @@ static void ZGUpdate(void) {
             if (ZGStepSpring(&gTopP, &gTopV)) { gTopAnim = NO; ZGResetAppear(gTopBox); }
             else ZGApplyAppear(gTopBox, gTopP, -18);
         }
-        if (!gDockAnim && !gTopAnim && gAnimTimer) {
+        BOOL xAny = NO;
+        for (int i = 0; i < 4; i++) if (gXAnim[i]) {
+            xAny = YES;
+            if (ZGStepSpring(&gXP[i], &gXV[i])) { gXAnim[i] = NO; ZGResetAppear(gXBox[i]); }
+            else ZGApplyAppear(gXBox[i], gXP[i], i == 0 ? -20 : 18);
+        }
+        if (!gDockAnim && !gTopAnim && !xAny && gAnimTimer) {
             [gAnimTimer invalidate];
             gAnimTimer = nil;
         }
@@ -681,6 +832,56 @@ static void ZGCreateInner(void) {
     gBattFill = ZGMakeShape([gBattView layer]);
     gBattBolt = ZGMakeShape([gBattView layer]);
     [gTopContent addSubview:gBattView];
+
+    // 4.0 extra surface windows (panel-sized, pass-through)
+    for (int i = 0; i < 4; i++) {
+        gXWin[i] = ZGMakeWindow(CGRectMake(0, 0, 120, 80));
+        // generic box: reuse ZGMakeBox machinery manually
+        UIView *box = [[UIView alloc] initWithFrame:CGRectMake(ZG_MARGIN, ZG_MARGIN, 100, 50)];
+        [box setBackgroundColor:[UIColor clearColor]]; [box setUserInteractionEnabled:NO];
+        UIView *clip = [[UIView alloc] initWithFrame:CGRectMake(0,0,100,50)];
+        [clip setBackgroundColor:[UIColor clearColor]]; [clip setUserInteractionEnabled:NO];
+        UIVisualEffectView *blur = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:ZGBlurEffectStyle()]];
+        [blur setUserInteractionEnabled:NO];
+        UIView *sheen = [[UIView alloc] initWithFrame:CGRectMake(0,0,100,25)]; [sheen setUserInteractionEnabled:NO];
+        UIView *hi = [[UIView alloc] initWithFrame:CGRectMake(16,1.5,68,2)]; [hi setUserInteractionEnabled:NO];
+        UIView *content = [[UIView alloc] initWithFrame:CGRectMake(0,0,100,50)];
+        [content setBackgroundColor:[UIColor clearColor]]; [content setUserInteractionEnabled:NO];
+        [clip addSubview:blur]; [clip addSubview:sheen]; [clip addSubview:hi]; [clip addSubview:content];
+        [box addSubview:clip];
+        [[[gXWin[i] rootViewController] view] addSubview:box];
+        gXBox[i] = box; gXClip[i] = clip; gXBlur[i] = blur; gXSheen[i] = sheen; gXHi[i] = hi; gXContent[i] = content;
+    }
+    gLockDate = [[UILabel alloc] initWithFrame:CGRectMake(0,22,300,22)];
+    [gLockDate setFont:[UIFont systemFontOfSize:16 weight:0.4]]; [gLockDate setTextAlignment:1];
+    [gLockDate setUserInteractionEnabled:NO]; [gXContent[0] addSubview:gLockDate];
+    gLockTime = [[UILabel alloc] initWithFrame:CGRectMake(0,44,300,140)];
+    [gLockTime setFont:[UIFont systemFontOfSize:108 weight:0.15]]; [gLockTime setTextAlignment:1];
+    [gLockTime setUserInteractionEnabled:NO]; [gXContent[0] addSubview:gLockTime];
+    for (int d = 0; d < 6; d++) {
+        gDots[d] = [[UIView alloc] initWithFrame:CGRectMake(0,0,14,14)];
+        [gDots[d] setUserInteractionEnabled:NO]; [gXContent[0] addSubview:gDots[d]];
+    }
+    const char *ccNames[4] = {"Wi-Fi","Bluetooth","Airplane","Focus"};
+    for (int i = 0; i < 4; i++) {
+        gCCCircles[i] = [[UIView alloc] initWithFrame:CGRectMake(13,16+i*72,50,50)];
+        [gCCCircles[i] setUserInteractionEnabled:NO]; [gXContent[1] addSubview:gCCCircles[i]];
+        gCCLabels[i] = [[UILabel alloc] initWithFrame:CGRectMake(0,68+i*72,76,12)];
+        [gCCLabels[i] setText:[NSString stringWithUTF8String:ccNames[i]]];
+        [gCCLabels[i] setFont:[UIFont systemFontOfSize:9 weight:0.4]]; [gCCLabels[i] setTextAlignment:1];
+        [gCCLabels[i] setUserInteractionEnabled:NO]; [gXContent[1] addSubview:gCCLabels[i]];
+    }
+    gWidgetA = [[UILabel alloc] initWithFrame:CGRectMake(18,14,180,24)];
+    [gWidgetA setFont:[UIFont systemFontOfSize:18 weight:0.5]]; [gWidgetA setUserInteractionEnabled:NO];
+    [gXContent[2] addSubview:gWidgetA];
+    gWidgetB = [[UILabel alloc] initWithFrame:CGRectMake(18,42,300,20)];
+    [gWidgetB setText:[NSString stringWithUTF8String:"ZGlass Liquid Glass widget"]];
+    [gWidgetB setFont:[UIFont systemFontOfSize:13 weight:0.3]]; [gWidgetB setUserInteractionEnabled:NO];
+    [gXContent[2] addSubview:gWidgetB];
+    gBannerT = [[UILabel alloc] initWithFrame:CGRectMake(18,10,320,44)];
+    [gBannerT setText:[NSString stringWithUTF8String:"ZGlass\nLiquid Glass active"]];
+    [gBannerT setFont:[UIFont systemFontOfSize:14 weight:0.4]]; [gBannerT setUserInteractionEnabled:NO];
+    [gXContent[3] addSubview:gBannerT];
 
     gTicker = [[ZGlassTicker alloc] init];
     [NSTimer scheduledTimerWithTimeInterval:1.0 target:gTicker
