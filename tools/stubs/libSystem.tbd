@@ -1,0 +1,8 @@
+--- !tapi-tbd
+tbd-version: 4
+targets: [ arm64-ios ]
+install-name: '/usr/lib/libSystem.B.dylib'
+exports:
+  - targets: [ arm64-ios ]
+    symbols: [ ___stack_chk_fail, ___stack_chk_guard, __dispatch_main_q, _dispatch_after_f, _dispatch_async_f, _dispatch_time, _localtime, _snprintf, _time ]
+...

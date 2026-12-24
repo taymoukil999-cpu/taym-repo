@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>entry</key>
+	<dict>
+		<key>cell</key><string>PSLinkCell</string>
+		<key>label</key><string>ZNotch</string>
+	</dict>
+	<key>title</key><string>ZNotch</string>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key><string>PSGroupCell</string>
+			<key>label</key><string>ZNotch by taym / ZTR</string>
+			<key>footerText</key><string>Free fake notch. Changes apply live, no respring needed.</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSwitchCell</string>
+			<key>label</key><string>Enabled</string>
+			<key>default</key><true/>
+			<key>defaults</key><string>com.ztr.znotch</string>
+			<key>key</key><string>enabled</string>
+			<key>PostNotification</key><string>com.ztr.znotch/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSwitchCell</string>
+			<key>label</key><string>Show time in notch</string>
+			<key>default</key><true/>
+			<key>defaults</key><string>com.ztr.znotch</string>
+			<key>key</key><string>showTime</string>
+			<key>PostNotification</key><string>com.ztr.znotch/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSwitchCell</string>
+			<key>label</key><string>Camera dot</string>
+			<key>default</key><true/>
+			<key>defaults</key><string>com.ztr.znotch</string>
+			<key>key</key><string>camera</string>
+			<key>PostNotification</key><string>com.ztr.znotch/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSwitchCell</string>
+			<key>label</key><string>Speaker slit</string>
+			<key>default</key><true/>
+			<key>defaults</key><string>com.ztr.znotch</string>
+			<key>key</key><string>speaker</string>
+			<key>PostNotification</key><string>com.ztr.znotch/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSGroupCell</string>
+			<key>label</key><string>Size</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSliderCell</string>
+			<key>label</key><string>Width</string>
+			<key>default</key><real>190</real>
+			<key>min</key><real>120</real>
+			<key>max</key><real>300</real>
+			<key>showValue</key><true/>
+			<key>defaults</key><string>com.ztr.znotch</string>
+			<key>key</key><string>width</string>
+			<key>PostNotification</key><string>com.ztr.znotch/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSliderCell</string>
+			<key>label</key><string>Height</string>
+			<key>default</key><real>30</real>
+			<key>min</key><real>20</real>
+			<key>max</key><real>50</real>
+			<key>showValue</key><true/>
+			<key>defaults</key><string>com.ztr.znotch</string>
+			<key>key</key><string>height</string>
+			<key>PostNotification</key><string>com.ztr.znotch/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSliderCell</string>
+			<key>label</key><string>Corner radius</string>
+			<key>default</key><real>18</real>
+			<key>min</key><real>0</real>
+			<key>max</key><real>30</real>
+			<key>showValue</key><true/>
+			<key>defaults</key><string>com.ztr.znotch</string>
+			<key>key</key><string>radius</string>
+			<key>PostNotification</key><string>com.ztr.znotch/prefsChanged</string>
+		</dict>
+	</array>
+</dict>
+</plist>

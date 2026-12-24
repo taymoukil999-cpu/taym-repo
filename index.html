@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZTR Repo — free tweaks by taym</title>
+<style>
+  body{font-family:-apple-system,system-ui,sans-serif;background:#0b0f0c;color:#eafff1;
+       margin:0;display:grid;place-items:center;min-height:100vh;text-align:center;padding:24px}
+  .card{max-width:420px}
+  .notch{width:190px;height:30px;background:#000;border:1px solid #2a3d2f;border-top:0;
+         border-radius:0 0 18px 18px;margin:0 auto 28px;display:flex;align-items:center;
+         justify-content:space-between;padding:0 16px;box-sizing:border-box;font-size:13px}
+  .dot{width:11px;height:11px;border-radius:50%;background:#0d1526}
+  h1{margin:.2em 0;font-size:34px} p{color:#b9d8c2;line-height:1.5}
+  a.btn{display:inline-block;margin:8px 4px;padding:13px 22px;border-radius:999px;
+        background:#1db954;color:#04150a;font-weight:700;text-decoration:none}
+  a.btn.alt{background:#16241a;color:#eafff1;border:1px solid #2a3d2f}
+  code{background:#16241a;padding:3px 8px;border-radius:8px;word-break:break-all}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="notch"><span id="clock">--:--</span><span class="dot"></span></div>
+  <h1>ZTR Repo</h1>
+  <p>Free jailbreak tweaks by <b>taym</b>. First tweak: <b>ZNotch</b> — a free fake notch
+     for home-button iPhones (iOS 15+), with camera dot, speaker slit and time inside.</p>
+  <p><a class="btn" id="sileo" href="#">Add to Sileo</a>
+     <a class="btn alt" id="zebra" href="#">Add to Zebra</a></p>
+  <p>Or add this source manually:<br><code id="url"></code></p>
+</div>
+<script>
+  const url = location.href.replace(/index\.html$/, "");
+  document.getElementById("url").textContent = url;
+  document.getElementById("sileo").href = "sileo://source/" + url;
+  document.getElementById("zebra").href = "zbra://sources/add/" + url;
+  const tick = () => document.getElementById("clock").textContent =
+    new Date().toTimeString().slice(0, 5);
+  tick(); setInterval(tick, 1000);
+</script>
+</body>
+</html>

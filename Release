@@ -1,0 +1,23 @@
+Origin: ZTR Repo
+Label: ZTR Repo
+Suite: stable
+Codename: ztr
+Version: 1.0
+Architectures: iphoneos-arm iphoneos-arm64
+Components: main
+Description: Free tweaks by taym / ZTR
+MD5Sum:
+ 250f840dc96b4b128914c87d4455003d 1170 Packages
+ 73543c573dfc4fed202d8203b8d63b5b 550 Packages.gz
+ 676955d21959d83817fc55745c09a475 646 Packages.bz2
+ 7f5d4349a7506655813bb04de483f98e 616 Packages.xz
+SHA1:
+ 1ccefea848d54f4c20af10290e5b3b32766452d0 1170 Packages
+ e7217298e5e076b0f7589c793188e853941061f1 550 Packages.gz
+ 252f323520cdcab4d01444a80e042472aa7b23bc 646 Packages.bz2
+ 6647e97ffbb52561759547bbf6d2711dfb03441b 616 Packages.xz
+SHA256:
+ c12c83d0a16eae045e016e137ae33bfe9dc1f63d954d92f343894dca96b058e8 1170 Packages
+ 6e98b193ec89bb9e35f6b7deb73dbdb46e3e34bcb010c4b2bc81fbd2e55f963e 550 Packages.gz
+ 89774e59368ddd255b81d6b22e79353a99d4614221a25580ad10f6f9092bdb25 646 Packages.bz2
+ 1cf6eb20df6ed0a3644c43252b64b248f20fc26130bd5b47dca18f2b70427dd9 616 Packages.xz

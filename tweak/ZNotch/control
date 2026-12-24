@@ -1,0 +1,9 @@
+Package: com.ztr.znotch
+Name: ZNotch
+Version: 1.0.0
+Architecture: iphoneos-arm
+Description: Free fake notch for home-button iPhones. Black notch overlay with camera dot, speaker slit and time inside. Settings > ZNotch. By taym / ZTR.
+Maintainer: taym
+Author: taym
+Section: Tweaks
+Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
