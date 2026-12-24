@@ -1,0 +1,10 @@
+Package: com.ztr.zbox
+Name: ZBox
+Version: 1.0.0
+Architecture: iphoneos-arm
+Description: Free original all-in-one customization: 32 real toggles for SpringBoard, Lock Screen, Status Bar, Switcher, Control Center and HUD. All off by default. By taym / ZTR.
+Maintainer: taym
+Author: taym
+Section: Tweaks
+Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
+Depiction: https://taymoukil999-cpu.github.io/taym-repo/depictions/com.ztr.zbox.json
