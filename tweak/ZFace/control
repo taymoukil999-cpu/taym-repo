@@ -1,8 +1,8 @@
 Package: com.ztr.zface
 Name: ZFace
-Version: 1.1.0
+Version: 2.0.0
 Architecture: iphoneos-arm
-Description: ZFace by taym / ZTR. iOS-style spring animation, small safe window, Settings > ZFace.
+Description: Morphy Face ID lock screen animation with deep Settings customization. Animation only, not real Face ID authentication. By taym / ZTR.
 Maintainer: taym
 Author: taym
 Section: Tweaks
