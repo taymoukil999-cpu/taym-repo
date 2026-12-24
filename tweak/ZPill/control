@@ -1,0 +1,10 @@
+Package: com.ztr.zpill
+Name: ZPill
+Version: 1.0.0
+Architecture: iphoneos-arm
+Description: Status-bar smart pill: time, date, battery ring, Now Playing, countdown, unlocks, storage. Tap to expand, long-press to switch. Deep Settings. By taym / ZTR.
+Maintainer: taym
+Author: taym
+Section: Tweaks
+Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
+Conflicts: com.ztr.zisland, com.ztr.znotch
