@@ -4,11 +4,11 @@
 # tools/stubs holds .tbd stubs for the system frameworks.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-VERSION=1.0.0
+VERSION=1.0.1
 LD64="$(command -v ld64.lld || ls /usr/lib/llvm-*/bin/ld64.lld | sort -V | tail -1)"
 mkdir -p build debs
 
-clang -target arm64-apple-ios15.0 -fobjc-arc -O2 -Wall \
+clang -target arm64-apple-ios15.0 -fobjc-arc -fobjc-exceptions -O2 -Wall \
   -c tweak/ZNotch/Tweak.m -o build/ZNotch.o
 "$LD64" -dylib -arch arm64 -adhoc_codesign \
   -platform_version ios 15.0.0 15.6.0 \

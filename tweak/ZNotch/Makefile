@@ -6,7 +6,7 @@ include $(THEOS)/makefiles/common.mk
 
 TWEAK_NAME := ZNotch
 ZNotch_FILES := Tweak.m
-ZNotch_CFLAGS := -fobjc-arc
+ZNotch_CFLAGS := -fobjc-arc -fobjc-exceptions
 ZNotch_FRAMEWORKS := UIKit QuartzCore
 
 include $(THEOS_MAKE_PATH)/tweak.mk

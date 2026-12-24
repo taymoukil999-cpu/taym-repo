@@ -1,28 +1,28 @@
 Package: com.ztr.znotch
-Version: 1.0.0
+Version: 1.0.1
 Architecture: iphoneos-arm64
 Maintainer: taym
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
-Filename: debs/com.ztr.znotch_1.0.0_iphoneos-arm64.deb
-Size: 6648
-MD5sum: f79eae9862041ca5ba2f3e40779664f5
-SHA1: 93f8fda0b883c1f363f9e0cc8bb4a65104025fac
-SHA256: 5dbdb2be69fee4e7d14a67f5425e6c50a7973ce88e183d3ef6373e4c267f6e17
+Filename: debs/com.ztr.znotch_1.0.1_iphoneos-arm64.deb
+Size: 6664
+MD5sum: 7bb95d352effb64a3eb21b1c8d59f426
+SHA1: 1cb90f2c71de8a3bca474789e4a06a9ccbdd9a82
+SHA256: 8bf875d3658e2f8eec3fb288515783ac5da56908dd6fcad1ab6ba6d0698e89b2
 Section: Tweaks
 Description: Free fake notch for home-button iPhones. Black notch overlay with camera dot, speaker slit and time inside. Settings > ZNotch. By taym / ZTR.
 Author: taym
 Name: ZNotch
 
 Package: com.ztr.znotch
-Version: 1.0.0
+Version: 1.0.1
 Architecture: iphoneos-arm
 Maintainer: taym
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
-Filename: debs/com.ztr.znotch_1.0.0_iphoneos-arm.deb
-Size: 6616
-MD5sum: 19b1549931ce9f102595ccb75b9eb848
-SHA1: 501ac639dc12f4a77b9dd89efb6c7e0c2996b97b
-SHA256: d3b7c9eb64c390182890ef5ec45bdafbb80d66923cd1f1dfc4e71a992a6d55fa
+Filename: debs/com.ztr.znotch_1.0.1_iphoneos-arm.deb
+Size: 6636
+MD5sum: af0f9b4f48dcabdf0a94bfbbaae6b6c1
+SHA1: be8df02b0ed11be086676a5b7241ab2809cd6f93
+SHA256: 62d35018819fc7e8629b5718b8b1bc612ca11b1324f104a4ce1e290b50757bbe
 Section: Tweaks
 Description: Free fake notch for home-button iPhones. Black notch overlay with camera dot, speaker slit and time inside. Settings > ZNotch. By taym / ZTR.
 Author: taym

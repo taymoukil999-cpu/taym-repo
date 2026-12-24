@@ -225,11 +225,15 @@ static void ZNUpdateLayout(void) {
 - (void)tick:(id)timer;
 @end
 @implementation ZNotchTicker
-- (void)tick:(id)timer { ZNUpdateLayout(); }
+- (void)tick:(id)timer { @try { ZNUpdateLayout(); } @catch (id e) {} }
 @end
 
+static void ZNCreateOverlayInner(void);
 static void ZNCreateOverlay(void *ctx) {
     (void)ctx;
+    @try { ZNCreateOverlayInner(); } @catch (id e) { gWindow = nil; }
+}
+static void ZNCreateOverlayInner(void) {
     if (gWindow) { ZNUpdateLayout(); return; }
     CGRect screen = [[UIScreen mainScreen] bounds];
     gWindow = [[UIWindow alloc] initWithFrame:screen];
@@ -282,31 +286,14 @@ static void ZNPrefsChanged(const void *center, void *observer, CFStringRef name,
     dispatch_async_f(&_dispatch_main_q, 0, ZNCreateOverlay);
 }
 
-// Swizzled SpringBoard launch: after the original runs, build the overlay.
-@interface ZNotchHook : NSObject
-- (void)znotch_applicationDidFinishLaunching:(id)app;
-@end
-@implementation ZNotchHook
-- (void)znotch_applicationDidFinishLaunching:(id)app {
-    [self znotch_applicationDidFinishLaunching:app]; // original, post-exchange
-    dispatch_after_f(dispatch_time(0, 800LL * 1000000LL), &_dispatch_main_q, 0, ZNCreateOverlay);
-}
-@end
 
 __attribute__((constructor))
 static void ZNotchInit(void) {
     ZNLoadPrefs();
-    Class sb = objc_getClass("SpringBoard");
-    if (sb) {
-        Method orig = class_getInstanceMethod(sb, sel_registerName("applicationDidFinishLaunching:"));
-        Method ours = class_getInstanceMethod(objc_getClass("ZNotchHook"),
-                                             sel_registerName("znotch_applicationDidFinishLaunching:"));
-        if (orig && ours) method_exchangeImplementations(orig, ours);
-    }
     CFStringRef name = ZNStr("com.ztr.znotch/prefsChanged");
     CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(),
                                     0, ZNPrefsChanged, name, 0, 4);
     CFRelease(name);
     // Fallback if injection happened after launch.
-    dispatch_after_f(dispatch_time(0, 3000LL * 1000000LL), &_dispatch_main_q, 0, ZNCreateOverlay);
+    dispatch_after_f(dispatch_time(0, 6000LL * 1000000LL), &_dispatch_main_q, 0, ZNCreateOverlay);
 }
