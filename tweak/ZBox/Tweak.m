@@ -1,4 +1,4 @@
-// ZBox 2.0 — free original all-in-one customization by taym (ZTR).
+// ZBox 3.0 — free original all-in-one customization by taym (ZTR).
 // Inspired by the IDEA of ultimate-customization tweaks; original code,
 // no copied code/assets, no DRM. 32 hide toggles (all OFF) plus colors,
 // sliders, custom text and actions — every default neutral/original, so
@@ -88,6 +88,18 @@ static double pLabelFontSize, pBadgeScale, pDockOpacity, pDockCornerRadius;
 static double pFolderOpacity, pIconScale, pAnimationSpeed;
 static char pCarrierText[64], pSwipeUpText[64], pLockGreeting[64];
 static BOOL pAlwaysBatteryPercent, pDoubleTapStatusBarLock, pLowPowerAuto;
+// 3.0 deeper customization (neutral defaults)
+static long pLockClockColor, pLockDateColor, pNotifTintColor, pFolderTitleColor;
+static long pPageDotColor, pHomeBarColor, pKeyboardTintColor, pCCModuleTintColor;
+static double pFolderIconRadius, pDockHeightScale, pBadgeOffsetX, pBadgeOffsetY;
+static double pLockClockSize, pLockDateSize, pNotifRadius, pNotifOpacity;
+static double pShortcutsScale, pShortcutsOpacity, pStatusBarScale, pBatteryScale;
+static double pSignalScale, pWifiScale, pStatusTimeSize, pCCModuleRadius;
+static double pCCBgOpacity, pCCLabelSize, pCCButtonScale, pSwitcherCardRadius;
+static double pSwitcherLabelSize, pSwitcherCardScale, pKeyboardKeyRadius;
+static double pFolderTitleSize, pFolderBgRadius, pPageDotScale, pSpotlightRadius;
+static double pSpotlightOpacity, pHomeBarScale, pHUDScale, pHUDRadius, pHUDOpacity;
+static BOOL pLabelShadow, pDisableHaptics, pSpringyAnimations, pDisableParallax;
 
 static BOOL ZBPref(const char *key, BOOL def) {
     BOOL r = def;
@@ -185,6 +197,50 @@ static void ZBLoadPrefs(void) {
     pAlwaysBatteryPercent = ZBPref("alwaysBatteryPercent", NO);
     pDoubleTapStatusBarLock = ZBPref("doubleTapStatusBarLock", NO);
     pLowPowerAuto = ZBPref("lowPowerAuto", NO);
+    pLockClockColor = ZBIntPref("lockClockColor", 0);
+    pLockDateColor = ZBIntPref("lockDateColor", 0);
+    pNotifTintColor = ZBIntPref("notifTintColor", 0);
+    pFolderTitleColor = ZBIntPref("folderTitleColor", 0);
+    pPageDotColor = ZBIntPref("pageDotColor", 0);
+    pHomeBarColor = ZBIntPref("homeBarColor", 0);
+    pKeyboardTintColor = ZBIntPref("keyboardTintColor", 0);
+    pCCModuleTintColor = ZBIntPref("ccModuleTintColor", 0);
+    pFolderIconRadius = ZBClamp(ZBDoublePref("folderIconRadius", 0), 0, 30);
+    pDockHeightScale = ZBClamp(ZBDoublePref("dockHeightScale", 1.0), 0.6, 1.6);
+    pBadgeOffsetX = ZBClamp(ZBDoublePref("badgeOffsetX", 0), -20, 20);
+    pBadgeOffsetY = ZBClamp(ZBDoublePref("badgeOffsetY", 0), -20, 20);
+    pLockClockSize = ZBClamp(ZBDoublePref("lockClockSize", 0), 0, 120);
+    pLockDateSize = ZBClamp(ZBDoublePref("lockDateSize", 0), 0, 40);
+    pNotifRadius = ZBClamp(ZBDoublePref("notifRadius", 0), 0, 40);
+    pNotifOpacity = ZBClamp(ZBDoublePref("notifOpacity", 1.0), 0.2, 1);
+    pShortcutsScale = ZBClamp(ZBDoublePref("shortcutsScale", 1.0), 0.5, 1.8);
+    pShortcutsOpacity = ZBClamp(ZBDoublePref("shortcutsOpacity", 1.0), 0, 1);
+    pStatusBarScale = ZBClamp(ZBDoublePref("statusBarScale", 1.0), 0.7, 1.4);
+    pBatteryScale = ZBClamp(ZBDoublePref("batteryScale", 1.0), 0.5, 2.0);
+    pSignalScale = ZBClamp(ZBDoublePref("signalScale", 1.0), 0.5, 2.0);
+    pWifiScale = ZBClamp(ZBDoublePref("wifiScale", 1.0), 0.5, 2.0);
+    pStatusTimeSize = ZBClamp(ZBDoublePref("statusTimeSize", 0), 0, 24);
+    pCCModuleRadius = ZBClamp(ZBDoublePref("ccModuleRadius", 0), 0, 40);
+    pCCBgOpacity = ZBClamp(ZBDoublePref("ccBgOpacity", 1.0), 0, 1);
+    pCCLabelSize = ZBClamp(ZBDoublePref("ccLabelSize", 0), 0, 24);
+    pCCButtonScale = ZBClamp(ZBDoublePref("ccButtonScale", 1.0), 0.6, 1.6);
+    pSwitcherCardRadius = ZBClamp(ZBDoublePref("switcherCardRadius", 0), 0, 50);
+    pSwitcherLabelSize = ZBClamp(ZBDoublePref("switcherLabelSize", 0), 0, 28);
+    pSwitcherCardScale = ZBClamp(ZBDoublePref("switcherCardScale", 1.0), 0.7, 1.2);
+    pKeyboardKeyRadius = ZBClamp(ZBDoublePref("keyboardKeyRadius", 0), 0, 20);
+    pFolderTitleSize = ZBClamp(ZBDoublePref("folderTitleSize", 0), 0, 36);
+    pFolderBgRadius = ZBClamp(ZBDoublePref("folderBgRadius", 0), 0, 50);
+    pPageDotScale = ZBClamp(ZBDoublePref("pageDotScale", 1.0), 0.5, 2.5);
+    pSpotlightRadius = ZBClamp(ZBDoublePref("spotlightRadius", 0), 0, 30);
+    pSpotlightOpacity = ZBClamp(ZBDoublePref("spotlightOpacity", 1.0), 0, 1);
+    pHomeBarScale = ZBClamp(ZBDoublePref("homeBarScale", 1.0), 0.3, 2.0);
+    pHUDScale = ZBClamp(ZBDoublePref("hudScale", 1.0), 0.5, 1.8);
+    pHUDRadius = ZBClamp(ZBDoublePref("hudRadius", 0), 0, 40);
+    pHUDOpacity = ZBClamp(ZBDoublePref("hudOpacity", 1.0), 0, 1);
+    pLabelShadow = ZBPref("labelShadow", NO);
+    pDisableHaptics = ZBPref("disableHaptics", NO);
+    pSpringyAnimations = ZBPref("springyAnimations", NO);
+    pDisableParallax = ZBPref("disableParallax", NO);
 }
 static void ZBPrefsChanged(const void *c, void *o, CFStringRef n, const void *obj, const void *info) {
     (void)c; (void)o; (void)n; (void)obj; (void)info;
@@ -229,6 +285,25 @@ static void ZBScaleView(id view, double scale) {
         ((void (*)(id, SEL, CGAffineTransform))objc_msgSend)(view, sel_registerName("setTransform:"), tr);
     } @catch (id e) {}
 }
+static void ZBLayerRadius(id view, double r) {
+    @try {
+        if (r > 0 && [view respondsToSelector:sel_registerName("layer")]) {
+            id layer = ((id (*)(id, SEL))objc_msgSend)(view, sel_registerName("layer"));
+            ((void (*)(id, SEL, double))objc_msgSend)(layer, sel_registerName("setCornerRadius:"), r);
+            ((void (*)(id, SEL, BOOL))objc_msgSend)(layer, sel_registerName("setMasksToBounds:"), YES);
+        }
+    } @catch (id e) {}
+}
+static void ZBFont(id view, double size, long color) {
+    @try {
+        if (size > 0) {
+            Class f = objc_getClass("UIFont");
+            id font = f ? ((id (*)(id, SEL, double))objc_msgSend)((id)f, sel_registerName("boldSystemFontOfSize:"), size) : nil;
+            ZBSet(view, "setFont:", font);
+        }
+        if (color > 0) ZBSet(view, "setTextColor:", ZBColor(color, 1.0));
+    } @catch (id e) {}
+}
 // Walk subviews applying one customization mode (depth-limited, guarded).
 static int zbWalkMode; static BOOL zbWalkDone;
 static void ZBWalk(id view, int depth) {
@@ -236,6 +311,12 @@ static void ZBWalk(id view, int depth) {
     @try {
         if (zbWalkMode == 1 && ZBClassHas(view, "Label")) { // icon label color/font
             ZBSet(view, "setTextColor:", ZBColor(pLabelColor, 1.0));
+            if (pLabelShadow && [view respondsToSelector:sel_registerName("layer")]) {
+                id ly = ((id (*)(id, SEL))objc_msgSend)(view, sel_registerName("layer"));
+                ZBSet(ly, "setShadowColor:", ZBColor(2, 1.0));
+                ((void (*)(id, SEL, double))objc_msgSend)(ly, sel_registerName("setShadowOpacity:"), 0.8);
+                ((void (*)(id, SEL, double))objc_msgSend)(ly, sel_registerName("setShadowRadius:"), 2.0);
+            }
             if (pLabelFontSize > 0) {
                 Class f = objc_getClass("UIFont");
                 id font = f ? ((id (*)(id, SEL, double))objc_msgSend)(
@@ -257,6 +338,34 @@ static void ZBWalk(id view, int depth) {
             }
         } else if (zbWalkMode == 4) { // folder tint
             ZBSet(view, "setBackgroundColor:", ZBColor(pFolderTintColor, pFolderOpacity));
+        } else if (zbWalkMode == 7 && ZBClassHas(view, "Label")) {
+            ZBFont(view, pLockClockSize, pLockClockColor);
+        } else if (zbWalkMode == 8 && ZBClassHas(view, "Label")) {
+            ZBFont(view, pLockDateSize, pLockDateColor);
+        } else if (zbWalkMode == 9) { // notification bg
+            if (ZBClassHas(view, "Background") || ZBClassHas(view, "Material") || ZBClassHas(view, "Blur")) {
+                ZBLayerRadius(view, pNotifRadius);
+                if (pNotifTintColor > 0) ZBSet(view, "setBackgroundColor:", ZBColor(pNotifTintColor, pNotifOpacity));
+            }
+        } else if (zbWalkMode == 10) { // CC module
+            if (ZBClassHas(view, "Background") || ZBClassHas(view, "Material")) {
+                ZBLayerRadius(view, pCCModuleRadius);
+                if (pCCModuleTintColor > 0) ZBSet(view, "setBackgroundColor:", ZBColor(pCCModuleTintColor, 1.0));
+            }
+            if (ZBClassHas(view, "Label")) ZBFont(view, pCCLabelSize, 0);
+        } else if (zbWalkMode == 11) { // switcher card
+            if (ZBClassHas(view, "Snapshot") || ZBClassHas(view, "Content") || ZBClassHas(view, "Background"))
+                ZBLayerRadius(view, pSwitcherCardRadius);
+            if (ZBClassHas(view, "Label")) ZBFont(view, pSwitcherLabelSize, 0);
+        } else if (zbWalkMode == 12) { // folder icon image radius
+            if (ZBClassHas(view, "Image") || ZBClassHas(view, "Icon")) ZBLayerRadius(view, pFolderIconRadius);
+        } else if (zbWalkMode == 13 && ZBClassHas(view, "Label")) {
+            ZBFont(view, pFolderTitleSize, pFolderTitleColor);
+        } else if (zbWalkMode == 14) { // spotlight search field
+            if (ZBClassHas(view, "Search") || ZBClassHas(view, "TextField") || ZBClassHas(view, "Background")) {
+                ZBLayerRadius(view, pSpotlightRadius);
+                if (pSpotlightOpacity < 1.0) ZBAlpha(view, pSpotlightOpacity);
+            }
         } else if ((zbWalkMode == 5 || zbWalkMode == 6) && !zbWalkDone &&
                    (ZBClassHas(view, "Label") || ZBClassHas(view, "Text"))) {
             const char *txt = (zbWalkMode == 5) ? pSwipeUpText : pLockGreeting;
@@ -294,33 +403,41 @@ static void ZBApplyWalk(id view, int mode) { zbWalkMode = mode; zbWalkDone = NO;
 - (void)zb_setText:(id)t;
 - (void)zb_setTitle:(id)t;
 - (void)zb_lockNow;
+- (void)zb_notifcell; - (void)zb_ccmodule; - (void)zb_switchercard;
+- (void)zb_foldericon; - (void)zb_keyview; - (void)zb_wallpaper;
+- (void)zb_impact; - (void)zb_impactIntensity:(double)i;
 @end
 
 @implementation NSObject (ZBox)
 ZB_HIDE_HOOK(dock, pHideDock)
-ZB_HIDE_HOOK(pagedots, pHidePageDots)
-ZB_HIDE_HOOK(foldertitle, pHideFolderTitle)
-ZB_HIDE_HOOK(spotlight, pHideSpotlight)
-ZB_HIDE_HOOK(homebar, pHideHomeBar)
-ZB_HIDE_HOOK(lockshortcuts, pHideLockShortcuts)
-ZB_HIDE_HOOK(locktime, pHideLockTime)
+
+
+
+
+
+
 ZB_HIDE_HOOK(lockpagedots, pHideLockPageDots)
 ZB_HIDE_HOOK(noolder, pHideNoOlder)
 ZB_HIDE_HOOK(locknotifs, pHideLockNotifications)
 ZB_HIDE_HOOK(lockbg, pHideLockBackground)
 ZB_HIDE_HOOK(statusbg, pHideStatusBarBackground)
-ZB_HIDE_HOOK(signal, pHideSignalBars)
-ZB_HIDE_HOOK(wifi, pHideWifiIcon)
-ZB_HIDE_HOOK(switcherlabels, pHideSwitcherLabels)
-ZB_HIDE_HOOK(ccbg, pHideCCBackground)
-ZB_HIDE_HOOK(hud, pHideVolumeHUD)
+
+
+
+
+
 
 - (void)zb_badge {
     [self zb_badge];
     if (!pEnabled) return;
     if (pHideIconBadges) { ZBHide(self); return; }
     if (pBadgeColor > 0) ZBApplyWalk(self, 2);
-    if (pBadgeScale != 1.0) ZBScaleView(self, pBadgeScale);
+    if (pBadgeScale != 1.0 || pBadgeOffsetX != 0 || pBadgeOffsetY != 0) {
+        @try { CGAffineTransform tr; tr.a=pBadgeScale; tr.b=0; tr.c=0; tr.d=pBadgeScale;
+               tr.tx=pBadgeOffsetX; tr.ty=pBadgeOffsetY;
+               ((void (*)(id, SEL, CGAffineTransform))objc_msgSend)(self, sel_registerName("setTransform:"), tr);
+        } @catch (id e) {}
+    }
 }
 - (void)zb_folderbg {
     [self zb_folderbg];
@@ -328,12 +445,14 @@ ZB_HIDE_HOOK(hud, pHideVolumeHUD)
     if (pHideFolderBackground) { ZBHide(self); return; }
     if (pFolderTintColor > 0) ZBApplyWalk(self, 4);
     if (pFolderOpacity < 1.0) ZBAlpha(self, pFolderOpacity);
+    ZBLayerRadius(self, pFolderBgRadius);
 }
 - (void)zb_lockdate {
     [self zb_lockdate];
     if (!pEnabled) return;
     if (pHideLockDate) { ZBHide(self); return; }
     if (pLockGreeting[0]) ZBApplyWalk(self, 6);
+    if (pLockDateSize > 0 || pLockDateColor > 0) ZBApplyWalk(self, 8);
 }
 - (void)zb_swipehint {
     [self zb_swipehint];
@@ -346,6 +465,7 @@ static id zbGestureStatusBar;
     [self zb_statusbar];
     if (!pEnabled) return;
     if (pHideStatusBar) { ZBHide(self); return; }
+    if (pStatusBarScale != 1.0) ZBScaleView(self, pStatusBarScale);
     @try {
         if (pDoubleTapStatusBarLock && zbGestureStatusBar != self) {
             Class g = objc_getClass("UITapGestureRecognizer");
@@ -375,6 +495,7 @@ static BOOL zbLowPowerTried;
     [self zb_batteryicon];
     if (!pEnabled) return;
     if (pHideBatteryIcon) { ZBHide(self); return; }
+    if (pBatteryScale != 1.0) ZBScaleView(self, pBatteryScale);
     @try {
         if (pAlwaysBatteryPercent &&
             [self respondsToSelector:sel_registerName("setShowsPercentage:")])
@@ -403,7 +524,7 @@ static BOOL zbLowPowerTried;
     [self zb_iconlayout];
     @try {
         if (!pEnabled) return;
-        if (pLabelColor > 0 || pLabelFontSize > 0) ZBApplyWalk(self, 1);
+        if (pLabelColor > 0 || pLabelFontSize > 0 || pLabelShadow) ZBApplyWalk(self, 1);
         if (pIconScale != 1.0) ZBScaleView(self, pIconScale);
         if (!pHideDockLabels && !pHideHomeLabels) return;
         BOOL inDock = NO;
@@ -427,6 +548,7 @@ static BOOL zbLowPowerTried;
         if (ZBOn(pHideDock)) { ZBHide(self); return; }
         if (!pEnabled) return;
         if (pDockTintColor > 0 || pDockCornerRadius > 0) ZBApplyWalk(self, 3);
+        if (pDockHeightScale != 1.0) ZBScaleView(self, pDockHeightScale);
         double alpha = pHideDockBackground ? 0.0 : pDockOpacity;
         if (alpha < 1.0) {
             if ([self respondsToSelector:sel_registerName("setBackgroundAlpha:")])
@@ -467,12 +589,83 @@ static BOOL zbLowPowerTried;
     } @catch (id e) {}
     [self zb_setText:t];
     if (pEnabled && pStatusTextColor > 0) ZBSet(self, "setTextColor:", ZBColor(pStatusTextColor, 1.0));
+    @try { if (pEnabled && pStatusTimeSize > 0 && t && [t respondsToSelector:sel_registerName("UTF8String")]) {
+        const char *s2 = [t UTF8String]; if (s2 && strchr(s2, ':')) ZBFont(self, pStatusTimeSize, 0);
+    } } @catch (id e) {}
 }
 // CCUILabeledRoundButton title.
 - (void)zb_setTitle:(id)t {
     if (ZBOn(pHideCCLabels)) t = [NSString stringWithUTF8String:""];
     [self zb_setTitle:t];
 }
+- (void)zb_lockshortcuts { [self zb_lockshortcuts]; if (!pEnabled) return;
+    if (pHideLockShortcuts) { ZBHide(self); return; }
+    if (pShortcutsScale != 1.0) ZBScaleView(self, pShortcutsScale);
+    if (pShortcutsOpacity < 1.0) ZBAlpha(self, pShortcutsOpacity); }
+- (void)zb_homebar { [self zb_homebar]; if (!pEnabled) return;
+    if (pHideHomeBar) { ZBHide(self); return; }
+    if (pHomeBarScale != 1.0) ZBScaleView(self, pHomeBarScale);
+    if (pHomeBarColor > 0) ZBSet(self, "setBackgroundColor:", ZBColor(pHomeBarColor, 1.0)); }
+- (void)zb_pagedots { [self zb_pagedots]; if (!pEnabled) return;
+    if (pHidePageDots) { ZBHide(self); return; }
+    if (pPageDotScale != 1.0) ZBScaleView(self, pPageDotScale);
+    if (pPageDotColor > 0) { ZBSet(self, "setPageIndicatorTintColor:", ZBColor(pPageDotColor, 0.4));
+        ZBSet(self, "setCurrentPageIndicatorTintColor:", ZBColor(pPageDotColor, 1.0)); } }
+- (void)zb_spotlight { [self zb_spotlight]; if (!pEnabled) return;
+    if (pHideSpotlight) { ZBHide(self); return; }
+    if (pSpotlightRadius > 0 || pSpotlightOpacity < 1.0) ZBApplyWalk(self, 14); }
+- (void)zb_foldertitle { [self zb_foldertitle]; if (!pEnabled) return;
+    if (pHideFolderTitle) { ZBHide(self); return; }
+    ZBFont(self, pFolderTitleSize, pFolderTitleColor);
+    if (pFolderTitleSize > 0 || pFolderTitleColor > 0) ZBApplyWalk(self, 13); }
+- (void)zb_locktime { [self zb_locktime]; if (!pEnabled) return;
+    if (pHideLockTime) { ZBHide(self); return; }
+    if (pLockClockSize > 0 || pLockClockColor > 0) ZBApplyWalk(self, 7); }
+- (void)zb_signal { [self zb_signal]; if (!pEnabled) return;
+    if (pHideSignalBars) { ZBHide(self); return; }
+    if (pSignalScale != 1.0) ZBScaleView(self, pSignalScale); }
+- (void)zb_wifi { [self zb_wifi]; if (!pEnabled) return;
+    if (pHideWifiIcon) { ZBHide(self); return; }
+    if (pWifiScale != 1.0) ZBScaleView(self, pWifiScale); }
+- (void)zb_switcherlabels { [self zb_switcherlabels]; if (!pEnabled) return;
+    if (pHideSwitcherLabels) { ZBHide(self); return; }
+    if (pSwitcherLabelSize > 0) ZBApplyWalk(self, 11); }
+- (void)zb_ccbg { [self zb_ccbg]; if (!pEnabled) return;
+    if (pHideCCBackground) { ZBHide(self); return; }
+    if (pCCBgOpacity < 1.0) ZBAlpha(self, pCCBgOpacity); }
+- (void)zb_hud { [self zb_hud]; if (!pEnabled) return;
+    if (pHideVolumeHUD) { ZBHide(self); return; }
+    if (pHUDScale != 1.0) ZBScaleView(self, pHUDScale);
+    ZBLayerRadius(self, pHUDRadius);
+    if (pHUDOpacity < 1.0) ZBAlpha(self, pHUDOpacity); }
+- (void)zb_notifcell { [self zb_notifcell]; if (!pEnabled) return;
+    ZBLayerRadius(self, pNotifRadius);
+    if (pNotifRadius > 0 || pNotifTintColor > 0) ZBApplyWalk(self, 9);
+    if (pNotifOpacity < 1.0) ZBAlpha(self, pNotifOpacity); }
+- (void)zb_ccmodule { [self zb_ccmodule]; if (!pEnabled) return;
+    ZBLayerRadius(self, pCCModuleRadius);
+    if (pCCModuleRadius > 0 || pCCModuleTintColor > 0 || pCCLabelSize > 0) ZBApplyWalk(self, 10);
+    if (pCCButtonScale != 1.0) ZBScaleView(self, pCCButtonScale); }
+- (void)zb_switchercard { [self zb_switchercard]; if (!pEnabled) return;
+    ZBLayerRadius(self, pSwitcherCardRadius);
+    if (pSwitcherCardRadius > 0 || pSwitcherLabelSize > 0) ZBApplyWalk(self, 11);
+    if (pSwitcherCardScale != 1.0) ZBScaleView(self, pSwitcherCardScale); }
+- (void)zb_foldericon { [self zb_foldericon]; if (!pEnabled) return;
+    ZBLayerRadius(self, pFolderIconRadius);
+    if (pFolderIconRadius > 0) ZBApplyWalk(self, 12); }
+- (void)zb_keyview { [self zb_keyview]; if (!pEnabled) return;
+    ZBLayerRadius(self, pKeyboardKeyRadius);
+    if (pKeyboardTintColor > 0) ZBSet(self, "setBackgroundColor:", ZBColor(pKeyboardTintColor, 1.0)); }
+- (void)zb_wallpaper { [self zb_wallpaper];
+    @try { if (ZBOn(pDisableParallax)) {
+        if ([self respondsToSelector:sel_registerName("setParallaxFactor:")])
+            ((void (*)(id, SEL, double))objc_msgSend)(self, sel_registerName("setParallaxFactor:"), 0.0);
+        if ([self respondsToSelector:sel_registerName("setMotionEnabled:")])
+            ((void (*)(id, SEL, BOOL))objc_msgSend)(self, sel_registerName("setMotionEnabled:"), NO);
+    } } @catch (id e) {} }
+- (void)zb_impact { if (ZBOn(pDisableHaptics)) return; [self zb_impact]; }
+- (void)zb_impactIntensity:(double)i { if (ZBOn(pDisableHaptics)) return; [self zb_impactIntensity:i]; }
+
 @end
 
 // Animation speed: scale UIView animation durations (default 1.0 = untouched).
@@ -489,6 +682,12 @@ static void ZBAnim2(id self, SEL cmd, double d, id anim) {
 static void ZBAnim5(id self, SEL cmd, double d, double delay, unsigned long opts, id anim, id done) {
     if (zbOrigAnim5) zbOrigAnim5(self, cmd, ZBDuration(d), delay, opts, anim, done);
 }
+typedef void (*ZBSpringIMP)(id, SEL, double, double, double, double, unsigned long, id, id);
+static ZBSpringIMP zbOrigSpring;
+static void ZBSpring(id self, SEL cmd, double d, double delay, double damp, double vel, unsigned long opts, id anim, id done) {
+    if (pEnabled && pSpringyAnimations) { damp = 0.55; vel = 0.9; }
+    if (zbOrigSpring) zbOrigSpring(self, cmd, ZBDuration(d), delay, damp, vel, opts, anim, done);
+}
 static void ZBInstallAnimationSpeed(void) {
     @try {
         Class v = objc_getClass("UIView");
@@ -499,6 +698,9 @@ static void ZBInstallAnimationSpeed(void) {
         Method m5 = class_getClassMethod(v, sel_registerName("animateWithDuration:delay:options:animations:completion:"));
         if (m5) { zbOrigAnim5 = (ZBAnim5IMP)method_getImplementation(m5);
                   method_setImplementation(m5, (IMP)ZBAnim5); }
+        Method ms = class_getClassMethod(v, sel_registerName("animateWithDuration:delay:usingSpringWithDamping:initialSpringVelocity:options:animations:completion:"));
+        if (ms) { zbOrigSpring = (ZBSpringIMP)method_getImplementation(ms);
+                  method_setImplementation(ms, (IMP)ZBSpring); }
     } @catch (id e) {}
 }
 static void ZBHook(const char *clsName, const char *orig, const char *repl) {
@@ -553,6 +755,15 @@ __attribute__((constructor)) static void ZBoxInit(void) {
         ZB_LAYOUT("CCUIOverlayBackgroundView", "ccbg");
         ZBHook("CCUILabeledRoundButton", "setTitle:", "zb_setTitle:");
         ZB_LAYOUT("SBHUDView", "hud");
+        // 3.0 deeper
+        ZB_LAYOUT("NCNotificationListCell", "notifcell");
+        ZB_LAYOUT("CCUIButtonModuleView", "ccmodule");
+        ZB_LAYOUT("SBFluidSwitcherItemContainerView", "switchercard");
+        ZB_LAYOUT("SBFolderIconView", "foldericon");
+        ZB_LAYOUT("UIKBKeyView", "keyview");
+        ZB_LAYOUT("SBWallpaperView", "wallpaper");
+        ZBHook("UIImpactFeedbackGenerator", "impactOccurred", "zb_impact");
+        ZBHook("UIImpactFeedbackGenerator", "impactOccurredWithIntensity:", "zb_impactIntensity:");
         ZBInstallAnimationSpeed();
     } @catch (id e) {}
 }

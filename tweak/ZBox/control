@@ -1,8 +1,8 @@
 Package: com.ztr.zbox
 Name: ZBox
-Version: 2.0.0
+Version: 3.0.0
 Architecture: iphoneos-arm
-Description: Free original all-in-one customization: colors, sliders, custom text, actions plus 32 hide toggles. Neutral defaults, installing changes nothing. By taym / ZTR.
+Description: Free original all-in-one customization 3.0: deep Home/Lock/Status Bar/Control Center/Switcher/Keyboard/System options, colors, sliders, custom text, actions plus hide toggles. Neutral defaults, installing changes nothing. By taym / ZTR.
 Maintainer: taym
 Author: taym
 Section: Tweaks
