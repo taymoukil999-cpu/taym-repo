@@ -1,6 +1,6 @@
 Package: com.ztr.zpill
 Name: ZPill
-Version: 3.0.0
+Version: 3.1.0
 Architecture: iphoneos-arm
 Description: ZPill 3.0 all-in-one: smart pill + Dynamic Island + call island (incoming/ongoing/expanded/ended) + action Live Activities (volume, charger, music, silent, unlock, screenshot, Low Power, headphones). Deep Settings, taym defaults, test call, real call detection beta off by default. No DRM, all features unlocked. By taym / ZTR.
 Maintainer: taym

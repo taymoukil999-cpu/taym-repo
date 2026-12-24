@@ -27,6 +27,7 @@ typedef long NSInteger;
 typedef unsigned long NSUInteger;
 typedef double CGFloat;
 typedef struct { CGFloat x, y; } CGPoint;
+typedef struct { CGFloat a,b,c,d,tx,ty; } CGAffineTransform;
 typedef struct { CGFloat width, height; } CGSize;
 typedef struct { CGPoint origin; CGSize size; } CGRect;
 static inline CGRect CGRectMake(CGFloat x, CGFloat y, CGFloat w, CGFloat h) {
@@ -125,6 +126,7 @@ int strcmp(const char *, const char *);
 - (void)setUserInteractionEnabled:(BOOL)e;
 - (void)setHidden:(BOOL)h;
 - (void)setAlpha:(CGFloat)a;
+- (void)setTransform:(CGAffineTransform)t;
 - (CGFloat)alpha;
 - (void)addSubview:(id)v;
 - (void)addGestureRecognizer:(id)g;
@@ -233,6 +235,8 @@ static double pAlertPulse = 1.0, pPillOpacity = 0.98, pGlassBlur = 32;
 static BOOL pScanLine = YES, pBlinkPulse = YES, pUnlockCeleb = YES;
 static BOOL pEqOn = YES, pAutoExpand = YES, pSpecular = YES, pNightRed = NO;
 static double pTimerMinutes = 5;
+static double pPosX = 0; static int pShortcut = 0; static BOOL pClipboard = YES, pLandscapeHide = YES;
+static double gJelloAt = 0; static long long gPasteCount = -1;
 static BOOL pCallEnabled = YES, pTestCall = NO, pCallDetect = NO, pCallPulse = YES, pCallShake = YES;
 static BOOL gTestCallWasOn = NO;
 static void ZStartTestCall(void);
@@ -315,6 +319,16 @@ static void ZLoadPrefs(void) {
     pCallDetect = ZPrefNum("realDetection", 0) != 0;
     pCallPulse = ZPrefNum("callPulse", 1) != 0;
     pCallShake = ZPrefNum("callShake", 1) != 0;
+    pPosX = ZClamp(ZPrefNum("positionX", 0), -80, 80);
+    pShortcut = (int)ZClamp(ZPrefNum("idleShortcut", 0), 0, 2);
+    pClipboard = ZPrefNum("clipboardFlash", 1) != 0;
+    pLandscapeHide = ZPrefNum("landscapeMinimize", 1) != 0;
+    if (ZPrefNum("resetDefaults", 0) != 0) {
+        const char *keys[] = {"pillWidth","pillHeight","positionY","positionX","cornerRadius","morphSpeed","springBounce","bgStyle","accentColor","textColor","idleBehavior","animPreset","resetDefaults",0};
+        CFStringRef d = ZIStr("com.ztr.zpill");
+        for (int i = 0; keys[i]; i++) { CFStringRef k = ZIStr(keys[i]); CFPreferencesSetAppValue(k, 0, d); CFRelease(k); }
+        CFPreferencesAppSynchronize(d); CFRelease(d);
+    }
     if (pTestCall && !gTestCallWasOn) ZStartTestCall();
     gTestCallWasOn = pTestCall;
     pExpandH = ZClamp(ZPrefNum("expandedHeight", 148), 110, 190);
@@ -333,7 +347,7 @@ static void ZCallEndedCb(const void *c, void *o, CFStringRef n, const void *ob, 
 static UIWindow *gWindow = nil;
 static UIView *gPill = nil, *gBlur = nil, *gDot = nil;
 static UILabel *gTitle = nil, *gSub = nil;
-static UIView *gBars[4];
+static UIView *gBars[6];
 static CAShapeLayer *gRingTrack = nil, *gRing = nil;
 static int gMode = 0, gTick = 0, gLastSec = -1;
 static BOOL gExpanded = NO, gLocked = NO, gWasLocked = NO;
@@ -354,6 +368,7 @@ static CAShapeLayer *gIcon = nil, *gIcon2 = nil, *gSecRing = nil;
 static UIView *gLevelTrack = nil, *gLevelFill = nil;
 static UIView *gSpecular = nil, *gScan = nil;
 static UILabel *gTrail = nil;
+static UIView *gBtnPrev = nil, *gBtnPlay = nil, *gBtnNext = nil;
 static double gTimerEnd = 0;
 static int ZActionPriority(int a) {
     int base[12] = {0, 90, 80, 70, 100, 95, 60, 85, 50, 75, 85, 65};
@@ -579,7 +594,7 @@ static void ZLayoutCall(double t) {
     // hide normal pill content during call
     [gTitle setAlpha:0]; [gSub setAlpha:0]; [gDot setAlpha:0]; [gTrail setAlpha:0];
     [gIcon setOpacity:0]; [gIcon2 setOpacity:0]; [gRing setOpacity:0]; [gRingTrack setOpacity:0];
-    for (int i = 0; i < 4; i++) [gBars[i] setAlpha:0];
+    for (int i = 0; i < 6; i++) [gBars[i] setAlpha:0];
     CGFloat avD = 44, avX = 16, avY = expanded ? 14 : gH/2 - avD/2;
     [gCallAvatar setFrame:CGRectMake(avX, avY, avD, avD)];
     [[gCallAvatar layer] setCornerRadius:avD/2];
@@ -623,9 +638,9 @@ static void ZLayoutCall(double t) {
         [gTitle setTextColor:ZC(0.188, 0.82, 0.345, 1)];
         [gTitle setFont:[UIFont monospacedDigitSystemFontOfSize:16 weight:0.6]];
         [gTitle setAlpha:1];
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 6; i++) {
             double bh = gCallMuted ? 4 : 5 + 11 * (0.5 + 0.5 * sin(t * (7 + i * 1.9) + i * 1.4));
-            [gBars[i] setFrame:CGRectMake(gW - 52 + i * 10, gH/2 - bh/2, 4, bh)];
+            [gBars[i] setFrame:CGRectMake(gW - 62 + i * 9, gH/2 - bh/2, 4, bh)];
             [[gBars[i] layer] setCornerRadius:2];
             [gBars[i] setBackgroundColor:gCallMuted ? ZC(1,0.4,0.35,1) : ZC(0.188,0.82,0.345,1)];
             [gBars[i] setAlpha:1];
@@ -735,6 +750,9 @@ static void ZCreateCallUI(id handler) {
 - (void)tapMute:(id)g;
 - (void)tapSpeaker:(id)g;
 - (void)tapEnd:(id)g;
+- (void)tapPrev:(id)g;
+- (void)tapPlayPause:(id)g;
+- (void)tapNext:(id)g;
 @end
 @implementation ZPillHandler
 - (void)tapDecline:(id)g { ZHaptic(); ZCallAction("CTCallDisconnect"); ZSetCallState(4); }
@@ -742,8 +760,46 @@ static void ZCreateCallUI(id handler) {
 - (void)tapMute:(id)g { ZHaptic(); gCallMuted = !gCallMuted; gCallExpandAt = ZNow(); }
 - (void)tapSpeaker:(id)g { ZHaptic(); gCallSpeaker = !gCallSpeaker; gCallExpandAt = ZNow(); }
 - (void)tapEnd:(id)g { ZHaptic(); ZCallAction("CTCallDisconnect"); ZSetCallState(4); }
+- (void)mediaCmd:(const char *)sel {
+    ZHaptic(); gJelloAt = ZNow();
+    @try { Class c = objc_getClass("SBMediaController");
+        id mc = c ? objc_msgSend((id)c, sel_registerName("sharedInstance")) : nil;
+        SEL q = sel_registerName(sel);
+        if (mc && [mc respondsToSelector:q]) objc_msgSend(mc, q);
+    } @catch (id e) {}
+}
+- (void)tapPrev:(id)g { [self mediaCmd:"previousTrack"]; }
+- (void)tapPlayPause:(id)g { [self mediaCmd:"togglePlayPause"]; }
+- (void)tapNext:(id)g { [self mediaCmd:"nextTrack"]; }
 - (void)tap:(id)g {
-    ZHaptic();
+    ZHaptic(); gJelloAt = ZNow();
+    if (!gExpanded && !gCallState && pShortcut == 1) {
+        @try { Class uc = objc_getClass("NSURL");
+            id url = uc ? objc_msgSend((id)uc, sel_registerName("URLWithString:"), [NSString stringWithUTF8String:"music://"]) : nil;
+            id app = [UIApplication sharedApplication];
+            if (url && [app respondsToSelector:sel_registerName("openURL:options:completionHandler:")])
+                objc_msgSend(app, sel_registerName("openURL:options:completionHandler:"), url, (id)nil, (id)nil);
+        } @catch (id e) {}
+        return;
+    }
+    if (!gExpanded && !gCallState && pShortcut == 2) {
+        @try { Class dc = objc_getClass("AVCaptureDevice");
+            id dev = dc ? objc_msgSend((id)dc, sel_registerName("defaultDeviceWithMediaType:"), [NSString stringWithUTF8String:"vide"]) : nil;
+            if (dev && [dev respondsToSelector:sel_registerName("hasTorch")]) {
+                BOOL (*bfn)(id, SEL) = (BOOL (*)(id, SEL))objc_msgSend;
+                if (bfn(dev, sel_registerName("hasTorch")) &&
+                    [dev respondsToSelector:sel_registerName("lockForConfiguration:")] &&
+                    bfn(dev, sel_registerName("lockForConfiguration:"))) {
+                    NSInteger cur = 0;
+                    if ([dev respondsToSelector:sel_registerName("torchMode")])
+                        cur = (NSInteger)objc_msgSend(dev, sel_registerName("torchMode"));
+                    objc_msgSend(dev, sel_registerName("setTorchMode:"), (NSInteger)(cur ? 0 : 1));
+                    objc_msgSend(dev, sel_registerName("unlockForConfiguration"));
+                }
+            }
+        } @catch (id e) {}
+        return;
+    }
     if (gCallState == 2) { ZSetCallState(3); return; }
     if (gCallState == 3) { ZSetCallState(2); return; }
     if (gCallState) return;
@@ -911,6 +967,18 @@ void ZUpdate(void) {
     if (gCallState == 3 && !gCallIsTest && ZNow() - gCallExpandAt > pAutoCollapse) ZSetCallState(2);
     [gWindow setHidden:NO];
     gTick++;
+    // zero idle drain: settled idle pill updates at ~2fps
+    if (!gCallState && !gExpanded && !(gAction && ZNow() < gActionUntil) && !gPlaying &&
+        gVW * gVW + gVH * gVH < 4 && (gTick % 15) != 0) return;
+    if (pClipboard && (gTick % 60) == 0) @try {
+        Class pc = objc_getClass("UIPasteboard");
+        id pb = pc ? objc_msgSend((id)pc, sel_registerName("generalPasteboard")) : nil;
+        if (pb && [pb respondsToSelector:sel_registerName("changeCount")]) {
+            long long cc = (long long)objc_msgSend(pb, sel_registerName("changeCount"));
+            if (gPasteCount >= 0 && cc != gPasteCount) ZFireAction(9);
+            gPasteCount = cc;
+        }
+    } @catch (id e) {}
     double t = ZNow();
     // volume action polling ~10x/sec (buttons)
     if (gTick % 3 == 0) {
@@ -999,6 +1067,7 @@ void ZUpdate(void) {
         targetH = pHeight + 8;
     }
     if (pIdle == 1 && !inAction && !expanded) { targetW = 46; targetH = pHeight; }
+    if (pLandscapeHide && scr.size.width > scr.size.height && !gCallState) { expanded = NO; targetW = 46; targetH = 34; }
     if (gCallState == 1) { expanded = YES; targetW = scr.size.width - 24 > 340 ? 340 : scr.size.width - 24; targetH = 84; }
     else if (gCallState == 2) { expanded = NO; targetW = 196; targetH = 37; }
     else if (gCallState == 3) { expanded = YES; targetW = scr.size.width - 24 > 340 ? 340 : scr.size.width - 24; targetH = 144; }
@@ -1025,11 +1094,17 @@ void ZUpdate(void) {
     if (gW < 70) gW = 70; if (gH < 26) gH = 26;
 
     CGFloat pad = 24;
-    [gWindow setFrame:CGRectMake(scr.size.width/2 - gW/2 - pad, pPosY - pad,
+    double effY = pPosY + (scr.size.height > 800 ? 34 : 0); // notched safe-area wrap; 6s Plus centered
+    [gWindow setFrame:CGRectMake(scr.size.width/2 - gW/2 - pad + pPosX, effY - pad,
                                  gW + pad*2, gH + pad*2)];
     [gWindow setWindowLevel:pLockScreen ? 100000.0 : 2500.0];
     @try { [gWindow _setSecure:pLockScreen]; } @catch (id e) {}
     [gPill setFrame:CGRectMake(pad, pad, gW, gH)];
+    { double je = ZNow() - gJelloAt;
+      double js = (gJelloAt && je < 0.45) ? 1 - 0.05 * sin(je / 0.45 * 3.14159265) : 1;
+      CGAffineTransform tr; tr.a = js; tr.b = 0; tr.c = 0; tr.d = 2 - js; tr.tx = 0; tr.ty = 0;
+      if (tr.d > 1.05) tr.d = 1.05;
+      [gPill setTransform:tr]; }
     CGFloat radius = pRadius < gH/2 ? pRadius : gH/2;
     [[gPill layer] setCornerRadius:radius];
     [[gPill layer] setBorderWidth:pBorder ? pBorderWidth : 0];
@@ -1105,20 +1180,33 @@ void ZUpdate(void) {
 
     // equalizer bars (music)
     BOOL showEq = mode == 3 && gPlaying && pEqOn;
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 6; i++) {
         double amp = pReduceMotion ? 3 : 10;
         double bh = showEq ? (pEqStyle == 1
             ? 8 + amp * 0.7 * (0.5 + 0.5 * sin(t * 7 - i * 1.1))
             : 6 + amp * (0.5 + 0.5 * sin(t * (6 + i * 1.7) + i * 1.3))) : 4;
-        CGFloat bx = expanded ? (gW/2 - 26 + i * 14) : (gW - 44 + i * 9);
+        CGFloat bx = expanded ? (gW/2 - 40 + i * 14) : (gW - 58 + i * 9);
         CGFloat by = expanded ? 108 : gH/2;
         [gBars[i] setFrame:CGRectMake(bx, by - bh/2, 4, bh)];
         [[gBars[i] layer] setCornerRadius:2];
         [gBars[i] setBackgroundColor:ZAccent()];
         [gBars[i] setAlpha:showEq ? 1 : 0];
     }
+    {
+        BOOL showCtl = mode == 3 && expanded && !gCallState;
+        UIView *mb[3] = {gBtnPrev, gBtnPlay, gBtnNext};
+        for (int i = 0; i < 3; i++) {
+            [mb[i] setFrame:CGRectMake(gW/2 - 76 + i * 56, gH - 56, 44, 44)];
+            [mb[i] setAlpha:showCtl ? 1 : 0];
+            [mb[i] setUserInteractionEnabled:showCtl];
+        }
+        if (showCtl) { // marquee title drift
+            double off = sin(t * 0.7) * 14;
+            [gTitle setFrame:CGRectMake(18 + off, 14, gW - 36, 40)];
+        }
+    }
     if (mode == 3 && !expanded) {
-        [gTitle setFrame:CGRectMake(10, 0, gW - 58, gH)];
+        [gTitle setFrame:CGRectMake(10, 0, gW - 68, gH)];
         [gTitle setTextAlignment:0];
     }
 
@@ -1328,7 +1416,7 @@ static void ZCreateInner(void) {
     [gSub setUserInteractionEnabled:NO];
     [gPill addSubview:gSub];
 
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 6; i++) {
         gBars[i] = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 4, 8)];
         [gBars[i] setUserInteractionEnabled:NO];
         [gBars[i] setAlpha:0];
@@ -1386,6 +1474,19 @@ static void ZCreateInner(void) {
     [gLevelFill setAlpha:0];
     [gPill addSubview:gLevelFill];
 
+    {
+        const char *acts[3] = {"tapPrev:", "tapPlayPause:", "tapNext:"};
+        UIView *made[3];
+        for (int i = 0; i < 3; i++) {
+            made[i] = [[UIView alloc] initWithFrame:CGRectMake(0,0,44,44)];
+            [[made[i] layer] setCornerRadius:22];
+            [made[i] setBackgroundColor:ZC(1,1,1,0.14)];
+            [made[i] setAlpha:0];
+            [made[i] addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:handler action:sel_registerName(acts[i])]];
+            [gPill addSubview:made[i]];
+        }
+        gBtnPrev = made[0]; gBtnPlay = made[1]; gBtnNext = made[2];
+    }
     ZCreateCallUI(handler);
     @try { [[gPill layer] setCornerCurve:[NSString stringWithUTF8String:"continuous"]]; } @catch (id e) {}
     [NSTimer scheduledTimerWithTimeInterval:1.0/30.0 target:handler
