@@ -37,5 +37,5 @@ package() { # $1 = arch, $2 = prefix (var/jb/ or empty)
 }
 package iphoneos-arm64 "var/jb/"   # rootless (Dopamine / palera1n rootless)
 package iphoneos-arm ""            # rootful  (palera1n rootful / checkra1n)
-./scripts/update-repo.sh
+bash scripts/update-repo.sh
 echo "Done. Packages in debs/, repo index regenerated."
