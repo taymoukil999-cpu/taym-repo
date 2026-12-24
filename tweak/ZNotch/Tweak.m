@@ -31,6 +31,8 @@ typedef struct objc_class *Class;
 typedef struct objc_selector *SEL;
 typedef struct objc_method *Method;
 Class objc_getClass(const char *name);
+SEL sel_registerName(const char *str);
+id objc_msgSend(id self, SEL op, ...);
 Method class_getInstanceMethod(Class cls, SEL name);
 void method_exchangeImplementations(Method m1, Method m2);
 SEL sel_registerName(const char *str);
@@ -144,6 +146,18 @@ static double gRadius    = 18.0;
 static BOOL   gCamera    = YES;
 static BOOL   gSpeaker   = YES;
 static BOOL   gShowTime  = YES;
+static BOOL   g24h = YES, gHideLandscape = YES, gShowBattery = NO;
+static double gOpacity = 1, gCameraSize = 11, gSpeakerWidth = 38, gTimeSize = 13;
+static int    gColorIdx = 0;
+static id ZNColor(void) {
+    switch (gColorIdx) {
+        case 1: return [UIColor colorWithRed:0.08 green:0.08 blue:0.1 alpha:gOpacity];
+        case 2: return [UIColor colorWithRed:0.02 green:0.1 blue:0.2 alpha:gOpacity];
+        case 3: return [UIColor colorWithRed:0.05 green:0.16 blue:0.08 alpha:gOpacity];
+        case 4: return [UIColor colorWithRed:0.16 green:0.05 blue:0.05 alpha:gOpacity];
+        default: return [UIColor colorWithRed:0 green:0 blue:0 alpha:gOpacity];
+    }
+}
 
 static void ZNLoadPrefs(void) {
     CFStringRef domain = ZNStr("com.ztr.znotch");
@@ -151,7 +165,10 @@ static void ZNLoadPrefs(void) {
         { "enabled",  0, &gEnabled }, { "width",   1, &gWidth },
         { "height",   1, &gHeight },  { "radius",  1, &gRadius },
         { "camera",   0, &gCamera },  { "speaker", 0, &gSpeaker },
-        { "showTime", 0, &gShowTime },
+        { "showTime", 0, &gShowTime }, { "clock24h", 0, &g24h },
+        { "hideLandscape", 0, &gHideLandscape }, { "showBattery", 0, &gShowBattery },
+        { "opacity", 1, &gOpacity }, { "cameraSize", 1, &gCameraSize },
+        { "speakerWidth", 1, &gSpeakerWidth }, { "timeSize", 1, &gTimeSize },
     };
     for (unsigned i = 0; i < sizeof(items) / sizeof(items[0]); i++) {
         CFStringRef k = ZNStr(items[i].key);
@@ -164,10 +181,17 @@ static void ZNLoadPrefs(void) {
         }
         CFRelease(k);
     }
-    CFRelease(domain);
     if (gWidth < 100) gWidth = 100;   if (gWidth > 320) gWidth = 320;
     if (gHeight < 18) gHeight = 18;   if (gHeight > 60) gHeight = 60;
     if (gRadius < 0) gRadius = 0;     if (gRadius > 30) gRadius = 30;
+    if (gOpacity < 0.4) gOpacity = 0.4; if (gOpacity > 1) gOpacity = 1;
+    if (gCameraSize < 6) gCameraSize = 6; if (gCameraSize > 18) gCameraSize = 18;
+    if (gSpeakerWidth < 20) gSpeakerWidth = 20; if (gSpeakerWidth > 70) gSpeakerWidth = 70;
+    if (gTimeSize < 10) gTimeSize = 10; if (gTimeSize > 18) gTimeSize = 18;
+    { CFStringRef k = ZNStr("notchColor"); CFTypeRef v = CFPreferencesCopyAppValue(k, domain);
+      if (v) { gColorIdx = (int)[(__bridge NSNumber *)v doubleValue]; CFRelease(v); } CFRelease(k);
+      if (gColorIdx < 0) gColorIdx = 0; if (gColorIdx > 4) gColorIdx = 4; }
+    CFRelease(domain);
 }
 
 // ---- Overlay ----
@@ -183,7 +207,21 @@ static void ZNUpdateTime(void) {
     time_t now = time(0);
     struct tm *lt = localtime(&now);
     char buf[16];
-    snprintf(buf, sizeof(buf), "%02d:%02d", lt->tm_hour, lt->tm_min);
+    if (gShowBattery) {
+        @try {
+            Class dc = objc_getClass("UIDevice");
+            id dev = dc ? objc_msgSend((id)dc, sel_registerName("currentDevice")) : nil;
+            if (dev) {
+                objc_msgSend(dev, sel_registerName("setBatteryMonitoringEnabled:"), YES);
+                float (*bf)(id, SEL) = (float (*)(id, SEL))objc_msgSend;
+                float lvl = bf(dev, sel_registerName("batteryLevel"));
+                if (lvl >= 0) { snprintf(buf, sizeof(buf), "%d%%", (int)(lvl * 100 + 0.5f));
+                    [gTimeLabel setText:[NSString stringWithUTF8String:buf]]; return; }
+            }
+        } @catch (id e) {}
+    }
+    int hour = g24h ? lt->tm_hour : (lt->tm_hour % 12 ? lt->tm_hour % 12 : 12);
+    snprintf(buf, sizeof(buf), g24h ? "%02d:%02d" : "%d:%02d", hour, lt->tm_min);
     [gTimeLabel setText:[NSString stringWithUTF8String:buf]];
 }
 
@@ -191,12 +229,14 @@ static void ZNUpdateLayout(void) {
     if (!gWindow) return;
     CGRect screen = [[UIScreen mainScreen] bounds];
     BOOL landscape = screen.size.width > screen.size.height;
-    [gWindow setHidden:(!gEnabled || landscape)];
-    if (!gEnabled || landscape) return;
-    [gWindow setFrame:screen];
+    BOOL hide = !gEnabled || (landscape && gHideLandscape);
+    [gWindow setHidden:hide];
+    if (hide) return;
     CGFloat w = (CGFloat)gWidth, h = (CGFloat)gHeight, r = (CGFloat)gRadius;
     if (r > h) r = h;
-    [gNotch setFrame:CGRectMake((screen.size.width - w) / 2.0, 0, w, h)];
+    // notch-sized window only: never full-screen
+    [gWindow setFrame:CGRectMake((screen.size.width - w) / 2.0, 0, w, h)];
+    [gNotch setFrame:CGRectMake(0, 0, w, h)];
 
     UIBezierPath *path = [UIBezierPath bezierPath];
     [path moveToPoint:CGPointMake(0, 0)];
@@ -208,16 +248,17 @@ static void ZNUpdateLayout(void) {
     [path closePath];
     [gShape setFrame:CGRectMake(0, 0, w, h)];
     [gShape setPath:[path CGPath]];
-    [gShape setFillColor:[[UIColor blackColor] CGColor]];
+    [gShape setFillColor:[ZNColor() CGColor]];
 
     [gTimeLabel setHidden:!gShowTime];
     [gTimeLabel setFrame:CGRectMake(14, (h - 18) / 2.0, 52, 18)];
+    [gTimeLabel setFont:[UIFont systemFontOfSize:gTimeSize weight:0.3]];
     [gSpeakerSlit setHidden:!gSpeaker];
-    [gSpeakerSlit setFrame:CGRectMake((w - 38) / 2.0, (h - 5) / 2.0, 38, 5)];
+    [gSpeakerSlit setFrame:CGRectMake((w - gSpeakerWidth) / 2.0, (h - 5) / 2.0, gSpeakerWidth, 5)];
     [[gSpeakerSlit layer] setCornerRadius:2.5];
     [gCameraDot setHidden:!gCamera];
-    [gCameraDot setFrame:CGRectMake(w - 32, (h - 11) / 2.0, 11, 11)];
-    [[gCameraDot layer] setCornerRadius:5.5];
+    [gCameraDot setFrame:CGRectMake(w - 18 - gCameraSize, (h - gCameraSize) / 2.0, gCameraSize, gCameraSize)];
+    [[gCameraDot layer] setCornerRadius:gCameraSize / 2.0];
     ZNUpdateTime();
 }
 
@@ -236,7 +277,7 @@ static void ZNCreateOverlay(void *ctx) {
 static void ZNCreateOverlayInner(void) {
     if (gWindow) { ZNUpdateLayout(); return; }
     CGRect screen = [[UIScreen mainScreen] bounds];
-    gWindow = [[UIWindow alloc] initWithFrame:screen];
+    gWindow = [[UIWindow alloc] initWithFrame:CGRectMake((screen.size.width - 190) / 2.0, 0, 190, 30)];
     [gWindow setWindowLevel:1999.0]; // above status bar, below alerts
     [gWindow setBackgroundColor:[UIColor clearColor]];
     [gWindow setUserInteractionEnabled:NO];
