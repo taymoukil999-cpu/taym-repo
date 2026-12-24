@@ -1,6 +1,6 @@
 Package: com.ztr.zface
 Name: ZFace
-Version: 1.0.0
+Version: 1.1.0
 Architecture: iphoneos-arm
 Description: ZFace by taym / ZTR. iOS-style spring animation, small safe window, Settings > ZFace.
 Maintainer: taym

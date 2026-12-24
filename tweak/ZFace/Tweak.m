@@ -165,11 +165,11 @@ static void ZUpdate(void) {
     if (!gWindow) return;
     gTick += 0.016;
     @try {
-        Class c = objc_getClass("SBLockStateAggregator");
+        Class c = objc_getClass("SBLockScreenManager");
         id agg = c ? objc_msgSend((id)c, sel_registerName("sharedInstance")) : nil;
-        if (agg && [agg respondsToSelector:sel_registerName("lockState")]) {
-            long (*fn)(id, SEL) = (long (*)(id, SEL))objc_msgSend;
-            BOOL locked = fn(agg, sel_registerName("lockState")) != 0;
+        if (agg && [agg respondsToSelector:sel_registerName("isUILocked")]) {
+            BOOL (*bfn)(id, SEL) = (BOOL (*)(id, SEL))objc_msgSend;
+            BOOL locked = bfn(agg, sel_registerName("isUILocked"));
             if (gWasLocked && !locked) gShowUntil = gTick + 1.4;
             gWasLocked = locked;
         }
@@ -186,6 +186,10 @@ static void ZUpdate(void) {
     [gPill setFrame:CGRectMake(0, 0, w, h)];
     [[gPill layer] setCornerRadius:h / 2.0];
     [gMark setFrame:CGRectMake(0, (h - 30) / 2.0, w, 30)];
+    double remain = gShowUntil - gTick;
+    if (remain > 0.9) [gMark setText:[NSString stringWithUTF8String:"⌜ ◉  ◉ ⌝"]];
+    else if (remain > 0.55) [gMark setText:[NSString stringWithUTF8String:"◉  ◉\n  ‿"]];
+    else [gMark setText:[NSString stringWithUTF8String:"✓"]];
 }
 @interface ZFaceTicker : NSObject
 - (void)tick:(id)t;
@@ -211,7 +215,7 @@ static void ZCreateInner(void) {
     [[gPill layer] setMasksToBounds:YES];
     [[vc view] addSubview:gPill];
     gMark = [[UILabel alloc] initWithFrame:CGRectMake(0, 11, 150, 30)];
-    [gMark setText:[NSString stringWithUTF8String:"✓  Unlocked"]];
+    [gMark setText:[NSString stringWithUTF8String:"⌜ ◉  ◉ ⌝"]];
     [gMark setTextColor:[UIColor colorWithRed:0.2 green:0.78 blue:0.35 alpha:1]];
     [gMark setFont:[UIFont systemFontOfSize:17 weight:0.5]];
     [gMark setTextAlignment:1];

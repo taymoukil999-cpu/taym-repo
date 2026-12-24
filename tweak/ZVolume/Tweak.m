@@ -199,7 +199,13 @@ static void ZUpdate(void) {
 - (void)volumeChanged:(id)n;
 @end
 @implementation ZVolumeTicker
-- (void)tick:(id)t { @try { ZUpdate(); } @catch (id e) {} }
+- (void)tick:(id)t { @try {
+    static int poll = 0;
+    if (++poll >= 12) { poll = 0;
+        float v = ZCurrentVolume();
+        if (v >= 0 && (v - gLevel > 0.01 || gLevel - v > 0.01)) { gLevel = v; gShowUntil = gTick + 1.8; }
+    }
+    ZUpdate(); } @catch (id e) {} }
 - (void)volumeChanged:(id)n {
     (void)n;
     float v = ZCurrentVolume();

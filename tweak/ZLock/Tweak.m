@@ -1,3 +1,4 @@
+void *memcpy(void *, const void *, unsigned long);
 // ZLock — lock clock tweak by taym (ZTR)
 // Injects into SpringBoard only and draws a pass-through black pill at
 // the top centre. Idle: small pill with camera dot. It expands with a
@@ -117,6 +118,7 @@ id objc_msgSend(id self, SEL op, ...);
 
 #if __has_include(<UIKit/UIKit.h>)
 #include <time.h>
+#include <string.h>
 #include <stdio.h>
 #else
 typedef long time_t;
@@ -159,16 +161,16 @@ static void ZPrefsChanged(const void *c, void *o, CFStringRef n, const void *ob,
 static UIWindow *gWindow = nil;
 static UILabel *gTime = nil;
 static UILabel *gDate = nil;
+static UILabel *gBatt = nil;
 static BOOL gLocked = NO;
 static void ZUpdate(void) {
     if (!gWindow) return;
     @try {
-        Class c = objc_getClass("SBLockStateAggregator");
+        Class c = objc_getClass("SBLockScreenManager");
         id agg = c ? objc_msgSend((id)c, sel_registerName("sharedInstance")) : nil;
-        if (agg && [agg respondsToSelector:sel_registerName("lockState")]) {
-            long (*fn)(id, SEL) = (long (*)(id, SEL))objc_msgSend;
-            long st = fn(agg, sel_registerName("lockState"));
-            gLocked = (st != 0);
+        if (agg && [agg respondsToSelector:sel_registerName("isUILocked")]) {
+            BOOL (*bfn)(id, SEL) = (BOOL (*)(id, SEL))objc_msgSend;
+            gLocked = bfn(agg, sel_registerName("isUILocked"));
         }
     } @catch (id e) {}
     [gWindow setHidden:!(gEnabled && gLocked)];
@@ -182,6 +184,19 @@ static void ZUpdate(void) {
     const char *mons[12] = {"January","February","March","April","May","June","July","August","September","October","November","December"};
     snprintf(buf, sizeof(buf), "%s, %s %d", days[lt->tm_wday], mons[lt->tm_mon], lt->tm_mday);
     [gDate setText:[NSString stringWithUTF8String:buf]];
+    UIDevice *dev = [UIDevice currentDevice];
+    [dev setBatteryMonitoringEnabled:YES];
+    float lvl = [dev batteryLevel];
+    NSInteger bst = [dev batteryState];
+    if (lvl >= 0) {
+        int pct = (int)(lvl * 100 + 0.5f);
+        int filled = pct / 10;
+        char bar[16]; int bi = 0;
+        for (int i = 0; i < 10; i++) { const char *ch = i < filled ? "●" : "○"; int cl = 3; memcpy(bar + bi, ch, cl); bi += cl; }
+        bar[bi] = 0;
+        snprintf(buf, sizeof(buf), "%s %d%% %s", bar, pct, (bst == 2 || bst == 3) ? "Charging" : "");
+        [gBatt setText:[NSString stringWithUTF8String:buf]];
+    }
 }
 @interface ZLockTicker : NSObject
 - (void)tick:(id)t;
@@ -217,6 +232,11 @@ static void ZCreateInner(void) {
     [gTime setFont:[UIFont systemFontOfSize:84 weight:0.6]];
     [gTime setTextAlignment:1];
     [[vc view] addSubview:gTime];
+    gBatt = [[UILabel alloc] initWithFrame:CGRectMake(0, 122, screen.size.width, 22)];
+    [gBatt setTextColor:[UIColor colorWithRed:0.2 green:0.78 blue:0.35 alpha:1]];
+    [gBatt setFont:[UIFont systemFontOfSize:14 weight:0.4]];
+    [gBatt setTextAlignment:1];
+    [[vc view] addSubview:gBatt];
     [gWindow setHidden:YES];
     static ZLockTicker *ticker = nil;
     ticker = [[ZLockTicker alloc] init];
