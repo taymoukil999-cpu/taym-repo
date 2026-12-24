@@ -4,5 +4,5 @@ targets: [ arm64-ios ]
 install-name: '/usr/lib/libSystem.B.dylib'
 exports:
   - targets: [ arm64-ios ]
-    symbols: [ ___stack_chk_fail, ___stack_chk_guard, __dispatch_main_q, _dispatch_after_f, _dispatch_async_f, _dispatch_time, _sin, _cos, ___sincos_stret, _gettimeofday, _localtime, _snprintf, _time, _sin, _cos, _gettimeofday, _dlopen, _dlsym, _strlen, _strncpy, _strstr, _atoi, _strchr, _strcmp, _memcpy, __Unwind_Resume ]
+    symbols: [ ___stack_chk_fail, ___stack_chk_guard, __dispatch_main_q, _dispatch_after_f, _dispatch_async_f, _dispatch_time, _sin, _cos, ___sincos_stret, _gettimeofday, _localtime, _mktime, _snprintf, _time, _sin, _cos, _gettimeofday, _dlopen, _dlsym, _strlen, _strncpy, _strstr, _atoi, _strchr, _strcmp, _memcpy, __Unwind_Resume ]
 ...

@@ -1,10 +1,11 @@
 void *memcpy(void *, const void *, unsigned long);
-// ZStandBy 4.0 — real iOS StandBy-style clock by taym (ZTR)
+// ZStandBy 6.0 — real iOS StandBy-style clock by taym (ZTR)
 // Forced-landscape full-screen StandBy when charging + locked:
 // huge digital clock, date, week dots, glass widget card with an
 // animated battery ring, a smooth seconds ring and a drawn bolt.
 // Springy appear, minute flip, breathing glow, burn-in drift,
-// red night mode. Touch pass-through, lockscreen only.
+// red night mode. Skipable (tap/long-press/swipe), swipeable styles
+// (Clock / Rings / Calendar / Photo), Live Activity card. Lockscreen only.
 // Plain Objective-C, no Logos: builds with Theos or clang + ld64.lld.
 
 #if __has_include(<UIKit/UIKit.h>)
@@ -46,6 +47,7 @@ struct timeval { long tv_sec; long tv_usec; };
 int gettimeofday(struct timeval *, void *);
 time_t time(time_t *);
 struct tm *localtime(const time_t *);
+time_t mktime(struct tm *);
 int snprintf(char *, unsigned long, const char *, ...);
 
 @interface NSObject { Class isa; }
@@ -109,6 +111,7 @@ int snprintf(char *, unsigned long, const char *, ...);
 - (BOOL)isHidden;
 - (void)setAlpha:(CGFloat)a;
 - (void)addSubview:(id)v;
+- (void)addGestureRecognizer:(id)g;
 - (id)layer;
 @end
 @interface UILabel : UIView
@@ -145,6 +148,17 @@ int snprintf(char *, unsigned long, const char *, ...);
 + (id)sharedApplication;
 - (id)keyWindow;
 @end
+@interface UIGestureRecognizer : NSObject
+- (id)initWithTarget:(id)t action:(SEL)a;
+@end
+@interface UITapGestureRecognizer : UIGestureRecognizer
+@end
+@interface UILongPressGestureRecognizer : UIGestureRecognizer
+- (void)setMinimumPressDuration:(double)d;
+@end
+@interface UISwipeGestureRecognizer : UIGestureRecognizer
+- (void)setDirection:(NSUInteger)d;
+@end
 @interface NSTimer : NSObject
 + (id)scheduledTimerWithTimeInterval:(double)ti target:(id)t selector:(SEL)s userInfo:(id)u repeats:(BOOL)r;
 @end
@@ -169,6 +183,9 @@ static BOOL gEnabled = YES, gNightMode = YES, gDrift = YES, gSecRing = YES;
 static BOOL gTimeToFull = YES, gWeekDots = YES, gChargingOnly = YES;
 static double gClockScale = 1, gDriftAmt = 4, gNightStart = 22, gNightEnd = 7;
 static int gRingColor = 0;
+static int gSkipGesture = 0; // 0 tap+long, 1 tap, 2 swipe, 3 long-press, 4 any
+static BOOL gSkipAnim = YES, gSkipHint = YES, gLiveCard = YES;
+static int gDefaultStyle = 0;
 static double ZPrefD(const char *key, double def, double lo, double hi) {
     CFStringRef d = ZIStr("com.ztr.zstandby"), k = ZIStr(key);
     CFTypeRef v = CFPreferencesCopyAppValue(k, d); double r = def;
@@ -189,6 +206,11 @@ static void ZLoadPrefs(void) {
     gNightStart = ZPrefD("nightStart", 22, 18, 23);
     gNightEnd = ZPrefD("nightEnd", 7, 4, 10);
     gRingColor = (int)ZPrefD("ringColor", 0, 0, 4);
+    gSkipGesture = (int)ZPrefD("skipGesture", 0, 0, 4);
+    gSkipAnim = ZPrefD("skipAnimation", 1, 0, 1) > 0.5;
+    gSkipHint = ZPrefD("skipHint", 1, 0, 1) > 0.5;
+    gLiveCard = ZPrefD("liveCard", 1, 0, 1) > 0.5;
+    gDefaultStyle = (int)ZPrefD("defaultStyle", 0, 0, 3);
 }
 static void ZPrefsChanged(const void *c, void *o, CFStringRef n, const void *ob, const void *u) {
     (void)c;(void)o;(void)n;(void)ob;(void)u; ZLoadPrefs();
@@ -210,6 +232,15 @@ static double gAppear = 0, gFlip = 0, gRingShown = 0;
 static int gLastMin = -1, gLastSec = -1, gTick = 0;
 static double gChgStartLvl = -1; static long gChgStartTime = 0;
 static CGPoint gTimeCenter;
+static UIView *gCal = nil, *gPhoto = nil, *gLive = nil, *gLiveDot = nil;
+static UIView *gBlob[3];
+static UILabel *gCalTitle = nil, *gCalSub = nil, *gCalDays[42];
+static UILabel *gPhotoTime = nil, *gPhotoDate = nil, *gLiveText = nil, *gHint = nil;
+static UIView *gPageDots[4];
+static int gStyle = 0, gStyleInit = 0;
+static BOOL gSkipped = NO, gSkipAnimating = NO;
+static double gSkipT = 0, gStyleT = 1, gHintT = 0;
+static int gLastCalDay = -1;
 
 static id ZColor(CGFloat r, CGFloat g, CGFloat b, CGFloat a) {
     return [UIColor colorWithRed:r green:g blue:b alpha:a];
@@ -290,11 +321,73 @@ static void ZLayout(CGFloat LW, CGFloat LH) {
     [gBolt setPath:[bolt CGPath]];
     [gBolt setFrame:CGRectMake(0, 0, cardW, cardH)];
 
+    if (gStyle == 1) { // Rings style: card centered, bigger
+        cardW = LH * 0.72; cardH = LH * 0.86;
+        cardX = (LW - cardW) / 2; cardY = (LH - cardH) / 2;
+        [gCard setFrame:CGRectMake(cardX, cardY, cardW, cardH)];
+        c = CGPointMake(cardW/2, cardH * 0.45);
+        rBatt = cardH * 0.26; rSec = rBatt + 16;
+        for (int i = 0; i < 4; i++) {
+            UIBezierPath *p2 = [UIBezierPath bezierPathWithArcCenter:c radius:(i < 2 ? rSec : rBatt)
+                startAngle:-1.5707963 endAngle:4.712389 clockwise:YES];
+            [rings[i] setPath:[p2 CGPath]];
+            [rings[i] setFrame:CGRectMake(0, 0, cardW, cardH)];
+        }
+        UIBezierPath *bolt2 = [UIBezierPath bezierPath];
+        [bolt2 moveToPoint:CGPointMake(c.x + 7, c.y - 52)];
+        [bolt2 addLineToPoint:CGPointMake(c.x - 13, c.y - 14)];
+        [bolt2 addLineToPoint:CGPointMake(c.x - 2, c.y - 14)];
+        [bolt2 addLineToPoint:CGPointMake(c.x - 7, c.y + 8)];
+        [bolt2 addLineToPoint:CGPointMake(c.x + 15, c.y - 28)];
+        [bolt2 addLineToPoint:CGPointMake(c.x + 3, c.y - 28)];
+        [bolt2 closePath];
+        [gBolt setPath:[bolt2 CGPath]];
+        [gBolt setFrame:CGRectMake(0, 0, cardW, cardH)];
+    }
     [gBattTitle setFrame:CGRectMake(0, 16, cardW, 22)];
     [gPct setFrame:CGRectMake(0, c.y + 12, cardW, 52)];
     [gPct setFont:[UIFont monospacedDigitSystemFontOfSize:40 weight:0.6]];
     [gCharge setFrame:CGRectMake(0, cardH - 74, cardW, 28)];
     [gFull setFrame:CGRectMake(0, cardH - 44, cardW, 24)];
+
+    // Calendar + widgets style
+    [gCal setFrame:CGRectMake(0, 0, LW, LH)];
+    [gCalTitle setFrame:CGRectMake(48, 36, LW * 0.55, 64)];
+    [gCalTitle setFont:[UIFont systemFontOfSize:52 weight:0.62]];
+    [gCalSub setFrame:CGRectMake(50, 104, LW * 0.55, 30)];
+    [gCalSub setFont:[UIFont systemFontOfSize:20 weight:0.4]];
+    CGFloat cell = 44, gx = 48, gy = 150;
+    for (int i = 0; i < 42; i++) {
+        [gCalDays[i] setFrame:CGRectMake(gx + (i % 7) * cell, gy + (i / 7) * 40, cell, 36)];
+        [gCalDays[i] setFont:[UIFont monospacedDigitSystemFontOfSize:19 weight:0.45]];
+        [[gCalDays[i] layer] setCornerRadius:18];
+        [[gCalDays[i] layer] setMasksToBounds:YES];
+    }
+    // Photo-gradient style
+    [gPhoto setFrame:CGRectMake(0, 0, LW, LH)];
+    [gBlob[0] setFrame:CGRectMake(-LW*0.15, -LH*0.55, LW*0.75, LH*1.1)];
+    [gBlob[1] setFrame:CGRectMake(LW*0.45, -LH*0.35, LW*0.7, LH*1.05)];
+    [gBlob[2] setFrame:CGRectMake(LW*0.2, LH*0.45, LW*0.65, LH*0.9)];
+    for (int i = 0; i < 3; i++) [[gBlob[i] layer] setCornerRadius:LH * 0.5];
+    [gPhotoTime setFrame:CGRectMake(0, LH/2 - 105, LW, 170)];
+    [gPhotoTime setFont:[UIFont monospacedDigitSystemFontOfSize:150 * gClockScale weight:0.62]];
+    [gPhotoDate setFrame:CGRectMake(0, LH/2 + 72, LW, 36)];
+    [gPhotoDate setFont:[UIFont systemFontOfSize:26 weight:0.45]];
+    // Live Activity card + hint + page dots
+    CGFloat liveW = 360;
+    [gLive setFrame:CGRectMake((LW - liveW)/2, LH - 92, liveW, 54)];
+    [[gLive layer] setCornerRadius:27];
+    [gLiveDot setFrame:CGRectMake(18, 19, 16, 16)];
+    [[gLiveDot layer] setCornerRadius:8];
+    [gLiveText setFrame:CGRectMake(46, 12, liveW - 60, 30)];
+    [gLiveText setFont:[UIFont systemFontOfSize:18 weight:0.5]];
+    [gHint setFrame:CGRectMake(0, LH - 34, LW, 24)];
+    [gHint setFont:[UIFont systemFontOfSize:15 weight:0.4]];
+    for (int i = 0; i < 4; i++) {
+        CGFloat d = (i == gStyle) ? 9 : 7;
+        [gPageDots[i] setFrame:CGRectMake(LW/2 - 33 + i * 18, 22, d, d)];
+        [[gPageDots[i] layer] setCornerRadius:d/2];
+    }
 }
 
 static void ZApplyColors(void) {
@@ -313,6 +406,44 @@ static void ZApplyColors(void) {
     [gRingSecTrack setStrokeColor:[(gNight ? ZColor(1,0.25,0.2,0.12) : ZColor(1,1,1,0.08)) CGColor]];
     [gRingSec setStrokeColor:[(gNight ? ZColor(1,0.5,0.42,0.95) : ZColor(1,1,1,0.85)) CGColor]];
     [gBolt setFillColor:[(gNight ? ZColor(1,0.4,0.3,1) : ZColor(1,0.84,0.25,1)) CGColor]];
+    [gCalTitle setTextColor:ZPrimary()];
+    [gCalSub setTextColor:gNight ? ZColor(1,0.45,0.4,0.9) : ZColor(1,1,1,0.6)];
+    [gPhotoTime setTextColor:[UIColor whiteColor]];
+    [gPhotoDate setTextColor:ZColor(1,1,1,0.85)];
+    [gBlob[0] setBackgroundColor:gNight ? ZColor(0.55,0.08,0.05,0.85) : ZColor(0.05,0.45,0.35,0.8)];
+    [gBlob[1] setBackgroundColor:gNight ? ZColor(0.4,0.05,0.12,0.85) : ZColor(0.1,0.25,0.75,0.8)];
+    [gBlob[2] setBackgroundColor:gNight ? ZColor(0.65,0.15,0.05,0.7) : ZColor(0.55,0.2,0.75,0.65)];
+    [gLive setBackgroundColor:gNight ? ZColor(1,0.15,0.1,0.14) : ZColor(1,1,1,0.13)];
+    [[gLive layer] setBorderColor:[(gNight ? ZColor(1,0.3,0.25,0.3) : ZColor(1,1,1,0.18)) CGColor]];
+    [gLiveDot setBackgroundColor:ZAccent()];
+    [gLiveText setTextColor:ZPrimary()];
+    [gHint setTextColor:gNight ? ZColor(1,0.5,0.45,0.9) : ZColor(1,1,1,0.55)];
+    for (int i = 0; i < 4; i++)
+        [gPageDots[i] setBackgroundColor:(i == gStyle) ? ZPrimary()
+            : (gNight ? ZColor(1,0.3,0.25,0.35) : ZColor(1,1,1,0.3))];
+}
+
+static void ZSkip(void) {
+    if (gSkipped) return;
+    gSkipped = YES; gSkipT = 0;
+    gSkipAnimating = gSkipAnim;
+    if (!gSkipAnim && gWindow) { [gWindow setHidden:YES]; [gWindow setUserInteractionEnabled:NO]; }
+}
+static BOOL ZSkipAllowed(int kind) { // 0 tap, 1 swipe, 2 long-press
+    switch (gSkipGesture) {
+        case 1: return kind == 0;
+        case 2: return kind == 1;
+        case 3: return kind == 2;
+        case 4: return YES;
+        default: return kind == 0 || kind == 2; // tap + long-press, never fights unlock swipe
+    }
+}
+static void ZSetStyle(int st) {
+    if (st < 0) st = 3; if (st > 3) st = 0;
+    if (st == gStyle) return;
+    gStyle = st; gStyleT = 0;
+    if (gLW > 0) ZLayout(gLW, gLH);
+    ZApplyColors();
 }
 
 static void ZUpdate(void) {
@@ -335,10 +466,13 @@ static void ZUpdate(void) {
     [dev setBatteryMonitoringEnabled:YES];
     NSInteger bst = [dev batteryState];
     BOOL charging = (bst == 2 || bst == 3);
-    BOOL visible = gEnabled && (charging || !gChargingOnly) && gLocked;
+    if (!gLocked || !charging) { gSkipped = NO; gSkipAnimating = NO; } // skip resets next lock / replug
+    BOOL visible = gEnabled && (charging || !gChargingOnly) && gLocked && (!gSkipped || gSkipAnimating);
     [gWindow setHidden:!visible];
+    [gWindow setUserInteractionEnabled:visible && !gSkipped];
     if (!visible) { gWasVisible = NO; return; }
-    if (!gWasVisible) { gWasVisible = YES; gAppear = 0; gRingShown = 0; }
+    if (!gStyleInit) { gStyleInit = 1; gStyle = gDefaultStyle; }
+    if (!gWasVisible) { gWasVisible = YES; gAppear = 0; gRingShown = 0; gHintT = 0; }
 
     CGRect scr = [[UIScreen mainScreen] bounds];
     CGFloat W = scr.size.width, H = scr.size.height;
@@ -375,6 +509,34 @@ static void ZUpdate(void) {
         [gDate setText:[NSString stringWithUTF8String:buf]];
         snprintf(buf, sizeof(buf), "%02d sec   %s", lt->tm_sec, lt->tm_hour < 12 ? "AM" : "PM");
         [gSec setText:[NSString stringWithUTF8String:buf]];
+        snprintf(buf, sizeof(buf), "%d:%02d", lt->tm_hour % 12 ? lt->tm_hour % 12 : 12, lt->tm_min);
+        [gPhotoTime setText:[NSString stringWithUTF8String:buf]];
+        snprintf(buf, sizeof(buf), "%s, %s %d", days[lt->tm_wday], mons[lt->tm_mon], lt->tm_mday);
+        [gPhotoDate setText:[NSString stringWithUTF8String:buf]];
+        snprintf(buf, sizeof(buf), "%s %d", mons[lt->tm_mon], lt->tm_year + 1900);
+        [gCalTitle setText:[NSString stringWithUTF8String:buf]];
+        snprintf(buf, sizeof(buf), "%s, %s %d  -  swipe for styles", days[lt->tm_wday], mons[lt->tm_mon], lt->tm_mday);
+        [gCalSub setText:[NSString stringWithUTF8String:buf]];
+        if (lt->tm_mday != gLastCalDay) {
+            gLastCalDay = lt->tm_mday;
+            struct tm first = *lt; first.tm_mday = 1;
+            time_t ft = mktime(&first); struct tm *fl = localtime(&ft);
+            int lead = (fl->tm_wday + 6) % 7; // Monday-first
+            static const int mdays[12] = {31,28,31,30,31,30,31,31,30,31,30,31};
+            int dim = mdays[lt->tm_mon];
+            if (lt->tm_mon == 1 && ((lt->tm_year+1900)%4==0)) dim = 29;
+            for (int i = 0; i < 42; i++) {
+                int dnum = i - lead + 1;
+                if (dnum < 1 || dnum > dim) { [gCalDays[i] setText:[NSString stringWithUTF8String:""]]; [gCalDays[i] setBackgroundColor:[UIColor clearColor]]; }
+                else {
+                    snprintf(buf, sizeof(buf), "%d", dnum);
+                    [gCalDays[i] setText:[NSString stringWithUTF8String:buf]];
+                    BOOL today2 = (dnum == lt->tm_mday);
+                    [gCalDays[i] setBackgroundColor:today2 ? ZAccent() : [UIColor clearColor]];
+                    [gCalDays[i] setTextColor:today2 ? [UIColor blackColor] : ZPrimary()];
+                }
+            }
+        }
         // week dots: Monday-first, today highlighted
         const char *letters[7] = {"M","T","W","T","F","S","S"};
         int today = (lt->tm_wday + 6) % 7;
@@ -395,6 +557,18 @@ static void ZUpdate(void) {
             snprintf(buf, sizeof(buf), "%d%%", pct);
             [gPct setText:[NSString stringWithUTF8String:buf]];
             [gCharge setText:[NSString stringWithUTF8String:(bst == 3 ? "Fully Charged" : "Charging")]];
+            BOOL music = NO;
+            @try {
+                Class mc = objc_getClass("SBMediaController");
+                id mcc = mc ? objc_msgSend((id)mc, sel_registerName("sharedInstance")) : nil;
+                if (mcc && [mcc respondsToSelector:sel_registerName("isPlaying")]) {
+                    BOOL (*bfn2)(id, SEL) = (BOOL (*)(id, SEL))objc_msgSend;
+                    music = bfn2(mcc, sel_registerName("isPlaying"));
+                }
+            } @catch (id e) {}
+            if (music) snprintf(buf, sizeof(buf), "Now Playing  -  %d%%", pct);
+            else snprintf(buf, sizeof(buf), "%s  -  %d%%", bst == 3 ? "Fully Charged" : "Charging", pct);
+            [gLiveText setText:[NSString stringWithUTF8String:buf]];
             [gFull setHidden:!gTimeToFull];
             if (bst == 3 || pct >= 100) {
                 [gFull setText:[NSString stringWithUTF8String:"Battery full"]];
@@ -439,13 +613,62 @@ static void ZUpdate(void) {
     [gRingSecTrack setOpacity:gSecRing ? 1 : 0];
     [gRingSec setStrokeEnd:frac / 60.0];                 // smooth seconds sweep
     [gRingBatt setShadowOpacity:(float)(0.45 + 0.3 * sin(frac * 3.14159265))]; // glow pulse
+
+    // ---- styles / skip / hint (6.0) ----
+    BOOL clockEls = (gStyle == 0);
+    [gTime setHidden:!clockEls]; [gDate setHidden:!clockEls]; [gSec setHidden:!clockEls];
+    for (int i = 0; i < 7; i++) { if (!clockEls) { [gDots[i] setHidden:YES]; [gDotLabels[i] setHidden:YES]; } }
+    [gCard setHidden:!(gStyle == 0 || gStyle == 1)];
+    [gCal setHidden:gStyle != 2];
+    [gPhoto setHidden:gStyle != 3];
+    [gLive setHidden:!gLiveCard || gStyle == 1];
+    if (gStyleT < 1) gStyleT += 0.09; // springy style crossfade/slide
+    double se = 1 - (1 - gStyleT) * (1 - gStyleT);
+    [gCal setAlpha:se]; [gPhoto setAlpha:se];
+    if (gStyle == 1 || gStyle == 0) [gCard setAlpha:0.35 + 0.65 * se];
+    gHintT += 0.1;
+    [gHint setHidden:!gSkipHint || gHintT > 6];
+    [gHint setAlpha:gHintT < 4.5 ? 0.9 : (6 - gHintT) / 1.5 * 0.9];
+    [gHint setText:[NSString stringWithUTF8String:
+        gSkipGesture == 2 ? "Swipe up or down to skip  -  swipe sideways for styles" :
+        gSkipGesture == 3 ? "Long-press to skip  -  swipe sideways for styles" :
+                            "Tap to skip  -  swipe sideways for styles"]];
+    for (int i = 0; i < 4; i++) [gPageDots[i] setHidden:NO];
+    if (gSkipAnimating) { // Apple spring shrink/fade out
+        gSkipT += 0.11;
+        double k = gSkipT > 1 ? 1 : gSkipT;
+        double out = 1 - (1 - k) * (1 - k);
+        CGFloat sc = (0.94 + 0.06 * ease) * (1 - 0.10 * out);
+        CGAffineTransform st2; st2.a = sc; st2.b = 0; st2.c = 0; st2.d = sc; st2.tx = 0; st2.ty = 0;
+        [gInner setTransform:st2];
+        [gInner setAlpha:ease * (1 - out)];
+        [gInner setCenter:CGPointMake(LW/2 + driftX, LH/2 + driftY + 26 * out)];
+        if (gSkipT >= 1) {
+            gSkipAnimating = NO;
+            [gWindow setHidden:YES];
+            [gWindow setUserInteractionEnabled:NO];
+            gWasVisible = NO;
+        }
+    }
 }
 
 @interface ZStandByTicker : NSObject
 - (void)tick:(id)t;
+- (void)onTap:(id)g;
+- (void)onLong:(id)g;
+- (void)onSwipeL:(id)g;
+- (void)onSwipeR:(id)g;
+- (void)onSwipeUp:(id)g;
+- (void)onSwipeDown:(id)g;
 @end
 @implementation ZStandByTicker
 - (void)tick:(id)t { @try { ZUpdate(); } @catch (id e) {} }
+- (void)onTap:(id)g { (void)g; @try { if (ZSkipAllowed(0)) ZSkip(); } @catch (id e) {} }
+- (void)onLong:(id)g { (void)g; @try { if (ZSkipAllowed(2)) ZSkip(); } @catch (id e) {} }
+- (void)onSwipeL:(id)g { (void)g; @try { ZSetStyle(gStyle + 1); } @catch (id e) {} }
+- (void)onSwipeR:(id)g { (void)g; @try { ZSetStyle(gStyle - 1); } @catch (id e) {} }
+- (void)onSwipeUp:(id)g { (void)g; @try { if (ZSkipAllowed(1)) ZSkip(); } @catch (id e) {} }
+- (void)onSwipeDown:(id)g { (void)g; @try { if (ZSkipAllowed(1)) ZSkip(); } @catch (id e) {} }
 @end
 
 static UILabel *ZLabel(id parent, NSInteger align) {
@@ -466,15 +689,15 @@ static void ZCreateInner(void) {
     [gWindow setWindowLevel:100000.0];
     @try { [gWindow _setSecure:YES]; } @catch (id e) {}
     [gWindow setBackgroundColor:[UIColor blackColor]];
-    [gWindow setUserInteractionEnabled:NO];
+    [gWindow setUserInteractionEnabled:NO]; // enabled only while shown (skip)
     UIViewController *vc = [[UIViewController alloc] init];
     [[vc view] setBackgroundColor:[UIColor blackColor]];
-    [[vc view] setUserInteractionEnabled:NO];
+    [[vc view] setUserInteractionEnabled:YES];
     [gWindow setRootViewController:vc];
 
     gContainer = [[UIView alloc] initWithFrame:screen];
     [gContainer setBackgroundColor:[UIColor clearColor]];
-    [gContainer setUserInteractionEnabled:NO];
+    [gContainer setUserInteractionEnabled:YES];
     [[vc view] addSubview:gContainer];
     gInner = [[UIView alloc] initWithFrame:screen];
     [gInner setBackgroundColor:[UIColor clearColor]];
@@ -512,6 +735,46 @@ static void ZCreateInner(void) {
     gBolt = [CAShapeLayer layer];
     [[gCard layer] addSublayer:gBolt];
 
+    // Calendar / Photo / Live / hint / page dots (6.0), behind card order kept simple
+    gPhoto = [[UIView alloc] initWithFrame:screen];
+    [gPhoto setUserInteractionEnabled:NO]; [gPhoto setHidden:YES];
+    [gInner addSubview:gPhoto];
+    for (int i = 0; i < 3; i++) {
+        gBlob[i] = [[UIView alloc] initWithFrame:CGRectMake(0,0,10,10)];
+        [gBlob[i] setUserInteractionEnabled:NO];
+        [[gBlob[i] layer] setMasksToBounds:YES];
+        [gPhoto addSubview:gBlob[i]];
+    }
+    gPhotoTime = ZLabel(gPhoto, 1);
+    gPhotoDate = ZLabel(gPhoto, 1);
+    gCal = [[UIView alloc] initWithFrame:screen];
+    [gCal setUserInteractionEnabled:NO]; [gCal setHidden:YES];
+    [gInner addSubview:gCal];
+    gCalTitle = ZLabel(gCal, 0);
+    gCalSub = ZLabel(gCal, 0);
+    for (int i = 0; i < 42; i++) gCalDays[i] = ZLabel(gCal, 1);
+    gLive = [[UIView alloc] initWithFrame:CGRectMake(0,0,10,10)];
+    [gLive setUserInteractionEnabled:NO];
+    [[gLive layer] setMasksToBounds:YES];
+    [[gLive layer] setBorderWidth:1];
+    @try { if ([[gLive layer] respondsToSelector:sel_registerName("setCornerCurve:")])
+        objc_msgSend([gLive layer], sel_registerName("setCornerCurve:"), [NSString stringWithUTF8String:"continuous"]); } @catch (id e) {}
+    [gInner addSubview:gLive];
+    gLiveDot = [[UIView alloc] initWithFrame:CGRectMake(0,0,16,16)];
+    [gLiveDot setUserInteractionEnabled:NO];
+    [[gLiveDot layer] setMasksToBounds:YES];
+    [gLive addSubview:gLiveDot];
+    gLiveText = ZLabel(gLive, 0);
+    gHint = ZLabel(gInner, 1);
+    for (int i = 0; i < 4; i++) {
+        gPageDots[i] = [[UIView alloc] initWithFrame:CGRectMake(0,0,7,7)];
+        [gPageDots[i] setUserInteractionEnabled:NO];
+        [[gPageDots[i] layer] setMasksToBounds:YES];
+        [gInner addSubview:gPageDots[i]];
+    }
+    @try { if ([[gCard layer] respondsToSelector:sel_registerName("setCornerCurve:")])
+        objc_msgSend([gCard layer], sel_registerName("setCornerCurve:"), [NSString stringWithUTF8String:"continuous"]); } @catch (id e) {}
+
     gBattTitle = ZLabel(gCard, 1);
     [gBattTitle setText:[NSString stringWithUTF8String:"B A T T E R Y"]];
     [gBattTitle setFont:[UIFont systemFontOfSize:13 weight:0.55]];
@@ -525,6 +788,20 @@ static void ZCreateInner(void) {
     [gWindow setHidden:YES];
     static ZStandByTicker *ticker = nil;
     ticker = [[ZStandByTicker alloc] init];
+    @try {
+        UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:ticker action:sel_registerName("onTap:")];
+        [gContainer addGestureRecognizer:tap];
+        UILongPressGestureRecognizer *lp = [[UILongPressGestureRecognizer alloc] initWithTarget:ticker action:sel_registerName("onLong:")];
+        [lp setMinimumPressDuration:0.55];
+        [gContainer addGestureRecognizer:lp];
+        struct { NSUInteger dir; const char *act; } sw[4] = {
+            {2, "onSwipeL:"}, {1, "onSwipeR:"}, {4, "onSwipeUp:"}, {8, "onSwipeDown:"}};
+        for (int i = 0; i < 4; i++) {
+            UISwipeGestureRecognizer *g = [[UISwipeGestureRecognizer alloc] initWithTarget:ticker action:sel_registerName(sw[i].act)];
+            [g setDirection:sw[i].dir];
+            [gContainer addGestureRecognizer:g];
+        }
+    } @catch (id e) {}
     [NSTimer scheduledTimerWithTimeInterval:0.1 target:ticker selector:sel_registerName("tick:") userInfo:nil repeats:YES];
 }
 
