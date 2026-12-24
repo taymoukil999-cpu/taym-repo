@@ -1,15 +1,21 @@
 void *memcpy(void *, const void *, unsigned long);
-// ZStandBy — standby clock tweak by taym (ZTR)
-// Injects into SpringBoard only and draws a pass-through black pill at
-// the top centre. Idle: small pill with camera dot. It expands with a
-// springy animation for music (equalizer bars), charging and low
-// battery, showing time + battery %. Plain Objective-C, no Logos, so
-// it builds with Theos, GitHub Actions, or plain clang + ld64.lld.
+// ZStandBy 4.0 — real iOS StandBy-style clock by taym (ZTR)
+// Forced-landscape full-screen StandBy when charging + locked:
+// huge digital clock, date, week dots, glass widget card with an
+// animated battery ring, a smooth seconds ring and a drawn bolt.
+// Springy appear, minute flip, breathing glow, burn-in drift,
+// red night mode. Touch pass-through, lockscreen only.
+// Plain Objective-C, no Logos: builds with Theos or clang + ld64.lld.
 
 #if __has_include(<UIKit/UIKit.h>)
 #import <UIKit/UIKit.h>
 #import <QuartzCore/QuartzCore.h>
 #import <objc/runtime.h>
+#include <time.h>
+#include <string.h>
+#include <stdio.h>
+#include <math.h>
+#include <sys/time.h>
 #else
 typedef signed char BOOL;
 typedef long NSInteger;
@@ -18,20 +24,29 @@ typedef double CGFloat;
 typedef struct { CGFloat x, y; } CGPoint;
 typedef struct { CGFloat width, height; } CGSize;
 typedef struct { CGPoint origin; CGSize size; } CGRect;
+typedef struct { CGFloat a, b, c, d, tx, ty; } CGAffineTransform;
 static inline CGRect CGRectMake(CGFloat x, CGFloat y, CGFloat w, CGFloat h) {
     CGRect r; r.origin.x = x; r.origin.y = y; r.size.width = w; r.size.height = h; return r;
 }
+static inline CGPoint CGPointMake(CGFloat x, CGFloat y) { CGPoint p; p.x = x; p.y = y; return p; }
+static inline CGSize CGSizeMake(CGFloat w, CGFloat h) { CGSize s; s.width = w; s.height = h; return s; }
 #define YES ((BOOL)1)
 #define NO ((BOOL)0)
 #define nil ((id)0)
 typedef struct objc_class *Class;
 typedef struct objc_selector *SEL;
-typedef struct objc_method *Method;
-Class objc_getClass(const char *name);
-Method class_getInstanceMethod(Class cls, SEL name);
-void method_exchangeImplementations(Method m1, Method m2);
 SEL sel_registerName(const char *str);
+Class objc_getClass(const char *name);
 id objc_msgSend(id self, SEL op, ...);
+double sin(double);
+double cos(double);
+typedef long time_t;
+struct tm { int tm_sec, tm_min, tm_hour, tm_mday, tm_mon, tm_year, tm_wday, tm_yday, tm_isdst; long tm_gmtoff; const char *tm_zone; };
+struct timeval { long tv_sec; long tv_usec; };
+int gettimeofday(struct timeval *, void *);
+time_t time(time_t *);
+struct tm *localtime(const time_t *);
+int snprintf(char *, unsigned long, const char *, ...);
 
 @interface NSObject { Class isa; }
 + (id)alloc;
@@ -43,28 +58,55 @@ id objc_msgSend(id self, SEL op, ...);
 @end
 @interface NSNumber : NSObject
 - (BOOL)boolValue;
-- (double)doubleValue;
 @end
 @interface UIColor : NSObject
 + (id)blackColor;
 + (id)clearColor;
 + (id)whiteColor;
 + (id)colorWithRed:(CGFloat)r green:(CGFloat)g blue:(CGFloat)b alpha:(CGFloat)a;
+- (void *)CGColor;
 @end
 @interface CALayer : NSObject
++ (id)layer;
+- (void)setFrame:(CGRect)f;
 - (void)setCornerRadius:(CGFloat)r;
 - (void)setMasksToBounds:(BOOL)m;
+- (void)setBorderWidth:(CGFloat)w;
+- (void)setBorderColor:(void *)c;
+- (void)addSublayer:(id)l;
+- (void)setPath:(void *)p;
+- (void)setStrokeColor:(void *)c;
+- (void)setFillColor:(void *)c;
+- (void)setLineWidth:(CGFloat)w;
+- (void)setLineCap:(id)c;
+- (void)setStrokeEnd:(CGFloat)e;
+- (void)setShadowColor:(void *)c;
+- (void)setShadowOpacity:(float)o;
+- (void)setShadowRadius:(CGFloat)r;
+- (void)setShadowOffset:(CGSize)s;
+@end
+@interface CAShapeLayer : CALayer
+@end
+@interface UIBezierPath : NSObject
++ (id)bezierPath;
++ (id)bezierPathWithArcCenter:(CGPoint)c radius:(CGFloat)r startAngle:(CGFloat)s endAngle:(CGFloat)e clockwise:(BOOL)cw;
+- (void)moveToPoint:(CGPoint)p;
+- (void)addLineToPoint:(CGPoint)p;
+- (void)closePath;
+- (void *)CGPath;
 @end
 @interface UIView : NSObject
 - (id)initWithFrame:(CGRect)f;
 - (void)setFrame:(CGRect)f;
+- (void)setBounds:(CGRect)f;
+- (void)setCenter:(CGPoint)p;
+- (void)setTransform:(CGAffineTransform)t;
 - (void)setBackgroundColor:(id)c;
 - (void)setUserInteractionEnabled:(BOOL)e;
 - (void)setHidden:(BOOL)h;
 - (BOOL)isHidden;
 - (void)setAlpha:(CGFloat)a;
 - (void)addSubview:(id)v;
-- (void)addGestureRecognizer:(id)g;
 - (id)layer;
 @end
 @interface UILabel : UIView
@@ -75,10 +117,10 @@ id objc_msgSend(id self, SEL op, ...);
 @end
 @interface UIFont : NSObject
 + (id)systemFontOfSize:(CGFloat)s weight:(CGFloat)w;
++ (id)monospacedDigitSystemFontOfSize:(CGFloat)s weight:(CGFloat)w;
 @end
 @interface UIViewController : NSObject
 - (id)view;
-- (void)setView:(id)v;
 @end
 @interface UIWindow : UIView
 - (void)setWindowLevel:(double)l;
@@ -97,23 +139,6 @@ id objc_msgSend(id self, SEL op, ...);
 - (float)batteryLevel;
 - (NSInteger)batteryState; // 0 unknown, 1 unplugged, 2 charging, 3 full
 @end
-@interface NSDictionary : NSObject
-- (id)objectForKey:(id)k;
-@end
-@interface UITapGestureRecognizer : NSObject
-- (id)initWithTarget:(id)t action:(SEL)a;
-@end
-@interface UIBlurEffect : NSObject
-+ (id)effectWithStyle:(NSInteger)s;
-@end
-@interface UIVisualEffectView : UIView
-- (id)initWithEffect:(id)e;
-- (id)contentView;
-@end
-@interface NSNotificationCenter : NSObject
-+ (id)defaultCenter;
-- (void)addObserver:(id)o selector:(SEL)s name:(id)n object:(id)obj;
-@end
 @interface UIApplication : NSObject
 + (id)sharedApplication;
 - (id)keyWindow;
@@ -121,18 +146,6 @@ id objc_msgSend(id self, SEL op, ...);
 @interface NSTimer : NSObject
 + (id)scheduledTimerWithTimeInterval:(double)ti target:(id)t selector:(SEL)s userInfo:(id)u repeats:(BOOL)r;
 @end
-#endif
-
-#if __has_include(<UIKit/UIKit.h>)
-#include <time.h>
-#include <string.h>
-#include <stdio.h>
-#else
-typedef long time_t;
-struct tm { int tm_sec, tm_min, tm_hour, tm_mday, tm_mon, tm_year, tm_wday, tm_yday, tm_isdst; long tm_gmtoff; const char *tm_zone; };
-time_t time(time_t *);
-struct tm *localtime(const time_t *);
-int snprintf(char *, unsigned long, const char *, ...);
 #endif
 
 typedef const void *CFStringRef;
@@ -147,11 +160,8 @@ extern void *_dispatch_main_q;
 typedef void (*dispatch_function_t)(void *);
 long long dispatch_time(long long when, long long delta);
 void dispatch_after_f(long long when, void *queue, void *context, dispatch_function_t work);
-void dispatch_async_f(void *queue, void *context, dispatch_function_t work);
 #define kCFStringEncodingUTF8 0x08000100U
 static CFStringRef ZIStr(const char *s) { return CFStringCreateWithCString(0, s, kCFStringEncodingUTF8); }
-
-
 
 static BOOL gEnabled = YES;
 static void ZLoadPrefs(void) {
@@ -166,123 +176,323 @@ static void ZPrefsChanged(const void *c, void *o, CFStringRef n, const void *ob,
 }
 
 static UIWindow *gWindow = nil;
-static UILabel *gTime = nil;
-static UILabel *gDate = nil;
-static UILabel *gBatt = nil;
-static BOOL gLocked = NO;
+static UIView *gContainer = nil;   // forced-landscape coordinate space
+static UIView *gInner = nil;       // appear scale / alpha / drift
+static UIView *gCard = nil;
+static UILabel *gTime = nil, *gDate = nil, *gSec = nil;
+static UILabel *gPct = nil, *gCharge = nil, *gBattTitle = nil, *gFull = nil;
+static UIView *gDots[7];
+static UILabel *gDotLabels[7];
+static CAShapeLayer *gRingTrack = nil, *gRingBatt = nil;
+static CAShapeLayer *gRingSecTrack = nil, *gRingSec = nil, *gBolt = nil;
+static BOOL gLocked = NO, gWasVisible = NO, gNight = NO;
+static CGFloat gLW = 0, gLH = 0;         // landscape width / height
+static double gAppear = 0, gFlip = 0, gRingShown = 0;
+static int gLastMin = -1, gLastSec = -1, gTick = 0;
+static double gChgStartLvl = -1; static long gChgStartTime = 0;
+static CGPoint gTimeCenter;
+
+static id ZColor(CGFloat r, CGFloat g, CGFloat b, CGFloat a) {
+    return [UIColor colorWithRed:r green:g blue:b alpha:a];
+}
+static id ZPrimary(void) { return gNight ? ZColor(1, 0.23, 0.19, 1) : [UIColor whiteColor]; }
+static id ZAccent(void) { return gNight ? ZColor(1, 0.35, 0.25, 1) : ZColor(0.2, 0.82, 0.4, 1); }
+
+static CAShapeLayer *ZRing(CGPoint c, CGFloat radius, CGFloat width, id color, CGFloat alpha) {
+    CAShapeLayer *l = [CAShapeLayer layer];
+    UIBezierPath *p = [UIBezierPath bezierPathWithArcCenter:c radius:radius
+        startAngle:-1.5707963 endAngle:4.712389 clockwise:YES];
+    [l setPath:[p CGPath]];
+    [l setFillColor:[[UIColor clearColor] CGColor]];
+    [l setStrokeColor:[ZColor(1,1,1,1) CGColor]];
+    (void)color; (void)alpha;
+    [l setLineWidth:width];
+    [l setLineCap:[NSString stringWithUTF8String:"round"]];
+    return l;
+}
+
+static void ZLayout(CGFloat LW, CGFloat LH) {
+    gLW = LW; gLH = LH;
+    [gInner setBounds:CGRectMake(0, 0, LW, LH)];
+    CGFloat cardW = LW * 0.33, cardH = LH * 0.68;
+    CGFloat cardX = LW - cardW - 36, cardY = (LH - cardH) / 2;
+    [gCard setFrame:CGRectMake(cardX, cardY, cardW, cardH)];
+    [[gCard layer] setCornerRadius:30];
+    [[gCard layer] setBorderWidth:1];
+
+    CGFloat leftW = cardX - 70;
+    [gDate setFrame:CGRectMake(40, LH/2 - 152, leftW, 34)];
+    [gDate setFont:[UIFont systemFontOfSize:24 weight:0.45]];
+    [gTime setFrame:CGRectMake(34, LH/2 - 122, leftW + 10, 170)];
+    [gTime setFont:[UIFont monospacedDigitSystemFontOfSize:138 weight:0.62]];
+    gTimeCenter = CGPointMake(34 + (leftW + 10)/2, LH/2 - 122 + 85);
+    [gSec setFrame:CGRectMake(42, LH/2 + 52, leftW, 30)];
+    [gSec setFont:[UIFont monospacedDigitSystemFontOfSize:20 weight:0.4]];
+
+    // week dots row
+    CGFloat dot = 36, gap = 10, rowW = 7*dot + 6*gap;
+    CGFloat dx = 42, dy = LH/2 + 96;
+    (void)rowW;
+    for (int i = 0; i < 7; i++) {
+        [gDots[i] setFrame:CGRectMake(dx + i*(dot+gap), dy, dot, dot)];
+        [[gDots[i] layer] setCornerRadius:dot/2];
+        [gDotLabels[i] setFrame:CGRectMake(0, 6, dot, 24)];
+    }
+
+    // rings inside card
+    CGPoint c = CGPointMake(cardW/2, cardH * 0.42);
+    CGFloat rBatt = cardH * 0.27, rSec = rBatt + 17;
+    CAShapeLayer *rings[4] = {gRingSecTrack, gRingSec, gRingTrack, gRingBatt};
+    CGFloat radii[4] = {rSec, rSec, rBatt, rBatt};
+    for (int i = 0; i < 4; i++) {
+        UIBezierPath *p = [UIBezierPath bezierPathWithArcCenter:c radius:radii[i]
+            startAngle:-1.5707963 endAngle:4.712389 clockwise:YES];
+        [rings[i] setPath:[p CGPath]];
+        [rings[i] setFrame:CGRectMake(0, 0, cardW, cardH)];
+    }
+    // bolt polygon above the percentage
+    UIBezierPath *bolt = [UIBezierPath bezierPath];
+    [bolt moveToPoint:CGPointMake(c.x + 7, c.y - 52)];
+    [bolt addLineToPoint:CGPointMake(c.x - 13, c.y - 14)];
+    [bolt addLineToPoint:CGPointMake(c.x - 2, c.y - 14)];
+    [bolt addLineToPoint:CGPointMake(c.x - 7, c.y + 8)];
+    [bolt addLineToPoint:CGPointMake(c.x + 15, c.y - 28)];
+    [bolt addLineToPoint:CGPointMake(c.x + 3, c.y - 28)];
+    [bolt closePath];
+    [gBolt setPath:[bolt CGPath]];
+    [gBolt setFrame:CGRectMake(0, 0, cardW, cardH)];
+
+    [gBattTitle setFrame:CGRectMake(0, 16, cardW, 22)];
+    [gPct setFrame:CGRectMake(0, c.y + 12, cardW, 52)];
+    [gPct setFont:[UIFont monospacedDigitSystemFontOfSize:40 weight:0.6]];
+    [gCharge setFrame:CGRectMake(0, cardH - 74, cardW, 28)];
+    [gFull setFrame:CGRectMake(0, cardH - 44, cardW, 24)];
+}
+
+static void ZApplyColors(void) {
+    [gTime setTextColor:ZPrimary()];
+    [gDate setTextColor:gNight ? ZColor(1,0.45,0.4,1) : ZColor(1,1,1,0.75)];
+    [gSec setTextColor:gNight ? ZColor(1,0.45,0.4,0.9) : ZColor(1,1,1,0.55)];
+    [gPct setTextColor:ZPrimary()];
+    [gCharge setTextColor:ZAccent()];
+    [gFull setTextColor:gNight ? ZColor(1,0.5,0.45,0.85) : ZColor(1,1,1,0.6)];
+    [gBattTitle setTextColor:gNight ? ZColor(1,0.45,0.4,0.8) : ZColor(1,1,1,0.45)];
+    [gCard setBackgroundColor:gNight ? ZColor(1,0.15,0.1,0.07) : ZColor(1,1,1,0.07)];
+    [[gCard layer] setBorderColor:[(gNight ? ZColor(1,0.3,0.25,0.25) : ZColor(1,1,1,0.14)) CGColor]];
+    [gRingTrack setStrokeColor:[(gNight ? ZColor(1,0.25,0.2,0.18) : ZColor(1,1,1,0.14)) CGColor]];
+    [gRingBatt setStrokeColor:[ZAccent() CGColor]];
+    [gRingBatt setShadowColor:[ZAccent() CGColor]];
+    [gRingSecTrack setStrokeColor:[(gNight ? ZColor(1,0.25,0.2,0.12) : ZColor(1,1,1,0.08)) CGColor]];
+    [gRingSec setStrokeColor:[(gNight ? ZColor(1,0.5,0.42,0.95) : ZColor(1,1,1,0.85)) CGColor]];
+    [gBolt setFillColor:[(gNight ? ZColor(1,0.4,0.3,1) : ZColor(1,0.84,0.25,1)) CGColor]];
+}
+
 static void ZUpdate(void) {
     if (!gWindow) return;
-    @try {
-        Class c = objc_getClass("SBLockScreenManager");
-        id agg = c ? objc_msgSend((id)c, sel_registerName("sharedInstance")) : nil;
-        if (agg) {
-            BOOL (*bfn)(id, SEL) = (BOOL (*)(id, SEL))objc_msgSend;
-            BOOL locked = NO;
-            if ([agg respondsToSelector:sel_registerName("isUILocked")]) locked = bfn(agg, sel_registerName("isUILocked"));
-            if ([agg respondsToSelector:sel_registerName("isLockScreenVisible")]) locked = locked || bfn(agg, sel_registerName("isLockScreenVisible"));
-            gLocked = locked;
-        }
-    } @catch (id e) {}
-    UIDevice *cdev = [UIDevice currentDevice];
-    [cdev setBatteryMonitoringEnabled:YES];
-    NSInteger cst = [cdev batteryState];
-    BOOL charging = (cst == 2 || cst == 3);
-    CGRect scr = [[UIScreen mainScreen] bounds];
-    BOOL land = scr.size.width > scr.size.height;
-    [gWindow setHidden:!(gEnabled && charging && gLocked)];
-    [gWindow setFrame:CGRectMake(0, 0, scr.size.width, scr.size.height)];
-    if (land) {
-        [gTime setFrame:CGRectMake(30, scr.size.height/2 - 90, scr.size.width * 0.58, 150)];
-        [gTime setFont:[UIFont systemFontOfSize:130 weight:0.6]];
-        [gTime setTextAlignment:0];
-        [gDate setFrame:CGRectMake(36, scr.size.height/2 - 130, scr.size.width * 0.58, 30)];
-        [gDate setTextAlignment:0];
-        [gBatt setFrame:CGRectMake(scr.size.width * 0.64, scr.size.height/2 - 60, scr.size.width * 0.32, 120)];
-        [gBatt setFont:[UIFont systemFontOfSize:22 weight:0.4]];
-    } else {
-        [gDate setFrame:CGRectMake(0, scr.size.height * 0.30, scr.size.width, 30)];
-        [gDate setTextAlignment:1];
-        [gTime setFrame:CGRectMake(0, scr.size.height * 0.34, scr.size.width, 140)];
-        [gTime setFont:[UIFont systemFontOfSize:110 weight:0.6]];
-        [gTime setTextAlignment:1];
-        [gBatt setFrame:CGRectMake(0, scr.size.height * 0.55, scr.size.width, 30)];
-        [gBatt setFont:[UIFont systemFontOfSize:17 weight:0.4]];
-        [gBatt setTextAlignment:1];
+    gTick++;
+    if (gTick % 10 == 1) {  // lock check twice a second is plenty
+        @try {
+            Class c = objc_getClass("SBLockScreenManager");
+            id agg = c ? objc_msgSend((id)c, sel_registerName("sharedInstance")) : nil;
+            if (agg) {
+                BOOL (*bfn)(id, SEL) = (BOOL (*)(id, SEL))objc_msgSend;
+                BOOL locked = NO;
+                if ([agg respondsToSelector:sel_registerName("isUILocked")]) locked = bfn(agg, sel_registerName("isUILocked"));
+                if ([agg respondsToSelector:sel_registerName("isLockScreenVisible")]) locked = locked || bfn(agg, sel_registerName("isLockScreenVisible"));
+                gLocked = locked;
+            }
+        } @catch (id e) {}
     }
-    if ([gWindow isHidden]) return;
-    time_t now = time(0);
-    struct tm *lt = localtime(&now);
-    char buf[64];
-    snprintf(buf, sizeof(buf), "%d:%02d", lt->tm_hour % 12 ? lt->tm_hour % 12 : 12, lt->tm_min);
-    [gTime setText:[NSString stringWithUTF8String:buf]];
-    BOOL night = (lt->tm_hour >= 22 || lt->tm_hour < 7);
-    [gTime setTextColor:night ? [UIColor colorWithRed:1 green:0.23 blue:0.19 alpha:1] : [UIColor whiteColor]];
-    [gDate setTextColor:night ? [UIColor colorWithRed:1 green:0.45 blue:0.4 alpha:1] : [UIColor whiteColor]];
-    const char *days[7] = {"Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"};
-    const char *mons[12] = {"January","February","March","April","May","June","July","August","September","October","November","December"};
-    snprintf(buf, sizeof(buf), "%s, %s %d", days[lt->tm_wday], mons[lt->tm_mon], lt->tm_mday);
-    [gDate setText:[NSString stringWithUTF8String:buf]];
     UIDevice *dev = [UIDevice currentDevice];
     [dev setBatteryMonitoringEnabled:YES];
-    float lvl = [dev batteryLevel];
     NSInteger bst = [dev batteryState];
-    if (lvl >= 0) {
-        int pct = (int)(lvl * 100 + 0.5f);
-        int filled = pct / 10;
-        char bar[16]; int bi = 0;
-        for (int i = 0; i < 10; i++) { const char *ch = i < filled ? "●" : "○"; int cl = 3; memcpy(bar + bi, ch, cl); bi += cl; }
-        bar[bi] = 0;
-        snprintf(buf, sizeof(buf), "%s %d%% %s", bar, pct, (bst == 2 || bst == 3) ? "Charging" : "");
-        [gBatt setText:[NSString stringWithUTF8String:buf]];
+    BOOL charging = (bst == 2 || bst == 3);
+    BOOL visible = gEnabled && charging && gLocked;
+    [gWindow setHidden:!visible];
+    if (!visible) { gWasVisible = NO; return; }
+    if (!gWasVisible) { gWasVisible = YES; gAppear = 0; gRingShown = 0; }
+
+    CGRect scr = [[UIScreen mainScreen] bounds];
+    CGFloat W = scr.size.width, H = scr.size.height;
+    [gWindow setFrame:CGRectMake(0, 0, W, H)];
+    CGFloat LW = W > H ? W : H, LH = W > H ? H : W;
+    // FORCE LANDSCAPE: content always lives in landscape coordinates;
+    // in portrait the whole container is rotated 90 degrees.
+    [gContainer setBounds:CGRectMake(0, 0, LW, LH)];
+    [gContainer setCenter:CGPointMake(W/2, H/2)];
+    CGAffineTransform t;
+    if (W > H) { t.a=1; t.b=0; t.c=0; t.d=1; }
+    else       { t.a=0; t.b=1; t.c=-1; t.d=0; }  // rotate +90
+    t.tx = 0; t.ty = 0;
+    [gContainer setTransform:t];
+    if (LW != gLW || LH != gLH) ZLayout(LW, LH);
+
+    struct timeval tv; gettimeofday(&tv, 0);
+    time_t now = (time_t)tv.tv_sec;
+    struct tm *lt = localtime(&now);
+    double frac = lt->tm_sec + tv.tv_usec / 1000000.0;
+    BOOL night = (lt->tm_hour >= 22 || lt->tm_hour < 7);
+    if (night != gNight) { gNight = night; ZApplyColors(); }
+
+    if (lt->tm_sec != gLastSec) {
+        gLastSec = lt->tm_sec;
+        char buf[96];
+        snprintf(buf, sizeof(buf), "%d:%02d", lt->tm_hour % 12 ? lt->tm_hour % 12 : 12, lt->tm_min);
+        [gTime setText:[NSString stringWithUTF8String:buf]];
+        const char *days[7] = {"Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"};
+        const char *mons[12] = {"January","February","March","April","May","June","July","August","September","October","November","December"};
+        snprintf(buf, sizeof(buf), "%s, %s %d", days[lt->tm_wday], mons[lt->tm_mon], lt->tm_mday);
+        [gDate setText:[NSString stringWithUTF8String:buf]];
+        snprintf(buf, sizeof(buf), "%02d sec   %s", lt->tm_sec, lt->tm_hour < 12 ? "AM" : "PM");
+        [gSec setText:[NSString stringWithUTF8String:buf]];
+        // week dots: Monday-first, today highlighted
+        const char *letters[7] = {"M","T","W","T","F","S","S"};
+        int today = (lt->tm_wday + 6) % 7;
+        for (int i = 0; i < 7; i++) {
+            BOOL isToday = (i == today);
+            [gDots[i] setBackgroundColor:isToday ? ZPrimary()
+                : (gNight ? ZColor(1,0.2,0.15,0.16) : ZColor(1,1,1,0.12))];
+            [gDotLabels[i] setText:[NSString stringWithUTF8String:letters[i]]];
+            [gDotLabels[i] setTextColor:isToday
+                ? (gNight ? [UIColor blackColor] : [UIColor blackColor])
+                : (gNight ? ZColor(1,0.5,0.45,0.9) : ZColor(1,1,1,0.6))];
+        }
+        float lvl = [dev batteryLevel];
+        if (lvl >= 0) {
+            int pct = (int)(lvl * 100 + 0.5f);
+            snprintf(buf, sizeof(buf), "%d%%", pct);
+            [gPct setText:[NSString stringWithUTF8String:buf]];
+            [gCharge setText:[NSString stringWithUTF8String:(bst == 3 ? "Fully Charged" : "Charging")]];
+            if (bst == 3 || pct >= 100) {
+                [gFull setText:[NSString stringWithUTF8String:"Battery full"]];
+                gChgStartLvl = -1;
+            } else {
+                long nowS = (long)time(0);
+                if (gChgStartLvl < 0 || lvl < gChgStartLvl) { gChgStartLvl = lvl; gChgStartTime = nowS; }
+                double elapsedMin = (nowS - gChgStartTime) / 60.0;
+                double rate = 0.009; // typical ~0.9%/min until measured
+                if (elapsedMin > 2 && lvl - gChgStartLvl >= 0.01)
+                    rate = (lvl - gChgStartLvl) / elapsedMin; // real measured rate
+                int remain = (int)((1.0 - lvl) / rate + 0.5);
+                if (remain >= 60) snprintf(buf, sizeof(buf), "Full in ~%dh %02dm", remain/60, remain%60);
+                else snprintf(buf, sizeof(buf), "Full in ~%d min", remain);
+                [gFull setText:[NSString stringWithUTF8String:buf]];
+            }
+        }
+        if (lt->tm_min != gLastMin) { if (gLastMin != -1) gFlip = 1; gLastMin = lt->tm_min; }
     }
+
+    // ---- animations (10 fps, battery friendly) ----
+    gAppear += (1 - gAppear) * 0.10;                    // springy appear
+    double ease = 1 - (1 - gAppear) * (1 - gAppear);
+    double driftX = sin(tv.tv_sec / 47.0) * 4;          // burn-in drift
+    double driftY = cos(tv.tv_sec / 61.0) * 3;
+    [gInner setAlpha:ease];
+    [gInner setCenter:CGPointMake(LW/2 + driftX, LH/2 + driftY)];
+    CGFloat scale = 0.94 + 0.06 * ease;
+    CGAffineTransform st; st.a = scale; st.b = 0; st.c = 0; st.d = scale; st.tx = 0; st.ty = 0;
+    [gInner setTransform:st];
+
+    gFlip *= 0.82;                                       // minute flip
+    [gTime setCenter:CGPointMake(gTimeCenter.x, gTimeCenter.y - 14 * gFlip)];
+    [gTime setAlpha:1 - 0.45 * gFlip];
+    [gSec setAlpha:0.65 + 0.35 * sin(frac * 3.14159265)]; // breathing seconds
+
+    float lvl = [dev batteryLevel];
+    double target = lvl >= 0 ? lvl : 0;
+    gRingShown += (target - gRingShown) * 0.07;          // smooth battery ring
+    [gRingBatt setStrokeEnd:gRingShown];
+    [gRingSec setStrokeEnd:frac / 60.0];                 // smooth seconds sweep
+    [gRingBatt setShadowOpacity:(float)(0.45 + 0.3 * sin(frac * 3.14159265))]; // glow pulse
 }
+
 @interface ZStandByTicker : NSObject
 - (void)tick:(id)t;
 @end
 @implementation ZStandByTicker
 - (void)tick:(id)t { @try { ZUpdate(); } @catch (id e) {} }
 @end
-static void ZLockState(const void *c, void *o, CFStringRef n, const void *ob, const void *u) {
-    (void)c;(void)o;(void)n;(void)ob;
-    // userInfo may carry state; default toggle on lock notifications handled by name check in ctor variants
-    (void)u;
+
+static UILabel *ZLabel(id parent, NSInteger align) {
+    UILabel *l = [[UILabel alloc] initWithFrame:CGRectMake(0,0,10,10)];
+    [l setTextAlignment:align];
+    [l setUserInteractionEnabled:NO];
+    [parent addSubview:l];
+    return l;
 }
+
 static void ZCreateInner(void);
 static void ZCreate(void *ctx) { (void)ctx; @try { ZCreateInner(); } @catch (id e) { gWindow = nil; } }
 static void ZCreateInner(void) {
     if (gWindow) return;
     CGRect screen = [[UIScreen mainScreen] bounds];
-    gWindow = [[UIWindow alloc] initWithFrame:CGRectMake(14, screen.size.height - 230, screen.size.width - 28, 200)];
+    gWindow = [[UIWindow alloc] initWithFrame:screen];
     @try { id kw = [[UIApplication sharedApplication] keyWindow]; if (kw) [gWindow setWindowScene:[kw windowScene]]; } @catch (id e) {}
     [gWindow setWindowLevel:100000.0];
     @try { [gWindow _setSecure:YES]; } @catch (id e) {}
     [gWindow setBackgroundColor:[UIColor blackColor]];
     [gWindow setUserInteractionEnabled:NO];
     UIViewController *vc = [[UIViewController alloc] init];
-    [[vc view] setBackgroundColor:[UIColor clearColor]];
+    [[vc view] setBackgroundColor:[UIColor blackColor]];
     [[vc view] setUserInteractionEnabled:NO];
     [gWindow setRootViewController:vc];
-    gDate = [[UILabel alloc] initWithFrame:CGRectMake(0, 0, screen.size.width, 24)];
-    [gDate setTextColor:[UIColor whiteColor]];
-    [gDate setFont:[UIFont systemFontOfSize:17 weight:0.4]];
-    [gDate setTextAlignment:1];
-    [[vc view] addSubview:gDate];
-    gTime = [[UILabel alloc] initWithFrame:CGRectMake(0, 24, screen.size.width, 96)];
-    [gTime setTextColor:[UIColor whiteColor]];
-    [gTime setFont:[UIFont systemFontOfSize:84 weight:0.6]];
-    [gTime setTextAlignment:1];
-    [[vc view] addSubview:gTime];
-    gBatt = [[UILabel alloc] initWithFrame:CGRectMake(0, 122, screen.size.width, 22)];
-    [gBatt setTextColor:[UIColor colorWithRed:0.2 green:0.78 blue:0.35 alpha:1]];
-    [gBatt setFont:[UIFont systemFontOfSize:14 weight:0.4]];
-    [gBatt setTextAlignment:1];
-    [[vc view] addSubview:gBatt];
+
+    gContainer = [[UIView alloc] initWithFrame:screen];
+    [gContainer setBackgroundColor:[UIColor clearColor]];
+    [gContainer setUserInteractionEnabled:NO];
+    [[vc view] addSubview:gContainer];
+    gInner = [[UIView alloc] initWithFrame:screen];
+    [gInner setBackgroundColor:[UIColor clearColor]];
+    [gInner setUserInteractionEnabled:NO];
+    [gContainer addSubview:gInner];
+
+    gDate = ZLabel(gInner, 0);
+    gTime = ZLabel(gInner, 0);
+    gSec = ZLabel(gInner, 0);
+    for (int i = 0; i < 7; i++) {
+        gDots[i] = [[UIView alloc] initWithFrame:CGRectMake(0,0,36,36)];
+        [gDots[i] setUserInteractionEnabled:NO];
+        [[gDots[i] layer] setMasksToBounds:YES];
+        [gInner addSubview:gDots[i]];
+        gDotLabels[i] = ZLabel(gDots[i], 1);
+        [gDotLabels[i] setFont:[UIFont systemFontOfSize:15 weight:0.55]];
+    }
+
+    gCard = [[UIView alloc] initWithFrame:CGRectMake(0,0,10,10)];
+    [gCard setUserInteractionEnabled:NO];
+    [[gCard layer] setMasksToBounds:YES];
+    [gInner addSubview:gCard];
+
+    gRingSecTrack = ZRing(CGPointMake(0,0), 10, 4, nil, 1);
+    gRingSec = ZRing(CGPointMake(0,0), 10, 4, nil, 1);
+    gRingTrack = ZRing(CGPointMake(0,0), 10, 14, nil, 1);
+    gRingBatt = ZRing(CGPointMake(0,0), 10, 14, nil, 1);
+    [gRingBatt setStrokeEnd:0];
+    [gRingBatt setShadowRadius:12];
+    [gRingBatt setShadowOffset:CGSizeMake(0, 0)];
+    [[gCard layer] addSublayer:gRingSecTrack];
+    [[gCard layer] addSublayer:gRingSec];
+    [[gCard layer] addSublayer:gRingTrack];
+    [[gCard layer] addSublayer:gRingBatt];
+    gBolt = [CAShapeLayer layer];
+    [[gCard layer] addSublayer:gBolt];
+
+    gBattTitle = ZLabel(gCard, 1);
+    [gBattTitle setText:[NSString stringWithUTF8String:"B A T T E R Y"]];
+    [gBattTitle setFont:[UIFont systemFontOfSize:13 weight:0.55]];
+    gPct = ZLabel(gCard, 1);
+    gCharge = ZLabel(gCard, 1);
+    [gCharge setFont:[UIFont systemFontOfSize:19 weight:0.5]];
+    gFull = ZLabel(gCard, 1);
+    [gFull setFont:[UIFont monospacedDigitSystemFontOfSize:16 weight:0.4]];
+
+    ZApplyColors();
     [gWindow setHidden:YES];
     static ZStandByTicker *ticker = nil;
     ticker = [[ZStandByTicker alloc] init];
-    [NSTimer scheduledTimerWithTimeInterval:1.0 target:ticker selector:sel_registerName("tick:") userInfo:nil repeats:YES];
-    // poll lock state each second via SBLockStateAggregator if present
+    [NSTimer scheduledTimerWithTimeInterval:0.1 target:ticker selector:sel_registerName("tick:") userInfo:nil repeats:YES];
 }
+
 __attribute__((constructor)) static void ZInit(void) {
     ZLoadPrefs();
     CFStringRef n = ZIStr("com.ztr.zstandby/prefsChanged");
