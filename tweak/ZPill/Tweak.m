@@ -156,6 +156,7 @@ int strcmp(const char *, const char *);
 @end
 @interface UIGestureRecognizer : NSObject
 - (id)initWithTarget:(id)t action:(SEL)a;
+- (void)requireGestureRecognizerToFail:(id)g;
 @end
 @interface UITapGestureRecognizer : UIGestureRecognizer
 @end
@@ -216,6 +217,9 @@ void dispatch_after_f(long long when, void *queue, void *context, dispatch_funct
 static CFStringRef ZIStr(const char *s) { return CFStringCreateWithCString(0, s, kCFStringEncodingUTF8); }
 
 static BOOL gCallActive = NO;
+static int gMode = 0;
+static int gCallState = 0;
+static int gLastPrefMode = -1;
 // ---- preferences (deep Settings, live applied) ----
 static BOOL pEnabled = YES, pSeconds = NO, p24h = NO, pChargeAlert = YES;
 static BOOL pLowAlert = YES, pMusicPill = YES, pHaptics = YES, pLockScreen = NO;
@@ -267,6 +271,8 @@ static void ZSaveNum(const char *key, double val) {
 static void ZLoadPrefs(void) {
     pEnabled = ZPrefNum("enabled", 1) != 0;
     pMode = (int)ZClamp(ZPrefNum("defaultMode", 0), 0, 7);
+    if (gLastPrefMode >= 0 && pMode != gLastPrefMode) gMode = pMode;
+    gLastPrefMode = pMode;
     pWidth = ZClamp(ZPrefNum("pillWidth", 0.87), 0.7, 1.6);
     pHeight = ZClamp(ZPrefNum("pillHeight", 34), 28, 48);
     pPosY = ZClamp(ZPrefNum("positionY", 11), 0, 60);
@@ -323,6 +329,7 @@ static void ZLoadPrefs(void) {
     pTimerMinutes = ZClamp(ZPrefNum("timerMinutes", 5), 1, 120);
     pShowDot = ZPrefNum("showDot", 1) != 0;
     pCallEnabled = ZPrefNum("callEnabled", 1) != 0;
+    if (!pCallEnabled) { if (gCallState) gCallState = 0; gCallActive = NO; }
     pTestCall = ZPrefNum("testCall", 0) != 0;
     pCallDetect = ZPrefNum("realDetection", 0) != 0;
     pCallPulse = ZPrefNum("callPulse", 1) != 0;
@@ -332,10 +339,11 @@ static void ZLoadPrefs(void) {
     pClipboard = ZPrefNum("clipboardFlash", 1) != 0;
     pLandscapeHide = ZPrefNum("landscapeMinimize", 1) != 0;
     if (ZPrefNum("resetDefaults", 0) != 0) {
-        const char *keys[] = {"pillWidth","pillHeight","positionY","positionX","cornerRadius","morphSpeed","springBounce","bgStyle","accentColor","textColor","idleBehavior","animPreset","resetDefaults",0};
+        const char *keys[] = {"pillWidth","pillHeight","positionY","positionX","cornerRadius","morphSpeed","springBounce","bgStyle","accentColor","textColor","idleBehavior","animPreset","actVolume","chargingAlert","musicPill","actSilent","actUnlock","actScreenshot","actLowPower","actHeadphones","actFullBattery","lowBatteryAlert","clipboardFlash","actionDuration","priorityMode","pillOpacity","glassBlur","expandedHeight","resetDefaults",0};
         CFStringRef d = ZIStr("com.ztr.zpill");
         for (int i = 0; keys[i]; i++) { CFStringRef k = ZIStr(keys[i]); CFPreferencesSetAppValue(k, 0, d); CFRelease(k); }
         CFPreferencesAppSynchronize(d); CFRelease(d);
+        gLastPrefMode = -1; ZLoadPrefs(); return; // apply defaults immediately
     }
     if (pTestCall && !gTestCallWasOn) ZStartTestCall();
     gTestCallWasOn = pTestCall;
@@ -363,7 +371,7 @@ static UIView *gPill = nil, *gBlur = nil, *gDot = nil;
 static UILabel *gTitle = nil, *gSub = nil;
 static UIView *gBars[6];
 static CAShapeLayer *gRingTrack = nil, *gRing = nil;
-static int gMode = 0, gTick = 0, gLastSec = -1;
+static int gTick = 0, gLastSec = -1;
 static BOOL gExpanded = NO, gLocked = NO, gWasLocked = NO;
 static BOOL gCharging = NO, gWasCharging = NO, gLowArmed = YES, gPlaying = NO;
 static double gW = 110, gH = 34, gVW = 0, gVH = 0;
@@ -377,6 +385,10 @@ BOOL gWindowReady(void);
 // 6 music 7 silent 8 unlock 9 screenshot 10 lowpower 11 headphones 12 clipboard
 static int gAction = 0, gPendingAction = 0;
 static double gPendingAt = 0, gLastUnlockAt = 0, gLastShotAt = 0, gCreatedAt = 0;
+static double gLastButtonAt = 0, gLockedSince = 0, gLastActionAt[14] = {0};
+static int gLastSavedAction = -1;
+static BOOL gBattInit = NO, gLowPowerInit = NO, gMusicInit = NO;
+static float gPrevBatt = -1;
 static double gActionUntil = 0, gVolume = -1, gLastVolume = -1;
 static BOOL gWasPlaying = NO, gWasFull = NO, gWasLowPower = NO, gSilentOn = NO;
 static char gLastTitle[128] = "";
@@ -387,14 +399,17 @@ static UILabel *gTrail = nil;
 static UIView *gBtnPrev = nil, *gBtnPlay = nil, *gBtnNext = nil;
 static double gTimerEnd = 0;
 static int ZActionPriority(int a) {
-    int base[13] = {0, 90, 80, 70, 100, 95, 60, 85, 50, 75, 85, 65, 40};
-    int v = (a >= 0 && a < 13) ? base[a] : 0;
+    int base[14] = {0, 90, 80, 70, 100, 95, 60, 85, 50, 75, 85, 65, 40, 95};
+    int v = (a >= 0 && a < 14) ? base[a] : 0;
     if (pPriority == 1 && a == 1) v = 110;
     if (pPriority == 2 && a == 6) v = 110;
     return v;
 }
 static void ZFireAction(int a) {
+    if (!pEnabled) return;
     double t = ZNow();
+    if (a > 0 && a < 14 && a != 1 && t - gLastActionAt[a] < 1.5) return; // duplicate detector debounce
+    if (a > 0 && a < 14) gLastActionAt[a] = t;
     if (gAction && t < gActionUntil && a != gAction &&
         ZActionPriority(a) <= ZActionPriority(gAction)) {
         if (ZActionPriority(a) >= ZActionPriority(gPendingAction)) { gPendingAction = a; gPendingAt = t; }
@@ -403,7 +418,7 @@ static void ZFireAction(int a) {
     gAction = a;
     gActionUntil = t + (a == 2 || a == 4 ? pActDuration + 1.8 : pActDuration);
     gLastSec = -1;
-    ZSaveNum("lastActionCode", a); // diagnostics: last reaction that fired
+    if (a != gLastSavedAction) { gLastSavedAction = a; ZSaveNum("lastActionCode", a); } // diagnostics, no disk spam
 }
 static void ZFireTestReaction(int which) {
     extern BOOL gWindowReady(void);
@@ -485,13 +500,13 @@ static void ZReadMusic(void) {
             gPlaying = bfn(mc, sel_registerName("isPlaying"));
         else if ([mc respondsToSelector:sel_registerName("_isPlaying")])
             gPlaying = bfn(mc, sel_registerName("_isPlaying"));
-        else if ([mc respondsToSelector:sel_registerName("nowPlayingApplication")])
-            gPlaying = objc_msgSend(mc, sel_registerName("nowPlayingApplication")) != nil;
+        // no nowPlayingApplication fallback: app existing != playing (false music)
         id info = nil;
         if ([mc respondsToSelector:sel_registerName("nowPlayingInfo")])
             info = objc_msgSend(mc, sel_registerName("nowPlayingInfo"));
         else if ([mc respondsToSelector:sel_registerName("_nowPlayingInfo")])
             info = objc_msgSend(mc, sel_registerName("_nowPlayingInfo"));
+        if (!info) gMusicTitle[0] = 0;
         if (info) {
             if (info) {
                 id title = [info objectForKey:[NSString stringWithUTF8String:"kMRMediaRemoteNowPlayingInfoTitle"]];
@@ -522,7 +537,6 @@ static double ZStorageFreeGB(void) {
 
 // ---- ZCall merged into ZPill 3.0: call island states ----
 // 0 none, 1 incoming, 2 ongoing compact, 3 ongoing expanded, 4 ended
-static int gCallState = 0;
 static double gCallStateAt = 0, gCallConnectedAt = 0, gCallExpandAt = 0;
 static BOOL gCallMuted = NO, gCallSpeaker = NO, gCallIsTest = NO;
 static char gCaller[96] = "Unknown";
@@ -792,13 +806,13 @@ static void ZCreateCallUI(id handler) {
 - (void)tapNext:(id)g;
 @end
 @implementation ZPillHandler
-- (void)tapDecline:(id)g { ZHaptic(); ZCallAction("CTCallDisconnect"); ZSetCallState(4); }
-- (void)tapAccept:(id)g { ZHaptic(); if (ZCallAction("CTCallAnswer") || gCallIsTest) { gCallConnectedAt = ZNow(); ZSetCallState(2); } }
-- (void)tapMute:(id)g { ZHaptic(); gCallMuted = !gCallMuted; gCallExpandAt = ZNow(); }
-- (void)tapSpeaker:(id)g { ZHaptic(); gCallSpeaker = !gCallSpeaker; gCallExpandAt = ZNow(); }
-- (void)tapEnd:(id)g { ZHaptic(); ZCallAction("CTCallDisconnect"); ZSetCallState(4); }
+- (void)tapDecline:(id)g { gLastButtonAt = ZNow(); ZHaptic(); ZCallAction("CTCallDisconnect"); ZSetCallState(4); }
+- (void)tapAccept:(id)g { gLastButtonAt = ZNow(); ZHaptic(); if (ZCallAction("CTCallAnswer") || gCallIsTest) { gCallConnectedAt = ZNow(); ZSetCallState(2); } }
+- (void)tapMute:(id)g { gLastButtonAt = ZNow(); ZHaptic(); gCallMuted = !gCallMuted; gCallExpandAt = ZNow(); }
+- (void)tapSpeaker:(id)g { gLastButtonAt = ZNow(); ZHaptic(); gCallSpeaker = !gCallSpeaker; gCallExpandAt = ZNow(); }
+- (void)tapEnd:(id)g { gLastButtonAt = ZNow(); ZHaptic(); ZCallAction("CTCallDisconnect"); ZSetCallState(4); }
 - (void)mediaCmd:(const char *)sel {
-    ZHaptic(); gJelloAt = ZNow();
+    gLastButtonAt = ZNow(); ZHaptic(); gJelloAt = ZNow();
     @try { Class c = objc_getClass("SBMediaController");
         id mc = c ? objc_msgSend((id)c, sel_registerName("sharedInstance")) : nil;
         SEL q = sel_registerName(sel);
@@ -809,6 +823,7 @@ static void ZCreateCallUI(id handler) {
 - (void)tapPlayPause:(id)g { [self mediaCmd:"togglePlayPause"]; }
 - (void)tapNext:(id)g { [self mediaCmd:"nextTrack"]; }
 - (void)tap:(id)g {
+    if (ZNow() - gLastButtonAt < 0.5) return; // button tap also hits pill recognizer
     ZHaptic(); gJelloAt = ZNow();
     if (!gExpanded && !gCallState && pShortcut == 1) {
         @try { Class uc = objc_getClass("NSURL");
@@ -860,7 +875,7 @@ static void ZCreateCallUI(id handler) {
     if (gCallState == 2) { ZSetCallState(3); return; }
     if (gCallState == 3) { ZSetCallState(2); return; }
     if (gCallState) return;
-    gMode = (gMode + 1) % 8;
+    gMode = (gMode + 1) % 8; gExpandAt = ZNow();
     if (gMode == 7) { gTimerEnd = ZNow() + pTimerMinutes * 60; }  // start timer Live Activity
     ZSaveNum("defaultMode", gMode);
     gLastSec = -1;
@@ -874,14 +889,22 @@ static void ZCreateCallUI(id handler) {
     if (gLocked) return;
     gLastShotAt = t; ZHaptic(); ZFireAction(9);
 }
-- (void)routeChanged:(id)n { if (pActHeadphones) ZFireAction(11); }
+- (void)routeChanged:(id)n {
+    if (!pActHeadphones) return;
+    @try { id info = [n userInfo];
+        id r = info ? [info objectForKey:[NSString stringWithUTF8String:"AVAudioSessionRouteChangeReasonKey"]] : nil;
+        if (r && [r longLongValue] != 1) return; // only new device available, not unplug/override
+    } @catch (id e) {}
+    ZFireAction(11);
+}
 - (void)batteryChanged:(id)n {
     @try { UIDevice *d = [UIDevice currentDevice];
         [d setBatteryMonitoringEnabled:YES];
         NSInteger st = [d batteryState];
         BOOL ch = (st == 2 || st == 3);
+        if (!gBattInit) { gBattInit = YES; gWasCharging = ch; gWasFull = (st == 3); gCharging = ch; return; }
         if (ch && !gWasCharging && pChargeAlert) { ZFireAction(2); gAlertMode = 2; gAlertUntil = ZNow() + 4; }
-        if (!ch && gWasCharging && pChargeAlert) ZFireAction(3);
+        if (!ch && gWasCharging && pChargeAlert) { gAlertUntil = 0; ZFireAction(3); }
         gCharging = ch; gWasCharging = ch;
         if (st == 3 && !gWasFull && pActFull) ZFireAction(5);
         gWasFull = (st == 3);
@@ -896,7 +919,15 @@ static void ZCreateCallUI(id handler) {
         if (nv >= 0 && pActVolume) { gVolume = nv; gLastVolume = nv; ZFireAction(1); }
     } @catch (id e) {}
 }
-- (void)lowPowerChanged:(id)n { if (pActLowPower) ZFireAction(10); }
+- (void)lowPowerChanged:(id)n {
+    @try { Class pc = objc_getClass("NSProcessInfo");
+        id pi = pc ? objc_msgSend((id)pc, sel_registerName("processInfo")) : nil;
+        if (pi && [pi respondsToSelector:sel_registerName("isLowPowerModeEnabled")]) {
+            BOOL (*bfn)(id, SEL) = (BOOL (*)(id, SEL))objc_msgSend;
+            gWasLowPower = bfn(pi, sel_registerName("isLowPowerModeEnabled")); gLowPowerInit = YES;
+        } } @catch (id e) {}
+    if (pActLowPower) ZFireAction(10);
+}
 - (void)tick:(id)t { @try { extern void ZUpdate(void); ZUpdate(); } @catch (id e) {} }
 @end
 
@@ -1012,6 +1043,8 @@ static int ZEffectiveMode(double t) {
 }
 
 static BOOL pActMusicCheck(void) {
+    if (!gMusicInit) { gMusicInit = YES; gWasPlaying = gPlaying;
+        snprintf(gLastTitle, sizeof(gLastTitle), "%s", gMusicTitle); return YES; }
     BOOL titleChanged = gMusicTitle[0] && strcmp(gMusicTitle, gLastTitle) != 0;
     if (gPlaying != gWasPlaying || (gPlaying && titleChanged)) {
         if (pMusicPill) ZFireAction(6);
@@ -1031,6 +1064,7 @@ void ZUpdate(void) {
         else if (gCallState == 3 && el > 6) ZSetCallState(4);
     }
     if (gCallState == 4 && ZNow() - gCallStateAt > 1.8) ZSetCallState(0);
+    if (gCallState == 1 && !gCallIsTest && ZNow() - gCallStateAt > 60) ZSetCallState(4); // missed end detection
     if (gCallState == 3 && !gCallIsTest && ZNow() - gCallExpandAt > pAutoCollapse) ZSetCallState(2);
     [gWindow setHidden:NO];
     gTick++;
@@ -1063,8 +1097,8 @@ void ZUpdate(void) {
             gVolume = v; gLastVolume = v;
         }
     }
-    if (gTimerEnd > 0 && t >= gTimerEnd && gMode == 7) {
-        gTimerEnd = 0; ZFireAction(5);
+    if (gTimerEnd > 0 && t >= gTimerEnd) {
+        gTimerEnd = 0; ZFireAction(13);
     }
     // action queue advance
     if (gPendingAction && t - gPendingAt > 6) gPendingAction = 0; // stale, drop
@@ -1082,7 +1116,8 @@ void ZUpdate(void) {
                 BOOL locked = NO;
                 if ([agg respondsToSelector:sel_registerName("isUILocked")]) locked = bfn(agg, sel_registerName("isUILocked"));
                 if ([agg respondsToSelector:sel_registerName("isLockScreenVisible")]) locked = locked || bfn(agg, sel_registerName("isLockScreenVisible"));
-                if (gWasLocked && !locked) {
+                if (locked && !gWasLocked) gLockedSince = ZNow();
+                if (gWasLocked && !locked && ZNow() - gLockedSince > 2) {
                     gUnlocks++;
                     ZSaveNum("unlockCount", (double)gUnlocks);
                     gLastUnlockAt = ZNow();
@@ -1090,7 +1125,7 @@ void ZUpdate(void) {
                     if (gPendingAction == 9 || gPendingAction == 12) gPendingAction = 0;
                     if (gAction == 9 || gAction == 12) { gAction = 0; gActionUntil = 0; }
                     if (pActUnlock) ZFireAction(8); // greeting/time only
-                }
+                } else if (gWasLocked && !locked) { gLastUnlockAt = ZNow(); gPasteCount = -1; }
                 gLocked = locked; gWasLocked = locked;
             }
         } @catch (id e) {}
@@ -1103,7 +1138,8 @@ void ZUpdate(void) {
             if (pi && [pi respondsToSelector:sel_registerName("isLowPowerModeEnabled")]) {
                 BOOL (*bfn2)(id, SEL) = (BOOL (*)(id, SEL))objc_msgSend;
                 BOOL lp = bfn2(pi, sel_registerName("isLowPowerModeEnabled"));
-                if (lp != gWasLowPower && gTick > 30 && pActLowPower) ZFireAction(10);
+                if (!gLowPowerInit) { gLowPowerInit = YES; gWasLowPower = lp; }
+                else if (lp != gWasLowPower && pActLowPower) ZFireAction(10);
                 gWasLowPower = lp;
             }
         } @catch (id e) {}
@@ -1113,20 +1149,23 @@ void ZUpdate(void) {
     NSInteger bst = [dev batteryState];
     float lvl = [dev batteryLevel];
     gCharging = (bst == 2 || bst == 3);
+    if (!gBattInit) { gBattInit = YES; gWasCharging = gCharging; gWasFull = (bst == 3); gPrevBatt = lvl; }
     if (gCharging && !gWasCharging && gTick > 30) {
         if (pChargeAlert) { ZFireAction(2); gAlertMode = 2; gAlertUntil = t + 4; }
     }
-    if (!gCharging && gWasCharging && gTick > 30 && pChargeAlert) ZFireAction(3);
+    if (!gCharging && gWasCharging && gTick > 30 && pChargeAlert) { gAlertUntil = 0; ZFireAction(3); }
     gWasCharging = gCharging;
     BOOL full = (bst == 3);
     if (full && !gWasFull && gTick > 30 && pActFull) { ZFireAction(5); gAlertMode = 2; gAlertUntil = t + 4; }
     gWasFull = full;
-    if (pLowAlert && !gCharging && lvl >= 0 && lvl * 100 <= pLowThreshold && gLowArmed) {
+    if (pLowAlert && !gCharging && lvl >= 0 && gPrevBatt >= 0 &&
+        gPrevBatt * 100 > pLowThreshold && lvl * 100 <= pLowThreshold && gLowArmed) {
         gLowArmed = NO;
         ZFireAction(4);
         gAlertMode = 2; gAlertUntil = t + 5;
     }
     if (lvl * 100 > pLowThreshold + 5) gLowArmed = YES;
+    if (lvl >= 0) gPrevBatt = lvl;
     if (gExpanded && t - gExpandAt > pAutoCollapse && t >= gAlertUntil) gExpanded = NO;
 
     // 3.3 idle stillness: settled + nothing active -> do not touch any frame/alpha.
@@ -1136,7 +1175,7 @@ void ZUpdate(void) {
     int mode = ZEffectiveMode(t);
     BOOL expanded = gExpanded || t < gAlertUntil;
     BOOL inAction = gAction && t < gActionUntil;
-    if (inAction && pAutoExpand && (gAction == 2 || gAction == 4 || gAction == 5)) expanded = YES;
+    if (inAction && pAutoExpand && (gAction == 2 || gAction == 4 || gAction == 5 || gAction == 13)) { expanded = YES; gExpandAt = t; }
     if (inAction && gAction == 8 && pUnlockCeleb) expanded = YES;
     if (pIdle == 2 && !inAction && !gExpanded) { [gWindow setHidden:YES]; return; }
     CGRect scr = [[UIScreen mainScreen] bounds];
@@ -1177,7 +1216,10 @@ void ZUpdate(void) {
 
     CGFloat pad = 24;
     double effY = pPosY + (scr.size.height > 800 ? 34 : 0); // notched safe-area wrap; 6s Plus centered
-    [gWindow setFrame:CGRectMake(scr.size.width/2 - gW/2 - pad + pPosX, effY - pad,
+    double winX = scr.size.width/2 - gW/2 - pad + pPosX;
+    if (winX < -pad + 8) winX = -pad + 8;
+    if (winX + gW + pad > scr.size.width - 8 + pad) winX = scr.size.width - 8 - gW;
+    [gWindow setFrame:CGRectMake(winX, effY - pad,
                                  gW + pad*2, gH + pad*2)];
     [gWindow setWindowLevel:pLockScreen ? 100000.0 : 2500.0];
     @try { [gWindow _setSecure:pLockScreen]; } @catch (id e) {}
@@ -1320,8 +1362,8 @@ void ZUpdate(void) {
     // text refresh once per second
     time_t now = time(0);
     struct tm *lt = localtime(&now);
-    if (lt->tm_sec == gLastSec && !expanded) return;
-    if (lt->tm_sec == gLastSec && gTick % 15 != 0) return;
+    if (lt->tm_sec == gLastSec && !expanded) { ZLayoutCall(t); return; }
+    if (lt->tm_sec == gLastSec && gTick % 15 != 0) { ZLayoutCall(t); return; }
     gLastSec = lt->tm_sec;
     char buf[160], sub[160];
     const char *days[7] = {"Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"};
@@ -1396,6 +1438,7 @@ void ZUpdate(void) {
             }
             case 9: snprintf(buf, sizeof(buf), "Screenshot"); break;
             case 12: snprintf(buf, sizeof(buf), "Copied"); break;
+            case 13: snprintf(buf, sizeof(buf), "Timer done"); break;
             case 10: snprintf(buf, sizeof(buf), "%s", gWasLowPower ? "Low Power On" : "Low Power Off"); break;
             case 11: snprintf(buf, sizeof(buf), "Audio Connected"); break;
             default: break;
@@ -1454,6 +1497,7 @@ static void ZCreateInner(void) {
         initWithTarget:handler action:sel_registerName("swipeUp:")];
     [sw setDirection:4];  // up
     [gPill addGestureRecognizer:sw];
+    @try { [tap requireGestureRecognizerToFail:lp]; [tap requireGestureRecognizerToFail:sw]; } @catch (id e) {}
     // action event observers (guarded, best-effort)
     @try {
         id nc = [NSNotificationCenter defaultCenter];
