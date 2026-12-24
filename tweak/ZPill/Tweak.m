@@ -204,9 +204,9 @@ static CFStringRef ZIStr(const char *s) { return CFStringCreateWithCString(0, s,
 // ---- preferences (deep Settings, live applied) ----
 static BOOL pEnabled = YES, pSeconds = NO, p24h = NO, pChargeAlert = YES;
 static BOOL pLowAlert = YES, pMusicPill = YES, pHaptics = YES, pLockScreen = NO;
-static int pMode = 0, pBgStyle = 0, pTextColor = 0, pAccent = 1;
-static double pWidth = 1.0, pHeight = 34, pPosY = 3, pRadius = 20;
-static double pSpeed = 1.0, pBounce = 1.0, pAutoCollapse = 6;
+static int pMode = 0, pBgStyle = 1, pTextColor = 0, pAccent = 1; // accent #30d158
+static double pWidth = 0.87, pHeight = 34, pPosY = 11, pRadius = 39;
+static double pSpeed = 0.8, pBounce = 1.0, pAutoCollapse = 6;
 static double pLowThreshold = 20, pCdDay = 1, pCdMonth = 1;
 // 2.0 action + style settings
 static BOOL pActVolume = YES, pActSilent = YES, pActUnlock = YES;
@@ -218,6 +218,11 @@ static int pPriority = 0, pIdle = 0, pEqStyle = 0, pDateFormat = 0;
 static int pGreeting = 0, pAnimPreset = 0;
 static double pActDuration = 2.2, pBorderWidth = 1, pShadow = 0.4;
 static double pTextSize = 1.0, pIconSize = 1.0;
+// taym Tweak Studio defaults
+static double pAlertPulse = 1.0, pPillOpacity = 0.98, pGlassBlur = 32;
+static BOOL pScanLine = YES, pBlinkPulse = YES, pUnlockCeleb = YES;
+static BOOL pEqOn = YES, pAutoExpand = YES, pSpecular = YES, pNightRed = NO;
+static double pTimerMinutes = 5;
 static double ZClamp(double v, double lo, double hi) { return v < lo ? lo : (v > hi ? hi : v); }
 static double ZPrefNum(const char *key, double def) {
     CFStringRef d = ZIStr("com.ztr.zpill"), k = ZIStr(key);
@@ -236,12 +241,12 @@ static void ZSaveNum(const char *key, double val) {
 }
 static void ZLoadPrefs(void) {
     pEnabled = ZPrefNum("enabled", 1) != 0;
-    pMode = (int)ZClamp(ZPrefNum("defaultMode", 0), 0, 6);
-    pWidth = ZClamp(ZPrefNum("pillWidth", 1.0), 0.7, 1.6);
+    pMode = (int)ZClamp(ZPrefNum("defaultMode", 0), 0, 7);
+    pWidth = ZClamp(ZPrefNum("pillWidth", 0.87), 0.7, 1.6);
     pHeight = ZClamp(ZPrefNum("pillHeight", 34), 28, 48);
-    pPosY = ZClamp(ZPrefNum("positionY", 3), 0, 60);
-    pRadius = ZClamp(ZPrefNum("cornerRadius", 20), 8, 40);
-    pSpeed = ZClamp(ZPrefNum("morphSpeed", 1.0), 0.5, 2.0);
+    pPosY = ZClamp(ZPrefNum("positionY", 11), 0, 60);
+    pRadius = ZClamp(ZPrefNum("cornerRadius", 39), 8, 44);
+    pSpeed = ZClamp(ZPrefNum("morphSpeed", 0.8), 0.5, 2.0);
     pBounce = ZClamp(ZPrefNum("springBounce", 1.0), 0.4, 2.0);
     pBgStyle = (int)ZClamp(ZPrefNum("bgStyle", 0), 0, 1);
     pTextColor = (int)ZClamp(ZPrefNum("textColor", 0), 0, 4);
@@ -267,7 +272,7 @@ static void ZLoadPrefs(void) {
     pActDuration = ZClamp(ZPrefNum("actionDuration", 2.2), 1, 6);
     pPriority = (int)ZClamp(ZPrefNum("priorityMode", 0), 0, 2);
     pIdle = (int)ZClamp(ZPrefNum("idleBehavior", 0), 0, 2);
-    pBgStyle = (int)ZClamp(ZPrefNum("bgStyle", 0), 0, 2);
+    pBgStyle = (int)ZClamp(ZPrefNum("bgStyle", 1), 0, 2);
     pBorder = ZPrefNum("borderToggle", 1) != 0;
     pBorderWidth = ZClamp(ZPrefNum("borderWidth", 1), 0, 3);
     pShadow = ZClamp(ZPrefNum("shadowIntensity", 0.4), 0, 1);
@@ -280,6 +285,17 @@ static void ZLoadPrefs(void) {
     pGreeting = (int)ZClamp(ZPrefNum("greetingPreset", 0), 0, 3);
     pAnimPreset = (int)ZClamp(ZPrefNum("animPreset", 0), 0, 3);
     pReduceMotion = ZPrefNum("reduceMotion", 0) != 0;
+    pAlertPulse = ZClamp(ZPrefNum("alertPulse", 1.0), 0, 2);
+    pPillOpacity = ZClamp(ZPrefNum("pillOpacity", 0.98), 0.5, 1);
+    pGlassBlur = ZClamp(ZPrefNum("glassBlur", 32), 0, 50);
+    pScanLine = ZPrefNum("scanLine", 1) != 0;
+    pBlinkPulse = ZPrefNum("blinkPulse", 1) != 0;
+    pUnlockCeleb = ZPrefNum("unlockCelebration", 1) != 0;
+    pEqOn = ZPrefNum("equalizerOn", 1) != 0;
+    pAutoExpand = ZPrefNum("autoExpandAlerts", 1) != 0;
+    pSpecular = ZPrefNum("glassSpecular", 1) != 0;
+    pNightRed = ZPrefNum("nightRed", 0) != 0;
+    pTimerMinutes = ZClamp(ZPrefNum("timerMinutes", 5), 1, 120);
     pShowDot = ZPrefNum("showDot", 1) != 0;
     pExpandH = ZClamp(ZPrefNum("expandedHeight", 148), 110, 190);
 }
@@ -310,6 +326,9 @@ static BOOL gWasPlaying = NO, gWasFull = NO, gWasLowPower = NO, gSilentOn = NO;
 static char gLastTitle[128] = "";
 static CAShapeLayer *gIcon = nil, *gIcon2 = nil, *gSecRing = nil;
 static UIView *gLevelTrack = nil, *gLevelFill = nil;
+static UIView *gSpecular = nil, *gScan = nil;
+static UILabel *gTrail = nil;
+static double gTimerEnd = 0;
 static int ZActionPriority(int a) {
     int base[12] = {0, 90, 80, 70, 100, 95, 60, 85, 50, 75, 85, 65};
     int v = (a >= 0 && a < 12) ? base[a] : 0;
@@ -357,6 +376,13 @@ static id ZPalette(int i) {
         case 4: return ZC(1, 0.8, 0.25, 1);
         default: return [UIColor whiteColor];
     }
+}
+static id ZAccent(void) {
+    if (pNightRed) {
+        time_t nn = time(0); struct tm *ll = localtime(&nn);
+        if (ll->tm_hour >= 22 || ll->tm_hour < 7) return ZC(1, 0.16, 0.12, 1);
+    }
+    return ZPalette(pAccent);
 }
 static void ZHaptic(void) {
     if (!pHaptics) return;
@@ -442,6 +468,16 @@ static double ZStorageFreeGB(void) {
 @implementation ZPillHandler
 - (void)tap:(id)g {
     ZHaptic();
+    if (gExpanded && gMode == 3) {  // tap expanded music card opens Music app
+        @try {
+            Class uc = objc_getClass("NSURL");
+            id url = uc ? objc_msgSend((id)uc, sel_registerName("URLWithString:"),
+                        [NSString stringWithUTF8String:"music://"]) : nil;
+            id app = [UIApplication sharedApplication];
+            if (url && [app respondsToSelector:sel_registerName("openURL:options:completionHandler:")])
+                objc_msgSend(app, sel_registerName("openURL:options:completionHandler:"), url, (id)nil, (id)nil);
+        } @catch (id e) {}
+    }
     gExpanded = !gExpanded;
     gExpandAt = ZNow();
     gAlertUntil = 0;
@@ -449,7 +485,8 @@ static double ZStorageFreeGB(void) {
 - (void)longPress:(id)g {
     if ([g state] != 1) return;  // began
     ZHaptic();
-    gMode = (gMode + 1) % 7;
+    gMode = (gMode + 1) % 8;
+    if (gMode == 7) { gTimerEnd = ZNow() + pTimerMinutes * 60; }  // start timer Live Activity
     ZSaveNum("defaultMode", gMode);
     gLastSec = -1;
 }
@@ -534,7 +571,23 @@ static void ZDrawIcon(int a, CGFloat x, CGFloat y, CGFloat s, id col) {
         [p addQuadCurveToPoint:CGPointMake(x + s*0.78, y + s*0.14) controlPoint:CGPointMake(x + s*0.48, y + s*0.5)];
         [gIcon setFillColor:[col CGColor]];
         [gIcon setStrokeColor:[[UIColor clearColor] CGColor]];
-    } else { // check (unlock/unplugged/low)
+    } else if (a == 8) { // Face ID brackets + check
+        CGFloat h2 = s * 0.42, arm = s * 0.3;
+        CGFloat cx2 = x + s/2, cy2 = y + s/2;
+        CGFloat xs[4] = {cx2-h2, cx2+h2, cx2+h2, cx2-h2};
+        CGFloat ys[4] = {cy2-h2, cy2-h2, cy2+h2, cy2+h2};
+        CGFloat dxs[4] = {1,-1,-1,1}, dys[4] = {1,1,-1,-1};
+        for (int i = 0; i < 4; i++) {
+            [p moveToPoint:CGPointMake(xs[i] + dxs[i]*arm, ys[i])];
+            [p addLineToPoint:CGPointMake(xs[i], ys[i])];
+            [p addLineToPoint:CGPointMake(xs[i], ys[i] + dys[i]*arm)];
+        }
+        [p2 moveToPoint:CGPointMake(cx2 - s*0.18, cy2)];
+        [p2 addLineToPoint:CGPointMake(cx2 - s*0.05, cy2 + s*0.14)];
+        [p2 addLineToPoint:CGPointMake(cx2 + s*0.2, cy2 - s*0.16)];
+        [gIcon setFillColor:[[UIColor clearColor] CGColor]];
+        [gIcon setStrokeColor:[col CGColor]];
+    } else { // check (unplugged/low)
         [p moveToPoint:CGPointMake(x + s*0.12, y + s*0.55)];
         [p addLineToPoint:CGPointMake(x + s*0.4, y + s*0.82)];
         [p addLineToPoint:CGPointMake(x + s*0.9, y + s*0.2)];
@@ -578,6 +631,9 @@ void ZUpdate(void) {
             }
             gVolume = v; gLastVolume = v;
         }
+    }
+    if (gTimerEnd > 0 && t >= gTimerEnd && gMode == 7) {
+        gTimerEnd = 0; ZFireAction(5);
     }
     // action queue advance
     if (gAction && t >= gActionUntil) {
@@ -640,10 +696,11 @@ void ZUpdate(void) {
     int mode = ZEffectiveMode(t);
     BOOL expanded = gExpanded || t < gAlertUntil;
     BOOL inAction = gAction && t < gActionUntil;
-    if (inAction && (gAction == 2 || gAction == 4 || gAction == 5)) expanded = YES;
+    if (inAction && pAutoExpand && (gAction == 2 || gAction == 4 || gAction == 5)) expanded = YES;
+    if (inAction && gAction == 8 && pUnlockCeleb) expanded = YES;
     if (pIdle == 2 && !inAction && !gExpanded) { [gWindow setHidden:YES]; return; }
     CGRect scr = [[UIScreen mainScreen] bounds];
-    double idleW[7] = {108, 156, 122, 176, 156, 136, 146};
+    double idleW[8] = {108, 156, 122, 176, 156, 136, 146, 150};
     double targetW = expanded ? (scr.size.width - 40 > 330 ? 330 : scr.size.width - 40)
                               : idleW[mode] * pWidth;
     double targetH = expanded ? pExpandH : pHeight;
@@ -652,6 +709,10 @@ void ZUpdate(void) {
         targetH = pHeight + 14;
     }
     if (pIdle == 1 && !inAction && !expanded) { targetW = 46; targetH = pHeight; }
+    if (inAction && pAlertPulse > 0 && !pReduceMotion) {
+        double pulse = 1 + 0.035 * pAlertPulse * sin(t * 9);
+        targetW *= pulse; targetH *= (2 - pulse);
+    }
     // spring morph
     double dt = 1.0 / 30.0;
     double bounce = pBounce, speed = pSpeed;
@@ -674,11 +735,40 @@ void ZUpdate(void) {
     CGFloat radius = pRadius < gH/2 ? pRadius : gH/2;
     [[gPill layer] setCornerRadius:radius];
     [[gPill layer] setBorderWidth:pBorder ? pBorderWidth : 0];
-    [[gPill layer] setBorderColor:[(pAnimPreset == 3 ? ZPalette(pAccent) : ZC(1,1,1,0.14)) CGColor]];
+    [[gPill layer] setBorderColor:[(pAnimPreset == 3 ? ZAccent() : ZC(1,1,1,0.14)) CGColor]];
     [[gPill layer] setShadowOpacity:(float)pShadow];
-    if (pAnimPreset == 3) [[gPill layer] setShadowColor:[ZPalette(pAccent) CGColor]];
+    if (pAnimPreset == 3) [[gPill layer] setShadowColor:[ZAccent() CGColor]];
     [gBlur setFrame:CGRectMake(0, 0, gW, gH)];
-    [gBlur setAlpha:pBgStyle == 1 ? 1 : 0];
+    [gBlur setAlpha:pBgStyle == 1 ? ZClamp(pGlassBlur / 40.0, 0.15, 1) : 0];
+    [gPill setAlpha:pPillOpacity];
+    [gSpecular setFrame:CGRectMake(gW * 0.12, 2, gW * 0.76, gH * 0.42)];
+    [[gSpecular layer] setCornerRadius:gH * 0.21];
+    [gSpecular setAlpha:pSpecular ? 0.16 : 0];
+    BOOL showScan = pScanLine && (expanded || inAction);
+    [gScan setAlpha:showScan ? 0.5 : 0];
+    if (showScan) {
+        double ph = t * 0.7 - (int)(t * 0.7);
+        [gScan setFrame:CGRectMake(10 + ph * (gW - 20), 6, 2, gH - 12)];
+        [gScan setBackgroundColor:ZAccent()];
+    }
+    if (pBlinkPulse && !expanded) {
+        double bl = 0.65 + 0.35 * sin(t * 4.2);
+        [gDot setAlpha:pShowDot ? bl : 0];
+    }
+    // compact leading/trailing: trailing mini value
+    BOOL showTrail = !expanded && !inAction && pIdle != 1 && (mode == 0 || mode == 2 || mode == 7);
+    [gTrail setAlpha:showTrail ? 1 : 0];
+    if (showTrail) {
+        [gTrail setFrame:CGRectMake(gW - 52, 0, 42, gH)];
+        [gTrail setTextColor:ZAccent()];
+        char tb[32];
+        if (mode == 2) snprintf(tb, sizeof(tb), "%d%%", lvl >= 0 ? (int)(lvl*100+0.5f) : 0);
+        else if (mode == 7) { int rem = (int)(gTimerEnd - t); if (rem < 0) rem = 0;
+            snprintf(tb, sizeof(tb), "%d:%02d", rem/60, rem%60); }
+        else snprintf(tb, sizeof(tb), "%s", gCharging ? "chg" : "");
+        [gTrail setText:[NSString stringWithUTF8String:tb]];
+        [gTitle setFrame:CGRectMake(14, 0, gW - 70, gH)];
+    }
     [gPill setBackgroundColor:pBgStyle == 2 ? ZC(1,1,1,0.96) :
                               pBgStyle == 1 ? ZC(0,0,0,0.35) : ZC(0,0,0,0.94)];
 
@@ -693,10 +783,10 @@ void ZUpdate(void) {
     [gDot setFrame:CGRectMake(pIdle == 1 && !inAction && !expanded ? gW/2 - dotS/2 : 12, gH/2 - dotS/2, dotS, dotS)];
     [[gDot layer] setCornerRadius:dotS/2];
     [gDot setAlpha:(expanded || !pShowDot) ? 0 : 1];
-    [gDot setBackgroundColor:ZPalette(pAccent)];
+    [gDot setBackgroundColor:ZAccent()];
 
     // battery ring (expanded battery mode)
-    BOOL showRing = expanded && mode == 2 && pBatteryRing;
+    BOOL showRing = expanded && (mode == 2 || mode == 7) && pBatteryRing;
     [gRingTrack setOpacity:showRing ? 1 : 0];
     [gRing setOpacity:showRing ? 1 : 0];
     if (showRing) {
@@ -705,8 +795,10 @@ void ZUpdate(void) {
             startAngle:-1.5707963 endAngle:4.712389 clockwise:YES];
         [gRingTrack setPath:[p CGPath]];
         [gRing setPath:[p CGPath]];
-        [gRing setStrokeEnd:lvl >= 0 ? lvl : 0];
-        [gRing setStrokeColor:[ZPalette(pAccent) CGColor]];
+        double ringVal = mode == 7 ? ZClamp((gTimerEnd - t) / (pTimerMinutes * 60), 0, 1)
+                                    : (lvl >= 0 ? lvl : 0);
+        [gRing setStrokeEnd:ringVal];
+        [gRing setStrokeColor:[ZAccent() CGColor]];
         [gTitle setFrame:CGRectMake(18, 16, gW - 120, 44)];
         [gTitle setTextAlignment:0];
     } else {
@@ -714,7 +806,7 @@ void ZUpdate(void) {
     }
 
     // equalizer bars (music)
-    BOOL showEq = mode == 3 && gPlaying;
+    BOOL showEq = mode == 3 && gPlaying && pEqOn;
     for (int i = 0; i < 4; i++) {
         double amp = pReduceMotion ? 3 : 10;
         double bh = showEq ? (pEqStyle == 1
@@ -724,7 +816,7 @@ void ZUpdate(void) {
         CGFloat by = expanded ? 108 : gH/2;
         [gBars[i] setFrame:CGRectMake(bx, by - bh/2, 4, bh)];
         [[gBars[i] layer] setCornerRadius:2];
-        [gBars[i] setBackgroundColor:ZPalette(pAccent)];
+        [gBars[i] setBackgroundColor:ZAccent()];
         [gBars[i] setAlpha:showEq ? 1 : 0];
     }
     if (mode == 3 && !expanded) {
@@ -740,7 +832,7 @@ void ZUpdate(void) {
         CGFloat is = 24 * pIconSize;
         id icol = gAction == 4 ? ZC(1,0.3,0.28,1) :
                   gAction == 7 ? ZC(1,0.62,0.2,1) :
-                  gAction == 10 ? ZC(1,0.8,0.25,1) : ZPalette(pAccent);
+                  gAction == 10 ? ZC(1,0.8,0.25,1) : ZAccent();
         ZDrawIcon(gAction, 16, gH/2 - is/2, is, icol);
         [gTitle setFrame:CGRectMake(52, 0, gW - 66, gH)];
         [gTitle setTextAlignment:0];
@@ -755,7 +847,7 @@ void ZUpdate(void) {
         double lv = gVolume >= 0 ? gVolume : 0;
         [gLevelFill setFrame:CGRectMake(52, gH - 11, (gW - 70) * lv, 5)];
         [[gLevelFill layer] setCornerRadius:2.5];
-        [gLevelFill setBackgroundColor:ZPalette(pAccent)];
+        [gLevelFill setBackgroundColor:ZAccent()];
         [gTitle setFrame:CGRectMake(52, -6, gW - 66, gH)];
     }
     // seconds ring around dot (idle time)
@@ -767,7 +859,7 @@ void ZUpdate(void) {
             radius:9 * pIconSize startAngle:-1.5707963 endAngle:4.712389 clockwise:YES];
         [gSecRing setPath:[sp CGPath]];
         [gSecRing setStrokeEnd:ll->tm_sec / 60.0];
-        [gSecRing setStrokeColor:[ZPalette(pAccent) CGColor]];
+        [gSecRing setStrokeColor:[ZAccent() CGColor]];
     }
     // text refresh once per second
     time_t now = time(0);
@@ -817,6 +909,13 @@ void ZUpdate(void) {
             snprintf(buf, sizeof(buf), "%lld unlocks", gUnlocks);
             snprintf(sub, sizeof(sub), "since ZPill was installed");
             break;
+        case 7: {
+            int rem = (int)(gTimerEnd - t);
+            if (rem <= 0) { snprintf(buf, sizeof(buf), "Timer done"); }
+            else snprintf(buf, sizeof(buf), "%d:%02d", rem / 60, rem % 60);
+            snprintf(sub, sizeof(sub), "Timer  ·  long-press pill to restart");
+            break;
+        }
         default: {
             double gb = ZStorageFreeGB();
             if (gb >= 0) snprintf(buf, sizeof(buf), "%.1f GB free", gb);
@@ -949,6 +1048,21 @@ static void ZCreateInner(void) {
     [gRing setOpacity:0];
     [[gPill layer] addSublayer:gRing];
 
+    gSpecular = [[UIView alloc] initWithFrame:CGRectMake(10, 2, 80, 14)];
+    [gSpecular setBackgroundColor:[UIColor whiteColor]];
+    [gSpecular setUserInteractionEnabled:NO];
+    [gSpecular setAlpha:0.16];
+    [gPill addSubview:gSpecular];
+    gScan = [[UIView alloc] initWithFrame:CGRectMake(10, 6, 2, 22)];
+    [gScan setUserInteractionEnabled:NO];
+    [gScan setAlpha:0];
+    [gPill addSubview:gScan];
+    gTrail = [[UILabel alloc] initWithFrame:CGRectMake(60, 0, 42, 34)];
+    [gTrail setTextAlignment:2];
+    [gTrail setFont:[UIFont monospacedDigitSystemFontOfSize:13 weight:0.6]];
+    [gTrail setUserInteractionEnabled:NO];
+    [gTrail setAlpha:0];
+    [gPill addSubview:gTrail];
     gIcon = [CAShapeLayer layer];
     [gIcon setLineCap:[NSString stringWithUTF8String:"round"]];
     [gIcon setOpacity:0];
