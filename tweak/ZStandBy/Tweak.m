@@ -184,7 +184,19 @@ static void ZUpdate(void) {
     [cdev setBatteryMonitoringEnabled:YES];
     NSInteger cst = [cdev batteryState];
     BOOL charging = (cst == 2 || cst == 3);
+    CGRect scr = [[UIScreen mainScreen] bounds];
+    BOOL land = scr.size.width > scr.size.height;
     [gWindow setHidden:!(gEnabled && charging)];
+    if (land) {
+        [gWindow setFrame:CGRectMake(0, 0, scr.size.width, scr.size.height)];
+        [gTime setFrame:CGRectMake(30, scr.size.height/2 - 90, scr.size.width * 0.58, 150)];
+        [gTime setFont:[UIFont systemFontOfSize:130 weight:0.6]];
+        [gTime setTextAlignment:0];
+        [gDate setFrame:CGRectMake(36, scr.size.height/2 - 130, scr.size.width * 0.58, 30)];
+        [gDate setTextAlignment:0];
+        [gBatt setFrame:CGRectMake(scr.size.width * 0.64, scr.size.height/2 - 60, scr.size.width * 0.32, 120)];
+        [gBatt setFont:[UIFont systemFontOfSize:22 weight:0.4]];
+    }
     if ([gWindow isHidden]) return;
     time_t now = time(0);
     struct tm *lt = localtime(&now);
