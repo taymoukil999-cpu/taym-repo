@@ -1,5 +1,9 @@
 void *memcpy(void *, const void *, unsigned long);
-// ZPill 1.0 — status-bar smart pill by taym (ZTR)
+// ZPill 2.0 — action-driven status-bar smart pill by taym (ZTR)
+// The pill responds to real system ACTIONS (volume, charger, music,
+// silent switch, unlock, screenshot, Low Power, headphones) with
+// Apple Live Activity spring morphs in a priority queue. Only the
+// pill itself receives touches; everything else passes through.
 // Original Glint-style smart pill: the status bar clock becomes a
 // morphy Dynamic Island / Live Activities pill. Tap to expand into a
 // card, long-press to cycle modes: Time, Date, Battery ring, Now
@@ -46,6 +50,7 @@ int gettimeofday(struct timeval *, void *);
 time_t time(time_t *);
 struct tm *localtime(const time_t *);
 int snprintf(char *, unsigned long, const char *, ...);
+int strcmp(const char *, const char *);
 
 @interface NSObject { Class isa; }
 + (id)alloc;
@@ -95,8 +100,18 @@ int snprintf(char *, unsigned long, const char *, ...);
 @interface CAShapeLayer : CALayer
 @end
 @interface UIBezierPath : NSObject
++ (id)bezierPath;
 + (id)bezierPathWithArcCenter:(CGPoint)c radius:(CGFloat)r startAngle:(CGFloat)s endAngle:(CGFloat)e clockwise:(BOOL)cw;
++ (id)bezierPathWithRoundedRect:(CGRect)r cornerRadius:(CGFloat)cr;
+- (void)moveToPoint:(CGPoint)p;
+- (void)addLineToPoint:(CGPoint)p;
+- (void)addQuadCurveToPoint:(CGPoint)p controlPoint:(CGPoint)c;
+- (void)closePath;
 - (void *)CGPath;
+@end
+@interface NSNotificationCenter : NSObject
++ (id)defaultCenter;
+- (void)addObserver:(id)o selector:(SEL)s name:(id)n object:(id)obj;
 @end
 @interface UIView : NSObject
 - (id)initWithFrame:(CGRect)f;
@@ -136,6 +151,9 @@ int snprintf(char *, unsigned long, const char *, ...);
 @interface UILongPressGestureRecognizer : UIGestureRecognizer
 - (void)setMinimumPressDuration:(double)d;
 - (NSInteger)state;
+@end
+@interface UISwipeGestureRecognizer : UIGestureRecognizer
+- (void)setDirection:(NSUInteger)d;
 @end
 @interface UIViewController : NSObject
 - (id)view;
@@ -190,6 +208,16 @@ static int pMode = 0, pBgStyle = 0, pTextColor = 0, pAccent = 1;
 static double pWidth = 1.0, pHeight = 34, pPosY = 3, pRadius = 20;
 static double pSpeed = 1.0, pBounce = 1.0, pAutoCollapse = 6;
 static double pLowThreshold = 20, pCdDay = 1, pCdMonth = 1;
+// 2.0 action + style settings
+static BOOL pActVolume = YES, pActSilent = YES, pActUnlock = YES;
+static BOOL pActScreenshot = YES, pActLowPower = YES, pActHeadphones = YES;
+static BOOL pActFull = YES, pBorder = YES, pBatteryRing = YES, pSecondsRing = NO;
+static BOOL pReduceMotion = NO, pShowDot = YES;
+static double pExpandH = 148;
+static int pPriority = 0, pIdle = 0, pEqStyle = 0, pDateFormat = 0;
+static int pGreeting = 0, pAnimPreset = 0;
+static double pActDuration = 2.2, pBorderWidth = 1, pShadow = 0.4;
+static double pTextSize = 1.0, pIconSize = 1.0;
 static double ZClamp(double v, double lo, double hi) { return v < lo ? lo : (v > hi ? hi : v); }
 static double ZPrefNum(const char *key, double def) {
     CFStringRef d = ZIStr("com.ztr.zpill"), k = ZIStr(key);
@@ -229,6 +257,31 @@ static void ZLoadPrefs(void) {
     pLockScreen = ZPrefNum("showOnLockScreen", 0) != 0;
     pCdDay = ZClamp(ZPrefNum("countdownDay", 1), 1, 31);
     pCdMonth = ZClamp(ZPrefNum("countdownMonth", 1), 1, 12);
+    pActVolume = ZPrefNum("actVolume", 1) != 0;
+    pActSilent = ZPrefNum("actSilent", 1) != 0;
+    pActUnlock = ZPrefNum("actUnlock", 1) != 0;
+    pActScreenshot = ZPrefNum("actScreenshot", 1) != 0;
+    pActLowPower = ZPrefNum("actLowPower", 1) != 0;
+    pActHeadphones = ZPrefNum("actHeadphones", 1) != 0;
+    pActFull = ZPrefNum("actFullBattery", 1) != 0;
+    pActDuration = ZClamp(ZPrefNum("actionDuration", 2.2), 1, 6);
+    pPriority = (int)ZClamp(ZPrefNum("priorityMode", 0), 0, 2);
+    pIdle = (int)ZClamp(ZPrefNum("idleBehavior", 0), 0, 2);
+    pBgStyle = (int)ZClamp(ZPrefNum("bgStyle", 0), 0, 2);
+    pBorder = ZPrefNum("borderToggle", 1) != 0;
+    pBorderWidth = ZClamp(ZPrefNum("borderWidth", 1), 0, 3);
+    pShadow = ZClamp(ZPrefNum("shadowIntensity", 0.4), 0, 1);
+    pTextSize = ZClamp(ZPrefNum("textSize", 1.0), 0.8, 1.4);
+    pIconSize = ZClamp(ZPrefNum("iconSize", 1.0), 0.7, 1.6);
+    pEqStyle = (int)ZClamp(ZPrefNum("eqStyle", 0), 0, 1);
+    pBatteryRing = ZPrefNum("batteryRing", 1) != 0;
+    pSecondsRing = ZPrefNum("secondsRing", 0) != 0;
+    pDateFormat = (int)ZClamp(ZPrefNum("dateFormat", 0), 0, 2);
+    pGreeting = (int)ZClamp(ZPrefNum("greetingPreset", 0), 0, 3);
+    pAnimPreset = (int)ZClamp(ZPrefNum("animPreset", 0), 0, 3);
+    pReduceMotion = ZPrefNum("reduceMotion", 0) != 0;
+    pShowDot = ZPrefNum("showDot", 1) != 0;
+    pExpandH = ZClamp(ZPrefNum("expandedHeight", 148), 110, 190);
 }
 static void ZPrefsChanged(const void *c, void *o, CFStringRef n, const void *ob, const void *u) {
     (void)c;(void)o;(void)n;(void)ob;(void)u; ZLoadPrefs();
@@ -248,6 +301,46 @@ static double gExpandAt = 0, gAlertUntil = 0;
 static int gAlertMode = -1;
 static long long gUnlocks = 0;
 static char gMusicTitle[128] = "";
+static double ZNow(void);
+// action system: 0 none 1 volume 2 charging 3 unplugged 4 low 5 full
+// 6 music 7 silent 8 unlock 9 screenshot 10 lowpower 11 headphones
+static int gAction = 0, gPendingAction = 0;
+static double gActionUntil = 0, gVolume = -1, gLastVolume = -1;
+static BOOL gWasPlaying = NO, gWasFull = NO, gWasLowPower = NO, gSilentOn = NO;
+static char gLastTitle[128] = "";
+static CAShapeLayer *gIcon = nil, *gIcon2 = nil, *gSecRing = nil;
+static UIView *gLevelTrack = nil, *gLevelFill = nil;
+static int ZActionPriority(int a) {
+    int base[12] = {0, 90, 80, 70, 100, 95, 60, 85, 50, 75, 85, 65};
+    int v = (a >= 0 && a < 12) ? base[a] : 0;
+    if (pPriority == 1 && a == 1) v = 110;
+    if (pPriority == 2 && a == 6) v = 110;
+    return v;
+}
+static void ZFireAction(int a) {
+    double t = ZNow();
+    if (gAction && t < gActionUntil && a != gAction &&
+        ZActionPriority(a) <= ZActionPriority(gAction)) {
+        if (ZActionPriority(a) >= ZActionPriority(gPendingAction)) gPendingAction = a;
+        return;
+    }
+    gAction = a;
+    gActionUntil = t + (a == 2 || a == 4 ? pActDuration + 1.8 : pActDuration);
+    gLastSec = -1;
+}
+static double ZReadVolume(void) {
+    double v = -1;
+    @try {
+        Class c = objc_getClass("AVSystemController");
+        id sc = c ? objc_msgSend((id)c, sel_registerName("sharedAVSystemController")) : nil;
+        if (sc && [sc respondsToSelector:sel_registerName("getVolumeForCategory:")]) {
+            float (*ffn)(id, SEL, id) = (float (*)(id, SEL, id))objc_msgSend;
+            v = ffn(sc, sel_registerName("getVolumeForCategory:"),
+                    [NSString stringWithUTF8String:"Audio/Video"]);
+        }
+    } @catch (id e) {}
+    return v;
+}
 
 static double ZNow(void) {
     struct timeval tv; gettimeofday(&tv, 0);
@@ -341,6 +434,9 @@ static double ZStorageFreeGB(void) {
 @interface ZPillHandler : NSObject
 - (void)tap:(id)g;
 - (void)longPress:(id)g;
+- (void)swipeUp:(id)g;
+- (void)screenshotTaken:(id)n;
+- (void)routeChanged:(id)n;
 - (void)tick:(id)t;
 @end
 @implementation ZPillHandler
@@ -357,21 +453,137 @@ static double ZStorageFreeGB(void) {
     ZSaveNum("defaultMode", gMode);
     gLastSec = -1;
 }
+- (void)swipeUp:(id)g { ZHaptic(); gExpanded = NO; gActionUntil = 0; gAction = 0; }
+- (void)screenshotTaken:(id)n { if (pActScreenshot) { ZHaptic(); ZFireAction(9); } }
+- (void)routeChanged:(id)n { if (pActHeadphones) ZFireAction(11); }
 - (void)tick:(id)t { @try { extern void ZUpdate(void); ZUpdate(); } @catch (id e) {} }
 @end
 
+static void ZSilentChanged(const void *c, void *o, CFStringRef n, const void *ob, const void *u) {
+    (void)c;(void)o;(void)n;(void)ob;(void)u;
+    gSilentOn = !gSilentOn;
+    if (pActSilent) ZFireAction(7);
+}
+// drawn vector action icon in a box at (x,y), size s
+static void ZDrawIcon(int a, CGFloat x, CGFloat y, CGFloat s, id col) {
+    UIBezierPath *p = [UIBezierPath bezierPath];
+    UIBezierPath *p2 = [UIBezierPath bezierPath];
+    if (a == 1) { // speaker + waves
+        [p moveToPoint:CGPointMake(x, y + s*0.38)];
+        [p addLineToPoint:CGPointMake(x + s*0.3, y + s*0.38)];
+        [p addLineToPoint:CGPointMake(x + s*0.62, y + s*0.12)];
+        [p addLineToPoint:CGPointMake(x + s*0.62, y + s*0.88)];
+        [p addLineToPoint:CGPointMake(x + s*0.3, y + s*0.62)];
+        [p addLineToPoint:CGPointMake(x, y + s*0.62)];
+        [p closePath];
+        int waves = gVolume <= 0.01 ? 0 : gVolume < 0.4 ? 1 : gVolume < 0.75 ? 2 : 3;
+        for (int i = 0; i < waves; i++) {
+            CGFloat r = s * (0.22 + i * 0.18);
+            UIBezierPath *arc = [UIBezierPath bezierPathWithArcCenter:CGPointMake(x + s*0.62, y + s*0.5)
+                radius:r startAngle:-0.9 endAngle:0.9 clockwise:YES];
+            (void)arc;
+            [p2 moveToPoint:CGPointMake(x + s*0.78 + i*s*0.16, y + s*(0.5 - 0.14 - i*0.1))];
+            [p2 addQuadCurveToPoint:CGPointMake(x + s*0.78 + i*s*0.16, y + s*(0.5 + 0.14 + i*0.1))
+                       controlPoint:CGPointMake(x + s*0.92 + i*s*0.16, y + s*0.5)];
+        }
+        [gIcon setFillColor:[col CGColor]];
+        [gIcon setStrokeColor:[[UIColor clearColor] CGColor]];
+    } else if (a == 2 || a == 5) { // bolt
+        [p moveToPoint:CGPointMake(x + s*0.58, y)];
+        [p addLineToPoint:CGPointMake(x + s*0.2, y + s*0.58)];
+        [p addLineToPoint:CGPointMake(x + s*0.44, y + s*0.58)];
+        [p addLineToPoint:CGPointMake(x + s*0.34, y + s)];
+        [p addLineToPoint:CGPointMake(x + s*0.82, y + s*0.4)];
+        [p addLineToPoint:CGPointMake(x + s*0.56, y + s*0.4)];
+        [p closePath];
+        [gIcon setFillColor:[col CGColor]];
+        [gIcon setStrokeColor:[[UIColor clearColor] CGColor]];
+    } else if (a == 7) { // bell + slash
+        [p moveToPoint:CGPointMake(x + s*0.5, y + s*0.08)];
+        [p addQuadCurveToPoint:CGPointMake(x + s*0.78, y + s*0.62) controlPoint:CGPointMake(x + s*0.8, y + s*0.2)];
+        [p addLineToPoint:CGPointMake(x + s*0.86, y + s*0.78)];
+        [p addLineToPoint:CGPointMake(x + s*0.14, y + s*0.78)];
+        [p addLineToPoint:CGPointMake(x + s*0.22, y + s*0.62)];
+        [p addQuadCurveToPoint:CGPointMake(x + s*0.5, y + s*0.08) controlPoint:CGPointMake(x + s*0.2, y + s*0.2)];
+        [p2 moveToPoint:CGPointMake(x + s*0.08, y + s*0.92)];
+        [p2 addLineToPoint:CGPointMake(x + s*0.92, y + s*0.08)];
+        [gIcon setFillColor:[[UIColor clearColor] CGColor]];
+        [gIcon setStrokeColor:[col CGColor]];
+    } else if (a == 9) { // camera
+        UIBezierPath *r = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(x, y + s*0.22, s, s*0.62) cornerRadius:s*0.14];
+        p = r;
+        UIBezierPath *lens = [UIBezierPath bezierPathWithArcCenter:CGPointMake(x + s*0.5, y + s*0.53)
+            radius:s*0.17 startAngle:0 endAngle:6.2831853 clockwise:YES];
+        p2 = lens;
+        [gIcon setFillColor:[[UIColor clearColor] CGColor]];
+        [gIcon setStrokeColor:[col CGColor]];
+    } else if (a == 11) { // headphones
+        [p moveToPoint:CGPointMake(x + s*0.14, y + s*0.82)];
+        [p addLineToPoint:CGPointMake(x + s*0.14, y + s*0.5)];
+        [p addQuadCurveToPoint:CGPointMake(x + s*0.86, y + s*0.5) controlPoint:CGPointMake(x + s*0.5, y - s*0.12)];
+        [p addLineToPoint:CGPointMake(x + s*0.86, y + s*0.82)];
+        [p2 moveToPoint:CGPointMake(x + s*0.14, y + s*0.62)];
+        [p2 addLineToPoint:CGPointMake(x + s*0.14, y + s*0.86)];
+        [p2 moveToPoint:CGPointMake(x + s*0.86, y + s*0.62)];
+        [p2 addLineToPoint:CGPointMake(x + s*0.86, y + s*0.86)];
+        [gIcon setFillColor:[[UIColor clearColor] CGColor]];
+        [gIcon setStrokeColor:[col CGColor]];
+    } else if (a == 10) { // leaf-ish / moon
+        [p moveToPoint:CGPointMake(x + s*0.78, y + s*0.14)];
+        [p addQuadCurveToPoint:CGPointMake(x + s*0.78, y + s*0.86) controlPoint:CGPointMake(x + s*0.2, y + s*0.5)];
+        [p addQuadCurveToPoint:CGPointMake(x + s*0.78, y + s*0.14) controlPoint:CGPointMake(x + s*0.48, y + s*0.5)];
+        [gIcon setFillColor:[col CGColor]];
+        [gIcon setStrokeColor:[[UIColor clearColor] CGColor]];
+    } else { // check (unlock/unplugged/low)
+        [p moveToPoint:CGPointMake(x + s*0.12, y + s*0.55)];
+        [p addLineToPoint:CGPointMake(x + s*0.4, y + s*0.82)];
+        [p addLineToPoint:CGPointMake(x + s*0.9, y + s*0.2)];
+        [gIcon setFillColor:[[UIColor clearColor] CGColor]];
+        [gIcon setStrokeColor:[col CGColor]];
+    }
+    [gIcon setPath:[p CGPath]];
+    [gIcon setLineWidth:2.2 * pIconSize];
+    [gIcon2 setPath:[p2 CGPath]];
+    [gIcon2 setStrokeColor:[col CGColor]];
+    [gIcon2 setFillColor:[[UIColor clearColor] CGColor]];
+    [gIcon2 setLineWidth:2.2 * pIconSize];
+}
 static int ZEffectiveMode(double t) {
     if (t < gAlertUntil && gAlertMode >= 0) return gAlertMode;
     if (pMusicPill && gPlaying && gMode != 3 && !gExpanded) return 3;
     return gMode;
 }
 
+static BOOL pActMusicCheck(void) {
+    BOOL titleChanged = gMusicTitle[0] && strcmp(gMusicTitle, gLastTitle) != 0;
+    if (gPlaying != gWasPlaying || (gPlaying && titleChanged)) {
+        if (pMusicPill) ZFireAction(6);
+    }
+    gWasPlaying = gPlaying;
+    snprintf(gLastTitle, sizeof(gLastTitle), "%s", gMusicTitle);
+    return YES;
+}
 void ZUpdate(void) {
     if (!gWindow) return;
     if (!pEnabled) { [gWindow setHidden:YES]; return; }
     [gWindow setHidden:NO];
     gTick++;
     double t = ZNow();
+    // volume action polling ~10x/sec (buttons)
+    if (gTick % 3 == 0) {
+        double v = ZReadVolume();
+        if (v >= 0) {
+            if (gLastVolume >= 0 && pActVolume && (v - gLastVolume > 0.01 || gLastVolume - v > 0.01)) {
+                gVolume = v; ZFireAction(1);
+            }
+            gVolume = v; gLastVolume = v;
+        }
+    }
+    // action queue advance
+    if (gAction && t >= gActionUntil) {
+        gAction = 0;
+        if (gPendingAction) { int pa = gPendingAction; gPendingAction = 0; ZFireAction(pa); }
+    }
     // lock + unlock counting, ~2x/sec
     if (gTick % 15 == 1) {
         @try {
@@ -385,39 +597,69 @@ void ZUpdate(void) {
                 if (gWasLocked && !locked) {
                     gUnlocks++;
                     ZSaveNum("unlockCount", (double)gUnlocks);
+                    if (pActUnlock) ZFireAction(8);
                 }
                 gLocked = locked; gWasLocked = locked;
             }
         } @catch (id e) {}
         ZReadMusic();
+        if (pActMusicCheck()) {}
+        // low power mode polling, guarded
+        @try {
+            Class pc = objc_getClass("NSProcessInfo");
+            id pi = pc ? objc_msgSend((id)pc, sel_registerName("processInfo")) : nil;
+            if (pi && [pi respondsToSelector:sel_registerName("isLowPowerModeEnabled")]) {
+                BOOL (*bfn2)(id, SEL) = (BOOL (*)(id, SEL))objc_msgSend;
+                BOOL lp = bfn2(pi, sel_registerName("isLowPowerModeEnabled"));
+                if (lp != gWasLowPower && gTick > 30 && pActLowPower) ZFireAction(10);
+                gWasLowPower = lp;
+            }
+        } @catch (id e) {}
     }
     UIDevice *dev = [UIDevice currentDevice];
     [dev setBatteryMonitoringEnabled:YES];
     NSInteger bst = [dev batteryState];
     float lvl = [dev batteryLevel];
     gCharging = (bst == 2 || bst == 3);
-    if (pChargeAlert && gCharging && !gWasCharging) {
-        gAlertMode = 2; gAlertUntil = t + 4; gExpanded = YES; gExpandAt = t;
+    if (gCharging && !gWasCharging && gTick > 30) {
+        if (pChargeAlert) { ZFireAction(2); gAlertMode = 2; gAlertUntil = t + 4; }
     }
+    if (!gCharging && gWasCharging && gTick > 30 && pChargeAlert) ZFireAction(3);
     gWasCharging = gCharging;
+    BOOL full = (bst == 3);
+    if (full && !gWasFull && gTick > 30 && pActFull) { ZFireAction(5); gAlertMode = 2; gAlertUntil = t + 4; }
+    gWasFull = full;
     if (pLowAlert && !gCharging && lvl >= 0 && lvl * 100 <= pLowThreshold && gLowArmed) {
         gLowArmed = NO;
-        gAlertMode = 2; gAlertUntil = t + 5; gExpanded = YES; gExpandAt = t;
+        ZFireAction(4);
+        gAlertMode = 2; gAlertUntil = t + 5;
     }
     if (lvl * 100 > pLowThreshold + 5) gLowArmed = YES;
     if (gExpanded && t - gExpandAt > pAutoCollapse && t >= gAlertUntil) gExpanded = NO;
 
     int mode = ZEffectiveMode(t);
     BOOL expanded = gExpanded || t < gAlertUntil;
+    BOOL inAction = gAction && t < gActionUntil;
+    if (inAction && (gAction == 2 || gAction == 4 || gAction == 5)) expanded = YES;
+    if (pIdle == 2 && !inAction && !gExpanded) { [gWindow setHidden:YES]; return; }
     CGRect scr = [[UIScreen mainScreen] bounds];
     double idleW[7] = {108, 156, 122, 176, 156, 136, 146};
     double targetW = expanded ? (scr.size.width - 40 > 330 ? 330 : scr.size.width - 40)
                               : idleW[mode] * pWidth;
-    double targetH = expanded ? 148 : pHeight;
+    double targetH = expanded ? pExpandH : pHeight;
+    if (inAction && !expanded) {
+        targetW = (gAction == 1 ? 228 : gAction == 6 ? 210 : 238) * pWidth;
+        targetH = pHeight + 14;
+    }
+    if (pIdle == 1 && !inAction && !expanded) { targetW = 46; targetH = pHeight; }
     // spring morph
     double dt = 1.0 / 30.0;
-    double k = 170 * pSpeed * pSpeed;
-    double damp = 2 * 0.72 / pBounce * 13 * pSpeed;
+    double bounce = pBounce, speed = pSpeed;
+    if (pAnimPreset == 1) bounce *= 1.7;          // Bouncy
+    if (pAnimPreset == 2) bounce *= 0.45;         // Minimal
+    if (pReduceMotion) { bounce = 0.35; speed *= 0.7; }
+    double k = 170 * speed * speed;
+    double damp = 2 * 0.72 / bounce * 13 * speed;
     gVW += ((targetW - gW) * k - gVW * damp) * dt;
     gVH += ((targetH - gH) * k - gVH * damp) * dt;
     gW += gVW * dt; gH += gVH * dt;
@@ -431,23 +673,30 @@ void ZUpdate(void) {
     [gPill setFrame:CGRectMake(pad, pad, gW, gH)];
     CGFloat radius = pRadius < gH/2 ? pRadius : gH/2;
     [[gPill layer] setCornerRadius:radius];
-    [[gPill layer] setBorderColor:[ZC(1,1,1,0.14) CGColor]];
+    [[gPill layer] setBorderWidth:pBorder ? pBorderWidth : 0];
+    [[gPill layer] setBorderColor:[(pAnimPreset == 3 ? ZPalette(pAccent) : ZC(1,1,1,0.14)) CGColor]];
+    [[gPill layer] setShadowOpacity:(float)pShadow];
+    if (pAnimPreset == 3) [[gPill layer] setShadowColor:[ZPalette(pAccent) CGColor]];
     [gBlur setFrame:CGRectMake(0, 0, gW, gH)];
     [gBlur setAlpha:pBgStyle == 1 ? 1 : 0];
-    [gPill setBackgroundColor:pBgStyle == 1 ? ZC(0,0,0,0.35) : ZC(0,0,0,0.94)];
+    [gPill setBackgroundColor:pBgStyle == 2 ? ZC(1,1,1,0.96) :
+                              pBgStyle == 1 ? ZC(0,0,0,0.35) : ZC(0,0,0,0.94)];
 
     // content layout: crossfade by expanded progress
-    double prog = ZClamp((gH - pHeight) / (148 - pHeight), 0, 1);
+    double prog = ZClamp((gH - pHeight) / (pExpandH - pHeight), 0, 1);
     [gTitle setFrame:CGRectMake(14, expanded ? 16 : 0, gW - 28, expanded ? 44 : gH)];
-    [gTitle setFont:[UIFont monospacedDigitSystemFontOfSize:expanded ? 34 : 16 weight:0.6]];
+    [gTitle setFont:[UIFont monospacedDigitSystemFontOfSize:(expanded ? 34 : 16) * pTextSize weight:0.6]];
+    [gTitle setAlpha:(pIdle == 1 && !inAction && !expanded) ? 0 : 1];
     [gSub setFrame:CGRectMake(14, 66, gW - 28, 30)];
     [gSub setAlpha:prog];
-    [gDot setFrame:CGRectMake(12, gH/2 - 4, 8, 8)];
-    [gDot setAlpha:expanded ? 0 : 1];
+    CGFloat dotS = 8 * pIconSize;
+    [gDot setFrame:CGRectMake(pIdle == 1 && !inAction && !expanded ? gW/2 - dotS/2 : 12, gH/2 - dotS/2, dotS, dotS)];
+    [[gDot layer] setCornerRadius:dotS/2];
+    [gDot setAlpha:(expanded || !pShowDot) ? 0 : 1];
     [gDot setBackgroundColor:ZPalette(pAccent)];
 
     // battery ring (expanded battery mode)
-    BOOL showRing = expanded && mode == 2;
+    BOOL showRing = expanded && mode == 2 && pBatteryRing;
     [gRingTrack setOpacity:showRing ? 1 : 0];
     [gRing setOpacity:showRing ? 1 : 0];
     if (showRing) {
@@ -467,7 +716,10 @@ void ZUpdate(void) {
     // equalizer bars (music)
     BOOL showEq = mode == 3 && gPlaying;
     for (int i = 0; i < 4; i++) {
-        double bh = showEq ? 6 + 10 * (0.5 + 0.5 * sin(t * (6 + i * 1.7) + i * 1.3)) : 4;
+        double amp = pReduceMotion ? 3 : 10;
+        double bh = showEq ? (pEqStyle == 1
+            ? 8 + amp * 0.7 * (0.5 + 0.5 * sin(t * 7 - i * 1.1))
+            : 6 + amp * (0.5 + 0.5 * sin(t * (6 + i * 1.7) + i * 1.3))) : 4;
         CGFloat bx = expanded ? (gW/2 - 26 + i * 14) : (gW - 44 + i * 9);
         CGFloat by = expanded ? 108 : gH/2;
         [gBars[i] setFrame:CGRectMake(bx, by - bh/2, 4, bh)];
@@ -480,6 +732,43 @@ void ZUpdate(void) {
         [gTitle setTextAlignment:0];
     }
 
+    // action icon + volume level bar
+    BOOL showIcon = inAction && !expanded;
+    [gIcon setOpacity:showIcon ? 1 : 0];
+    [gIcon2 setOpacity:showIcon ? 1 : 0];
+    if (showIcon) {
+        CGFloat is = 24 * pIconSize;
+        id icol = gAction == 4 ? ZC(1,0.3,0.28,1) :
+                  gAction == 7 ? ZC(1,0.62,0.2,1) :
+                  gAction == 10 ? ZC(1,0.8,0.25,1) : ZPalette(pAccent);
+        ZDrawIcon(gAction, 16, gH/2 - is/2, is, icol);
+        [gTitle setFrame:CGRectMake(52, 0, gW - 66, gH)];
+        [gTitle setTextAlignment:0];
+        [gDot setAlpha:0];
+    }
+    BOOL showLevel = inAction && gAction == 1 && !expanded;
+    [gLevelTrack setAlpha:showLevel ? 1 : 0];
+    [gLevelFill setAlpha:showLevel ? 1 : 0];
+    if (showLevel) {
+        [gLevelTrack setFrame:CGRectMake(52, gH - 11, gW - 70, 5)];
+        [[gLevelTrack layer] setCornerRadius:2.5];
+        double lv = gVolume >= 0 ? gVolume : 0;
+        [gLevelFill setFrame:CGRectMake(52, gH - 11, (gW - 70) * lv, 5)];
+        [[gLevelFill layer] setCornerRadius:2.5];
+        [gLevelFill setBackgroundColor:ZPalette(pAccent)];
+        [gTitle setFrame:CGRectMake(52, -6, gW - 66, gH)];
+    }
+    // seconds ring around dot (idle time)
+    BOOL showSec = pSecondsRing && !expanded && !inAction && mode == 0;
+    [gSecRing setOpacity:showSec ? 1 : 0];
+    if (showSec) {
+        time_t nn = time(0); struct tm *ll = localtime(&nn);
+        UIBezierPath *sp = [UIBezierPath bezierPathWithArcCenter:CGPointMake(16, gH/2)
+            radius:9 * pIconSize startAngle:-1.5707963 endAngle:4.712389 clockwise:YES];
+        [gSecRing setPath:[sp CGPath]];
+        [gSecRing setStrokeEnd:ll->tm_sec / 60.0];
+        [gSecRing setStrokeColor:[ZPalette(pAccent) CGColor]];
+    }
     // text refresh once per second
     time_t now = time(0);
     struct tm *lt = localtime(&now);
@@ -498,7 +787,9 @@ void ZUpdate(void) {
             snprintf(sub, sizeof(sub), "%s, %s %d", days[lt->tm_wday], mons[lt->tm_mon], lt->tm_mday);
             break;
         case 1:
-            snprintf(buf, sizeof(buf), "%s %d", mons[lt->tm_mon], lt->tm_mday);
+            if (pDateFormat == 1) snprintf(buf, sizeof(buf), "%02d/%02d/%d", lt->tm_mday, lt->tm_mon + 1, lt->tm_year + 1900);
+            else if (pDateFormat == 2) snprintf(buf, sizeof(buf), "%s %d, %d", mons[lt->tm_mon], lt->tm_mday, lt->tm_year + 1900);
+            else snprintf(buf, sizeof(buf), "%s %d", mons[lt->tm_mon], lt->tm_mday);
             snprintf(sub, sizeof(sub), "%s  ·  %d:%02d", days[lt->tm_wday], hour, lt->tm_min);
             break;
         case 2: {
@@ -534,8 +825,29 @@ void ZUpdate(void) {
             break;
         }
     }
+    if (inAction && !expanded) {
+        int pct2 = lvl >= 0 ? (int)(lvl * 100 + 0.5f) : 0;
+        switch (gAction) {
+            case 1: snprintf(buf, sizeof(buf), "Volume %d%%", (int)(gVolume * 100 + 0.5)); break;
+            case 3: snprintf(buf, sizeof(buf), "Unplugged  %d%%", pct2); break;
+            case 6: snprintf(buf, sizeof(buf), "%s", gPlaying ? (gMusicTitle[0] ? gMusicTitle : "Now Playing") : "Paused"); break;
+            case 7: snprintf(buf, sizeof(buf), "%s", gSilentOn ? "Silent On" : "Silent Off"); break;
+            case 8: {
+                const char *gr[4] = {"Hello", "Hi taym", "Welcome back", "Good day"};
+                const char *g = gr[pGreeting];
+                if (pGreeting == 3) g = lt->tm_hour < 12 ? "Good morning" : lt->tm_hour < 18 ? "Good afternoon" : "Good evening";
+                snprintf(buf, sizeof(buf), "%s  %d:%02d", g, hour, lt->tm_min);
+                break;
+            }
+            case 9: snprintf(buf, sizeof(buf), "Screenshot"); break;
+            case 10: snprintf(buf, sizeof(buf), "%s", gWasLowPower ? "Low Power On" : "Low Power Off"); break;
+            case 11: snprintf(buf, sizeof(buf), "Audio Connected"); break;
+            default: break;
+        }
+        sub[0] = 0;
+    }
     [gTitle setText:[NSString stringWithUTF8String:buf]];
-    [gTitle setTextColor:ZPalette(pTextColor)];
+    [gTitle setTextColor:(pBgStyle == 2 && pTextColor == 0) ? ZC(0.05,0.05,0.07,1) : ZPalette(pTextColor)];
     [gSub setText:[NSString stringWithUTF8String:sub]];
     [gSub setTextColor:ZC(1,1,1,0.6)];
 }
@@ -580,6 +892,25 @@ static void ZCreateInner(void) {
         initWithTarget:handler action:sel_registerName("longPress:")];
     [lp setMinimumPressDuration:0.45];
     [gPill addGestureRecognizer:lp];
+    UISwipeGestureRecognizer *sw = [[UISwipeGestureRecognizer alloc]
+        initWithTarget:handler action:sel_registerName("swipeUp:")];
+    [sw setDirection:4];  // up
+    [gPill addGestureRecognizer:sw];
+    // action event observers (guarded, best-effort)
+    @try {
+        id nc = [NSNotificationCenter defaultCenter];
+        [nc addObserver:handler selector:sel_registerName("screenshotTaken:")
+                   name:[NSString stringWithUTF8String:"UIApplicationUserDidTakeScreenshotNotification"] object:nil];
+        [nc addObserver:handler selector:sel_registerName("routeChanged:")
+                   name:[NSString stringWithUTF8String:"AVAudioSessionRouteChangeNotification"] object:nil];
+    } @catch (id e) {}
+    const char *silentNames[3] = {"com.apple.springboard.ringerstate",
+        "com.apple.springboard.silentModeChanged", "com.apple.mediaaccessibility.silentMode"};
+    for (int i = 0; i < 3; i++) {
+        CFStringRef sn = ZIStr(silentNames[i]);
+        CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), 0, ZSilentChanged, sn, 0, 4);
+        CFRelease(sn);
+    }
 
     gDot = [[UIView alloc] initWithFrame:CGRectMake(12, 13, 8, 8)];
     [[gDot layer] setCornerRadius:4];
@@ -617,6 +948,30 @@ static void ZCreateInner(void) {
     [gRing setLineCap:[NSString stringWithUTF8String:"round"]];
     [gRing setOpacity:0];
     [[gPill layer] addSublayer:gRing];
+
+    gIcon = [CAShapeLayer layer];
+    [gIcon setLineCap:[NSString stringWithUTF8String:"round"]];
+    [gIcon setOpacity:0];
+    [[gPill layer] addSublayer:gIcon];
+    gIcon2 = [CAShapeLayer layer];
+    [gIcon2 setLineCap:[NSString stringWithUTF8String:"round"]];
+    [gIcon2 setOpacity:0];
+    [[gPill layer] addSublayer:gIcon2];
+    gSecRing = [CAShapeLayer layer];
+    [gSecRing setFillColor:[[UIColor clearColor] CGColor]];
+    [gSecRing setLineWidth:2.5];
+    [gSecRing setLineCap:[NSString stringWithUTF8String:"round"]];
+    [gSecRing setOpacity:0];
+    [[gPill layer] addSublayer:gSecRing];
+    gLevelTrack = [[UIView alloc] initWithFrame:CGRectMake(52, 30, 100, 5)];
+    [gLevelTrack setBackgroundColor:ZC(1,1,1,0.2)];
+    [gLevelTrack setUserInteractionEnabled:NO];
+    [gLevelTrack setAlpha:0];
+    [gPill addSubview:gLevelTrack];
+    gLevelFill = [[UIView alloc] initWithFrame:CGRectMake(52, 30, 50, 5)];
+    [gLevelFill setUserInteractionEnabled:NO];
+    [gLevelFill setAlpha:0];
+    [gPill addSubview:gLevelFill];
 
     [NSTimer scheduledTimerWithTimeInterval:1.0/30.0 target:handler
         selector:sel_registerName("tick:") userInfo:nil repeats:YES];

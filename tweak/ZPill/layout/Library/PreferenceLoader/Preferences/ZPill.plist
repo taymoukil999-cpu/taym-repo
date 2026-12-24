@@ -2,453 +2,955 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-<key>entry</key>
-<dict>
-<key>cell</key>
-<string>PSLinkCell</string>
-<key>label</key>
-<string>ZPill</string>
-</dict>
-<key>title</key>
-<string>ZPill</string>
-<key>items</key>
-<array>
-<dict>
-<key>cell</key>
-<string>PSGroupCell</string>
-<key>label</key>
-<string>ZPill 1.0 by taym / ZTR</string>
-<key>footerText</key>
-<string>Status-bar smart pill. Tap the pill to expand, long-press to switch mode. All changes apply live, no respring needed.</string>
-</dict>
-<dict>
-<key>cell</key>
-<string>PSSwitchCell</string>
-<key>label</key>
-<string>Enabled</string>
-<key>default</key>
-<true/>
-<key>defaults</key>
-<string>com.ztr.zpill</string>
-<key>key</key>
-<string>enabled</string>
-<key>PostNotification</key>
-<string>com.ztr.zpill/prefsChanged</string>
-</dict>
-<dict>
-<key>cell</key>
-<string>PSLinkListCell</string>
-<key>label</key>
-<string>Pill mode</string>
-<key>default</key>
-<integer>0</integer>
-<key>defaults</key>
-<string>com.ztr.zpill</string>
-<key>key</key>
-<string>defaultMode</string>
-<key>detail</key>
-<string>PSListItemsController</string>
-<key>validValues</key>
-<array><integer>0</integer><integer>1</integer><integer>2</integer><integer>3</integer><integer>4</integer><integer>5</integer><integer>6</integer></array>
-<key>validTitles</key>
-<array><string>Time</string><string>Date</string><string>Battery</string><string>Now Playing</string><string>Countdown</string><string>Unlocks</string><string>Storage</string></array>
-<key>PostNotification</key>
-<string>com.ztr.zpill/prefsChanged</string>
-</dict>
-<dict>
-<key>cell</key>
-<string>PSGroupCell</string>
-<key>label</key>
-<string>Morph</string>
-</dict>
-<dict>
-<key>cell</key>
-<string>PSSliderCell</string>
-<key>label</key>
-<string>Pill width</string>
-<key>default</key>
-<real>1.0</real>
-<key>min</key>
-<real>0.7</real>
-<key>max</key>
-<real>1.6</real>
-<key>showValue</key>
-<true/>
-<key>defaults</key>
-<string>com.ztr.zpill</string>
-<key>key</key>
-<string>pillWidth</string>
-<key>PostNotification</key>
-<string>com.ztr.zpill/prefsChanged</string>
-</dict>
-<dict>
-<key>cell</key>
-<string>PSSliderCell</string>
-<key>label</key>
-<string>Pill height</string>
-<key>default</key>
-<integer>34</integer>
-<key>min</key>
-<integer>28</integer>
-<key>max</key>
-<integer>48</integer>
-<key>showValue</key>
-<true/>
-<key>defaults</key>
-<string>com.ztr.zpill</string>
-<key>key</key>
-<string>pillHeight</string>
-<key>PostNotification</key>
-<string>com.ztr.zpill/prefsChanged</string>
-</dict>
-<dict>
-<key>cell</key>
-<string>PSSliderCell</string>
-<key>label</key>
-<string>Position Y</string>
-<key>default</key>
-<integer>3</integer>
-<key>min</key>
-<integer>0</integer>
-<key>max</key>
-<integer>60</integer>
-<key>showValue</key>
-<true/>
-<key>defaults</key>
-<string>com.ztr.zpill</string>
-<key>key</key>
-<string>positionY</string>
-<key>PostNotification</key>
-<string>com.ztr.zpill/prefsChanged</string>
-</dict>
-<dict>
-<key>cell</key>
-<string>PSSliderCell</string>
-<key>label</key>
-<string>Corner radius</string>
-<key>default</key>
-<integer>20</integer>
-<key>min</key>
-<integer>8</integer>
-<key>max</key>
-<integer>40</integer>
-<key>showValue</key>
-<true/>
-<key>defaults</key>
-<string>com.ztr.zpill</string>
-<key>key</key>
-<string>cornerRadius</string>
-<key>PostNotification</key>
-<string>com.ztr.zpill/prefsChanged</string>
-</dict>
-<dict>
-<key>cell</key>
-<string>PSSliderCell</string>
-<key>label</key>
-<string>Morph speed</string>
-<key>default</key>
-<real>1.0</real>
-<key>min</key>
-<real>0.5</real>
-<key>max</key>
-<real>2.0</real>
-<key>showValue</key>
-<true/>
-<key>defaults</key>
-<string>com.ztr.zpill</string>
-<key>key</key>
-<string>morphSpeed</string>
-<key>PostNotification</key>
-<string>com.ztr.zpill/prefsChanged</string>
-</dict>
-<dict>
-<key>cell</key>
-<string>PSSliderCell</string>
-<key>label</key>
-<string>Spring bounce</string>
-<key>default</key>
-<real>1.0</real>
-<key>min</key>
-<real>0.4</real>
-<key>max</key>
-<real>2.0</real>
-<key>showValue</key>
-<true/>
-<key>defaults</key>
-<string>com.ztr.zpill</string>
-<key>key</key>
-<string>springBounce</string>
-<key>PostNotification</key>
-<string>com.ztr.zpill/prefsChanged</string>
-</dict>
-<dict>
-<key>cell</key>
-<string>PSSliderCell</string>
-<key>label</key>
-<string>Auto-collapse (sec)</string>
-<key>default</key>
-<integer>6</integer>
-<key>min</key>
-<integer>2</integer>
-<key>max</key>
-<integer>20</integer>
-<key>showValue</key>
-<true/>
-<key>defaults</key>
-<string>com.ztr.zpill</string>
-<key>key</key>
-<string>autoCollapse</string>
-<key>PostNotification</key>
-<string>com.ztr.zpill/prefsChanged</string>
-</dict>
-<dict>
-<key>cell</key>
-<string>PSGroupCell</string>
-<key>label</key>
-<string>Style</string>
-</dict>
-<dict>
-<key>cell</key>
-<string>PSLinkListCell</string>
-<key>label</key>
-<string>Background</string>
-<key>default</key>
-<integer>0</integer>
-<key>defaults</key>
-<string>com.ztr.zpill</string>
-<key>key</key>
-<string>bgStyle</string>
-<key>detail</key>
-<string>PSListItemsController</string>
-<key>validValues</key>
-<array><integer>0</integer><integer>1</integer></array>
-<key>validTitles</key>
-<array><string>Black</string><string>Liquid Glass blur</string></array>
-<key>PostNotification</key>
-<string>com.ztr.zpill/prefsChanged</string>
-</dict>
-<dict>
-<key>cell</key>
-<string>PSLinkListCell</string>
-<key>label</key>
-<string>Text color</string>
-<key>default</key>
-<integer>0</integer>
-<key>defaults</key>
-<string>com.ztr.zpill</string>
-<key>key</key>
-<string>textColor</string>
-<key>detail</key>
-<string>PSListItemsController</string>
-<key>validValues</key>
-<array><integer>0</integer><integer>1</integer><integer>2</integer><integer>3</integer><integer>4</integer></array>
-<key>validTitles</key>
-<array><string>White</string><string>Green</string><string>Blue</string><string>Red</string><string>Gold</string></array>
-<key>PostNotification</key>
-<string>com.ztr.zpill/prefsChanged</string>
-</dict>
-<dict>
-<key>cell</key>
-<string>PSLinkListCell</string>
-<key>label</key>
-<string>Accent color</string>
-<key>default</key>
-<integer>1</integer>
-<key>defaults</key>
-<string>com.ztr.zpill</string>
-<key>key</key>
-<string>accentColor</string>
-<key>detail</key>
-<string>PSListItemsController</string>
-<key>validValues</key>
-<array><integer>0</integer><integer>1</integer><integer>2</integer><integer>3</integer><integer>4</integer></array>
-<key>validTitles</key>
-<array><string>White</string><string>Green</string><string>Blue</string><string>Red</string><string>Gold</string></array>
-<key>PostNotification</key>
-<string>com.ztr.zpill/prefsChanged</string>
-</dict>
-<dict>
-<key>cell</key>
-<string>PSGroupCell</string>
-<key>label</key>
-<string>Clock</string>
-</dict>
-<dict>
-<key>cell</key>
-<string>PSSwitchCell</string>
-<key>label</key>
-<string>Show seconds</string>
-<key>default</key>
-<false/>
-<key>defaults</key>
-<string>com.ztr.zpill</string>
-<key>key</key>
-<string>showSeconds</string>
-<key>PostNotification</key>
-<string>com.ztr.zpill/prefsChanged</string>
-</dict>
-<dict>
-<key>cell</key>
-<string>PSSwitchCell</string>
-<key>label</key>
-<string>24-hour clock</string>
-<key>default</key>
-<false/>
-<key>defaults</key>
-<string>com.ztr.zpill</string>
-<key>key</key>
-<string>clock24h</string>
-<key>PostNotification</key>
-<string>com.ztr.zpill/prefsChanged</string>
-</dict>
-<dict>
-<key>cell</key>
-<string>PSGroupCell</string>
-<key>label</key>
-<string>Live Activities</string>
-</dict>
-<dict>
-<key>cell</key>
-<string>PSSwitchCell</string>
-<key>label</key>
-<string>Charging alert</string>
-<key>default</key>
-<true/>
-<key>defaults</key>
-<string>com.ztr.zpill</string>
-<key>key</key>
-<string>chargingAlert</string>
-<key>PostNotification</key>
-<string>com.ztr.zpill/prefsChanged</string>
-</dict>
-<dict>
-<key>cell</key>
-<string>PSSwitchCell</string>
-<key>label</key>
-<string>Low battery alert</string>
-<key>default</key>
-<true/>
-<key>defaults</key>
-<string>com.ztr.zpill</string>
-<key>key</key>
-<string>lowBatteryAlert</string>
-<key>PostNotification</key>
-<string>com.ztr.zpill/prefsChanged</string>
-</dict>
-<dict>
-<key>cell</key>
-<string>PSSliderCell</string>
-<key>label</key>
-<string>Low battery threshold %</string>
-<key>default</key>
-<integer>20</integer>
-<key>min</key>
-<integer>5</integer>
-<key>max</key>
-<integer>50</integer>
-<key>showValue</key>
-<true/>
-<key>defaults</key>
-<string>com.ztr.zpill</string>
-<key>key</key>
-<string>lowThreshold</string>
-<key>PostNotification</key>
-<string>com.ztr.zpill/prefsChanged</string>
-</dict>
-<dict>
-<key>cell</key>
-<string>PSSwitchCell</string>
-<key>label</key>
-<string>Music pill auto-show</string>
-<key>default</key>
-<true/>
-<key>defaults</key>
-<string>com.ztr.zpill</string>
-<key>key</key>
-<string>musicPill</string>
-<key>PostNotification</key>
-<string>com.ztr.zpill/prefsChanged</string>
-</dict>
-<dict>
-<key>cell</key>
-<string>PSGroupCell</string>
-<key>label</key>
-<string>Countdown</string>
-</dict>
-<dict>
-<key>cell</key>
-<string>PSSliderCell</string>
-<key>label</key>
-<string>Countdown day</string>
-<key>default</key>
-<integer>1</integer>
-<key>min</key>
-<integer>1</integer>
-<key>max</key>
-<integer>31</integer>
-<key>showValue</key>
-<true/>
-<key>defaults</key>
-<string>com.ztr.zpill</string>
-<key>key</key>
-<string>countdownDay</string>
-<key>PostNotification</key>
-<string>com.ztr.zpill/prefsChanged</string>
-</dict>
-<dict>
-<key>cell</key>
-<string>PSSliderCell</string>
-<key>label</key>
-<string>Countdown month</string>
-<key>default</key>
-<integer>1</integer>
-<key>min</key>
-<integer>1</integer>
-<key>max</key>
-<integer>12</integer>
-<key>showValue</key>
-<true/>
-<key>defaults</key>
-<string>com.ztr.zpill</string>
-<key>key</key>
-<string>countdownMonth</string>
-<key>PostNotification</key>
-<string>com.ztr.zpill/prefsChanged</string>
-</dict>
-<dict>
-<key>cell</key>
-<string>PSGroupCell</string>
-<key>label</key>
-<string>More</string>
-</dict>
-<dict>
-<key>cell</key>
-<string>PSSwitchCell</string>
-<key>label</key>
-<string>Haptics</string>
-<key>default</key>
-<true/>
-<key>defaults</key>
-<string>com.ztr.zpill</string>
-<key>key</key>
-<string>haptics</string>
-<key>PostNotification</key>
-<string>com.ztr.zpill/prefsChanged</string>
-</dict>
-<dict>
-<key>cell</key>
-<string>PSSwitchCell</string>
-<key>label</key>
-<string>Show on lock screen</string>
-<key>default</key>
-<false/>
-<key>defaults</key>
-<string>com.ztr.zpill</string>
-<key>key</key>
-<string>showOnLockScreen</string>
-<key>PostNotification</key>
-<string>com.ztr.zpill/prefsChanged</string>
-</dict>
-</array>
+	<key>entry</key>
+	<dict>
+		<key>cell</key>
+		<string>PSLinkCell</string>
+		<key>label</key>
+		<string>ZPill</string>
+	</dict>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Action-driven smart pill: it reacts to volume, charger, music, silent switch, unlock, screenshot, Low Power and headphones with Apple Live Activity morphs. Only the pill itself takes touches: tap pill = expand, long-press pill = switch mode, swipe up on pill = collapse. All changes apply live.</string>
+			<key>label</key>
+			<string>ZPill 2.0 by taym / ZTR</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>key</key>
+			<string>enabled</string>
+			<key>label</key>
+			<string>Enabled</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>key</key>
+			<string>defaultMode</string>
+			<key>label</key>
+			<string>Pill mode</string>
+			<key>validTitles</key>
+			<array>
+				<string>Time</string>
+				<string>Date</string>
+				<string>Battery</string>
+				<string>Now Playing</string>
+				<string>Countdown</string>
+				<string>Unlocks</string>
+				<string>Storage</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+				<integer>3</integer>
+				<integer>4</integer>
+				<integer>5</integer>
+				<integer>6</integer>
+			</array>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>key</key>
+			<string>idleBehavior</string>
+			<key>label</key>
+			<string>Idle behavior</string>
+			<key>validTitles</key>
+			<array>
+				<string>Always pill</string>
+				<string>Minimal dot</string>
+				<string>Hidden until action</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+			</array>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Actions — pill responds to these</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>key</key>
+			<string>actVolume</string>
+			<key>label</key>
+			<string>Volume buttons</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>key</key>
+			<string>chargingAlert</string>
+			<key>label</key>
+			<string>Charger plug / unplug</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>key</key>
+			<string>actFullBattery</string>
+			<key>label</key>
+			<string>Full battery</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>key</key>
+			<string>lowBatteryAlert</string>
+			<key>label</key>
+			<string>Low battery</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<integer>20</integer>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>key</key>
+			<string>lowThreshold</string>
+			<key>label</key>
+			<string>Low battery threshold %</string>
+			<key>max</key>
+			<integer>50</integer>
+			<key>min</key>
+			<integer>5</integer>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>key</key>
+			<string>musicPill</string>
+			<key>label</key>
+			<string>Music play / pause / track</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>key</key>
+			<string>actSilent</string>
+			<key>label</key>
+			<string>Silent switch</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>key</key>
+			<string>actUnlock</string>
+			<key>label</key>
+			<string>Unlock greeting</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>key</key>
+			<string>greetingPreset</string>
+			<key>label</key>
+			<string>Greeting</string>
+			<key>validTitles</key>
+			<array>
+				<string>Hello</string>
+				<string>Hi taym</string>
+				<string>Welcome back</string>
+				<string>Time of day</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+				<integer>3</integer>
+			</array>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>key</key>
+			<string>actScreenshot</string>
+			<key>label</key>
+			<string>Screenshot</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>key</key>
+			<string>actLowPower</string>
+			<key>label</key>
+			<string>Low Power Mode</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>key</key>
+			<string>actHeadphones</string>
+			<key>label</key>
+			<string>Headphones / audio connect</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>2.2</real>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>key</key>
+			<string>actionDuration</string>
+			<key>label</key>
+			<string>Action display seconds</string>
+			<key>max</key>
+			<integer>6</integer>
+			<key>min</key>
+			<integer>1</integer>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>key</key>
+			<string>priorityMode</string>
+			<key>label</key>
+			<string>Action priority</string>
+			<key>validTitles</key>
+			<array>
+				<string>Alerts first</string>
+				<string>Volume first</string>
+				<string>Music first</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+			</array>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Morph — Apple spring animation</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>key</key>
+			<string>animPreset</string>
+			<key>label</key>
+			<string>Animation preset</string>
+			<key>validTitles</key>
+			<array>
+				<string>Apple</string>
+				<string>Bouncy</string>
+				<string>Minimal</string>
+				<string>Neon</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+				<integer>3</integer>
+			</array>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>1.0</real>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>key</key>
+			<string>pillWidth</string>
+			<key>label</key>
+			<string>Pill width</string>
+			<key>max</key>
+			<real>1.6</real>
+			<key>min</key>
+			<real>0.7</real>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<integer>34</integer>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>key</key>
+			<string>pillHeight</string>
+			<key>label</key>
+			<string>Pill height</string>
+			<key>max</key>
+			<integer>48</integer>
+			<key>min</key>
+			<integer>28</integer>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<integer>3</integer>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>key</key>
+			<string>positionY</string>
+			<key>label</key>
+			<string>Position from top</string>
+			<key>max</key>
+			<integer>60</integer>
+			<key>min</key>
+			<integer>0</integer>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<integer>20</integer>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>key</key>
+			<string>cornerRadius</string>
+			<key>label</key>
+			<string>Corner radius</string>
+			<key>max</key>
+			<integer>40</integer>
+			<key>min</key>
+			<integer>8</integer>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>1.0</real>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>key</key>
+			<string>morphSpeed</string>
+			<key>label</key>
+			<string>Morph speed</string>
+			<key>max</key>
+			<real>2.0</real>
+			<key>min</key>
+			<real>0.5</real>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>1.0</real>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>key</key>
+			<string>springBounce</string>
+			<key>label</key>
+			<string>Spring bounce</string>
+			<key>max</key>
+			<real>2.0</real>
+			<key>min</key>
+			<real>0.4</real>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<integer>6</integer>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>key</key>
+			<string>autoCollapse</string>
+			<key>label</key>
+			<string>Auto-collapse seconds</string>
+			<key>max</key>
+			<integer>20</integer>
+			<key>min</key>
+			<integer>2</integer>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>key</key>
+			<string>reduceMotion</string>
+			<key>label</key>
+			<string>Reduce motion</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>key</key>
+			<string>haptics</string>
+			<key>label</key>
+			<string>Haptics</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Style</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>key</key>
+			<string>bgStyle</string>
+			<key>label</key>
+			<string>Pill style</string>
+			<key>validTitles</key>
+			<array>
+				<string>Black</string>
+				<string>Liquid Glass blur</string>
+				<string>White</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+			</array>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>key</key>
+			<string>textColor</string>
+			<key>label</key>
+			<string>Text color</string>
+			<key>validTitles</key>
+			<array>
+				<string>White</string>
+				<string>Green</string>
+				<string>Blue</string>
+				<string>Red</string>
+				<string>Gold</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+				<integer>3</integer>
+				<integer>4</integer>
+			</array>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>default</key>
+			<integer>1</integer>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>key</key>
+			<string>accentColor</string>
+			<key>label</key>
+			<string>Accent color</string>
+			<key>validTitles</key>
+			<array>
+				<string>White</string>
+				<string>Green</string>
+				<string>Blue</string>
+				<string>Red</string>
+				<string>Gold</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+				<integer>3</integer>
+				<integer>4</integer>
+			</array>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>key</key>
+			<string>borderToggle</string>
+			<key>label</key>
+			<string>Border</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<integer>1</integer>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>key</key>
+			<string>borderWidth</string>
+			<key>label</key>
+			<string>Border width</string>
+			<key>max</key>
+			<integer>3</integer>
+			<key>min</key>
+			<integer>0</integer>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>0.4</real>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>key</key>
+			<string>shadowIntensity</string>
+			<key>label</key>
+			<string>Shadow intensity</string>
+			<key>max</key>
+			<integer>1</integer>
+			<key>min</key>
+			<integer>0</integer>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>1.0</real>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>key</key>
+			<string>textSize</string>
+			<key>label</key>
+			<string>Text size</string>
+			<key>max</key>
+			<real>1.4</real>
+			<key>min</key>
+			<real>0.8</real>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>1.0</real>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>key</key>
+			<string>iconSize</string>
+			<key>label</key>
+			<string>Icon size</string>
+			<key>max</key>
+			<real>1.6</real>
+			<key>min</key>
+			<real>0.7</real>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Modes</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>key</key>
+			<string>showSeconds</string>
+			<key>label</key>
+			<string>Show seconds</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>key</key>
+			<string>clock24h</string>
+			<key>label</key>
+			<string>24-hour clock</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>key</key>
+			<string>secondsRing</string>
+			<key>label</key>
+			<string>Seconds ring</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>key</key>
+			<string>dateFormat</string>
+			<key>label</key>
+			<string>Date format</string>
+			<key>validTitles</key>
+			<array>
+				<string>January 1</string>
+				<string>01/01/2026</string>
+				<string>January 1, 2026</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+			</array>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>key</key>
+			<string>batteryRing</string>
+			<key>label</key>
+			<string>Battery ring</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>key</key>
+			<string>eqStyle</string>
+			<key>label</key>
+			<string>Equalizer style</string>
+			<key>validTitles</key>
+			<array>
+				<string>Bars</string>
+				<string>Waveform</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+			</array>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<integer>1</integer>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>key</key>
+			<string>countdownDay</string>
+			<key>label</key>
+			<string>Countdown day</string>
+			<key>max</key>
+			<integer>31</integer>
+			<key>min</key>
+			<integer>1</integer>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<integer>1</integer>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>key</key>
+			<string>countdownMonth</string>
+			<key>label</key>
+			<string>Countdown month</string>
+			<key>max</key>
+			<integer>12</integer>
+			<key>min</key>
+			<integer>1</integer>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>key</key>
+			<string>showDot</string>
+			<key>label</key>
+			<string>Accent dot</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<integer>148</integer>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>key</key>
+			<string>expandedHeight</string>
+			<key>label</key>
+			<string>Expanded card height</string>
+			<key>max</key>
+			<integer>190</integer>
+			<key>min</key>
+			<integer>110</integer>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Silent switch and headphones detection are best-effort on iOS 15; if they do not fire on your phone, the other actions still work. ZPill conflicts with ZIsland and ZNotch.</string>
+			<key>label</key>
+			<string>Visibility</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zpill/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.ztr.zpill</string>
+			<key>key</key>
+			<string>showOnLockScreen</string>
+			<key>label</key>
+			<string>Show on Lock Screen</string>
+		</dict>
+	</array>
+	<key>title</key>
+	<string>ZPill</string>
 </dict>
 </plist>
