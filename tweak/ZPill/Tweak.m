@@ -353,7 +353,7 @@ static void ZLoadPrefs(void) {
           if (on && !gTestWas[i]) ZFireTestReaction(i);
           gTestWas[i] = on;
       } }
-    pExpandH = ZClamp(ZPrefNum("expandedHeight", 148), 110, 190);
+    pExpandH = ZClamp(ZPrefNum("expandedHeight", 148), 84, 160); // Apple expanded range
 }
 static void ZPrefsChanged(const void *c, void *o, CFStringRef n, const void *ob, const void *u) {
     (void)c;(void)o;(void)n;(void)ob;(void)u; ZLoadPrefs();
@@ -397,6 +397,8 @@ static UIView *gLevelTrack = nil, *gLevelFill = nil;
 static UIView *gSpecular = nil, *gScan = nil;
 static UILabel *gTrail = nil;
 static UIView *gBtnPrev = nil, *gBtnPlay = nil, *gBtnNext = nil;
+static UIView *gMini = nil, *gMiniDot = nil, *gArt = nil;
+static int gDIState = 0; // 0 minimal 1 compact 2 expanded 3 alert
 static double gTimerEnd = 0;
 static int ZActionPriority(int a) {
     int base[14] = {0, 90, 80, 70, 100, 95, 60, 85, 50, 75, 85, 65, 40, 95};
@@ -1179,20 +1181,28 @@ void ZUpdate(void) {
     if (inAction && gAction == 8 && pUnlockCeleb) expanded = YES;
     if (pIdle == 2 && !inAction && !gExpanded) { [gWindow setHidden:YES]; return; }
     CGRect scr = [[UIScreen mainScreen] bounds];
-    double idleW[8] = {108, 156, 122, 176, 156, 136, 146, 150};
-    double targetW = expanded ? (scr.size.width - 40 > 330 ? 330 : scr.size.width - 40)
-                              : idleW[mode] * pWidth;
-    double targetH = expanded ? pExpandH : pHeight;
+    // 5.0 Apple HIG scaled to 414pt (430-class x0.963): compact 241,
+    // expanded 393 wide height 84-160 radius 44 compact height 36.67.
+    double expW = scr.size.width - 21; if (expW > 393) expW = 393;
+    double expH = pExpandH;
+    if (mode == 3) expH = 160; else if (mode == 2 || mode == 7) expH = 120;
+    else if (gAction == 8) expH = 84; else if (expH > 132) expH = 132;
+    expH = ZClamp(expH, 84, 160);
+    double idleW[8] = {126, 168, 150, 212, 168, 150, 158, 176};
+    double targetW = expanded ? expW : idleW[mode] * pWidth;
+    double targetH = expanded ? expH : (pHeight < 36 ? 36 : pHeight);
     if (inAction && !expanded) {
-        targetW = (gAction == 1 ? 228 : gAction == 6 ? 210 : 238) * pWidth;
-        targetH = pHeight + 8;
+        targetW = (gAction == 1 ? 241 : gAction == 6 ? 230 : 241) * pWidth;
+        targetH = 42;
     }
+    gDIState = gCallState ? (gCallState == 2 ? 1 : 2) : expanded ? (inAction ? 3 : 2)
+             : (pIdle == 1 && !inAction) ? 0 : 1;
     if (pIdle == 1 && !inAction && !expanded) { targetW = 46; targetH = pHeight; }
     if (pLandscapeHide && scr.size.width > scr.size.height && !gCallState) { expanded = NO; targetW = 46; targetH = 34; }
-    if (gCallState == 1) { expanded = YES; targetW = scr.size.width - 24 > 340 ? 340 : scr.size.width - 24; targetH = 84; }
-    else if (gCallState == 2) { expanded = NO; targetW = 196; targetH = 37; }
-    else if (gCallState == 3) { expanded = YES; targetW = scr.size.width - 24 > 340 ? 340 : scr.size.width - 24; targetH = 144; }
-    else if (gCallState == 4) { expanded = NO; targetW = 210; targetH = 42; }
+    if (gCallState == 1) { expanded = YES; targetW = expW; targetH = 84; }
+    else if (gCallState == 2) { expanded = NO; targetW = 230; targetH = 37; }
+    else if (gCallState == 3) { expanded = YES; targetW = expW; targetH = 144; }
+    else if (gCallState == 4) { expanded = NO; targetW = 220; targetH = 42; }
     else if (gCallActive) { expanded = NO; targetW = 46; targetH = 34; }
     // 3.3: NO breathing/pulse. Apple DI is perfectly still; morph only on state change.
     // spring morph
@@ -1212,7 +1222,9 @@ void ZUpdate(void) {
     // settle dead-zone: snap + zero velocity so idle pill is perfectly still
     if (gVW < 6 && gVW > -6 && targetW - gW < 0.6 && gW - targetW < 0.6) { gW = targetW; gVW = 0; }
     if (gVH < 6 && gVH > -6 && targetH - gH < 0.6 && gH - targetH < 0.6) { gH = targetH; gVH = 0; }
-    if (gW < 70) gW = 70; if (gH < 26) gH = 26;
+    if (!(gW > 0) || gW > scr.size.width) { gW = targetW; gVW = 0; }
+    if (!(gH > 0) || gH > 200) { gH = targetH; gVH = 0; }
+    if (gW < 37) gW = 37; if (gH < 26) gH = 26;
 
     CGFloat pad = 24;
     double effY = pPosY + (scr.size.height > 800 ? 34 : 0); // notched safe-area wrap; 6s Plus centered
@@ -1224,12 +1236,28 @@ void ZUpdate(void) {
     [gWindow setWindowLevel:pLockScreen ? 100000.0 : 2500.0];
     @try { [gWindow _setSecure:pLockScreen]; } @catch (id e) {}
     [gPill setFrame:CGRectMake(pad, pad, gW, gH)];
+    { BOOL second = !expanded && !gCallState && gPlaying && (gCharging || gTimerEnd > 0 || inAction);
+      double morphErr = targetW - gW; if (morphErr < 0) morphErr = -morphErr;
+      double goo = ZClamp(1 - morphErr / 60.0, 0, 1);
+      [gMini setAlpha:second ? goo : 0];
+      double ms = 37 * (0.6 + 0.4 * goo);
+      [gMini setFrame:CGRectMake(pad + gW + 8, pad + (gH - ms) / 2, ms, ms)];
+      [[gMini layer] setCornerRadius:ms / 2];
+      [gMiniDot setFrame:CGRectMake(ms/2 - 4, ms/2 - 4, 8, 8)];
+      [[gMiniDot layer] setCornerRadius:4];
+      [gMiniDot setBackgroundColor:gCharging ? ZC(0.19,0.82,0.35,1) : ZAccent()];
+      BOOL showArt = mode == 3 && !gCallState;
+      double as = expanded ? 56 : 28;
+      [gArt setAlpha:showArt ? 1 : 0];
+      [gArt setFrame:CGRectMake(12, expanded ? 14 : (gH - as) / 2, as, as)];
+      [[gArt layer] setCornerRadius:expanded ? 12 : as / 2];
+      [gArt setBackgroundColor:ZAccent()]; }
     { double je = ZNow() - gJelloAt;
       double js = (gJelloAt && je < 0.45) ? 1 - 0.05 * sin(je / 0.45 * 3.14159265) : 1;
       CGAffineTransform tr; tr.a = js; tr.b = 0; tr.c = 0; tr.d = 2 - js; tr.tx = 0; tr.ty = 0;
       if (tr.d > 1.05) tr.d = 1.05;
       [gPill setTransform:tr]; }
-    CGFloat radius = pRadius < gH/2 ? pRadius : gH/2;
+    CGFloat radius = expanded ? (44 < gH/2 ? 44 : gH/2) : (pRadius < gH/2 ? pRadius : gH/2);
     [[gPill layer] setCornerRadius:radius];
     [[gPill layer] setBorderWidth:pBorder ? pBorderWidth : 0];
     [[gPill layer] setBorderColor:[(pAnimPreset == 3 ? ZAccent() : ZC(1,1,1,0.14)) CGColor]];
@@ -1264,7 +1292,9 @@ void ZUpdate(void) {
     double prog = ZClamp((gH - pHeight) / (pExpandH - pHeight), 0, 1);
     [gTitle setFrame:CGRectMake(12, expanded ? 16 : 0, gW - 24, expanded ? 44 : gH)]; // 12pt leading/trailing
     [gTitle setFont:[UIFont monospacedDigitSystemFontOfSize:(expanded ? 34 : 15) * pTextSize weight:0.6]]; // Apple DI 15 semibold compact
-    [gTitle setAlpha:(pIdle == 1 && !inAction && !expanded) ? 0 : 1];
+    { double me = targetW - gW; if (me < 0) me = -me;
+      double cf = me > 24 ? 0.45 : me > 6 ? 0.75 : 1;
+      [gTitle setAlpha:(pIdle == 1 && !inAction && !expanded) ? 0 : cf]; }
     [gSub setFrame:CGRectMake(20, 66, gW - 40, 30)];
     [gSub setAlpha:prog];
     CGFloat dotS = 8 * pIconSize;
@@ -1318,7 +1348,7 @@ void ZUpdate(void) {
         if (showCtl) [gTitle setFrame:CGRectMake(18, 14, gW - 36, 40)]; // still, no marquee drift
     }
     if (mode == 3 && !expanded) {
-        [gTitle setFrame:CGRectMake(12, 0, gW - 70, gH)];
+        [gTitle setFrame:CGRectMake(48, 0, gW - 106, gH)];
         [gTitle setTextAlignment:0];
     }
 
@@ -1612,6 +1642,15 @@ static void ZCreateInner(void) {
         }
         gBtnPrev = made[0]; gBtnPlay = made[1]; gBtnNext = made[2];
     }
+    gMini = [[UIView alloc] initWithFrame:CGRectMake(0,0,37,37)];
+    [gMini setBackgroundColor:ZC(0,0,0,1)];
+    [gMini setUserInteractionEnabled:NO]; [gMini setAlpha:0];
+    [[vc view] addSubview:gMini];
+    gMiniDot = [[UIView alloc] initWithFrame:CGRectMake(14,14,8,8)];
+    [gMiniDot setUserInteractionEnabled:NO]; [gMini addSubview:gMiniDot];
+    gArt = [[UIView alloc] initWithFrame:CGRectMake(12,4,28,28)];
+    [gArt setUserInteractionEnabled:NO]; [gArt setAlpha:0];
+    [gPill addSubview:gArt];
     ZCreateCallUI(handler);
     @try { [[gPill layer] setCornerCurve:[NSString stringWithUTF8String:"continuous"]]; } @catch (id e) {}
     if (gPendingTest >= 0) { int pt = gPendingTest; gPendingTest = -1; ZFireTestReaction(pt); }
