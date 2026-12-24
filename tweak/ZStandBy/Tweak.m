@@ -85,6 +85,7 @@ id objc_msgSend(id self, SEL op, ...);
 - (void)setRootViewController:(id)vc;
 - (id)windowScene;
 - (void)setWindowScene:(id)scene;
+- (void)_setSecure:(BOOL)secure;
 @end
 @interface UIScreen : NSObject
 + (id)mainScreen;
@@ -183,7 +184,7 @@ static void ZUpdate(void) {
     [cdev setBatteryMonitoringEnabled:YES];
     NSInteger cst = [cdev batteryState];
     BOOL charging = (cst == 2 || cst == 3);
-    [gWindow setHidden:!(gEnabled && gLocked && charging)];
+    [gWindow setHidden:!(gEnabled && charging)];
     if ([gWindow isHidden]) return;
     time_t now = time(0);
     struct tm *lt = localtime(&now);
@@ -229,7 +230,8 @@ static void ZCreateInner(void) {
     CGRect screen = [[UIScreen mainScreen] bounds];
     gWindow = [[UIWindow alloc] initWithFrame:CGRectMake(14, screen.size.height - 230, screen.size.width - 28, 200)];
     @try { id kw = [[UIApplication sharedApplication] keyWindow]; if (kw) [gWindow setWindowScene:[kw windowScene]]; } @catch (id e) {}
-    [gWindow setWindowLevel:9999.0];
+    [gWindow setWindowLevel:100000.0];
+    @try { [gWindow _setSecure:YES]; } @catch (id e) {}
     [gWindow setBackgroundColor:[UIColor blackColor]];
     [gWindow setUserInteractionEnabled:NO];
     UIViewController *vc = [[UIViewController alloc] init];
