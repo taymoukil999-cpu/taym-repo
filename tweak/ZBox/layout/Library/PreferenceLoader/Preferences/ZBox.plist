@@ -15,9 +15,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Free original all-in-one customization. Every toggle is OFF by default: installing changes nothing. Turn toggles on, then respring for full effect. Some toggles need respring to turn back off. This is a growing subset, not hundreds of options yet.</string>
+			<string>Colors, sliders, custom text and actions — not only hide! Every default is neutral/original, so installing changes nothing. Respring after changing options (some need respring to turn back off). Honest limits: private view classes are best-effort guarded — if an option does nothing on your iOS, tell Muse which. Animation speed 1.0 = original. Empty text = original.</string>
 			<key>label</key>
-			<string>ZBox 1.0 by taym / ZTR</string>
+			<string>ZBox 2.0 by taym / ZTR</string>
 		</dict>
 		<dict>
 			<key>PostNotification</key>
@@ -32,6 +32,436 @@
 			<string>enabled</string>
 			<key>label</key>
 			<string>Enabled</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Colors</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zbox/prefsChanged</string>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>defaults</key>
+			<string>com.ztr.zbox</string>
+			<key>key</key>
+			<string>labelColor</string>
+			<key>label</key>
+			<string>Icon Label Color</string>
+			<key>validTitles</key>
+			<array>
+				<string>Original</string>
+				<string>White</string>
+				<string>Black</string>
+				<string>Red</string>
+				<string>Green</string>
+				<string>Blue</string>
+				<string>Gold</string>
+				<string>Pink</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+				<integer>3</integer>
+				<integer>4</integer>
+				<integer>5</integer>
+				<integer>6</integer>
+				<integer>7</integer>
+			</array>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zbox/prefsChanged</string>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>defaults</key>
+			<string>com.ztr.zbox</string>
+			<key>key</key>
+			<string>badgeColor</string>
+			<key>label</key>
+			<string>Badge Color</string>
+			<key>validTitles</key>
+			<array>
+				<string>Original</string>
+				<string>White</string>
+				<string>Black</string>
+				<string>Red</string>
+				<string>Green</string>
+				<string>Blue</string>
+				<string>Gold</string>
+				<string>Pink</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+				<integer>3</integer>
+				<integer>4</integer>
+				<integer>5</integer>
+				<integer>6</integer>
+				<integer>7</integer>
+			</array>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zbox/prefsChanged</string>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>defaults</key>
+			<string>com.ztr.zbox</string>
+			<key>key</key>
+			<string>dockTintColor</string>
+			<key>label</key>
+			<string>Dock Background Tint</string>
+			<key>validTitles</key>
+			<array>
+				<string>Original</string>
+				<string>White</string>
+				<string>Black</string>
+				<string>Red</string>
+				<string>Green</string>
+				<string>Blue</string>
+				<string>Gold</string>
+				<string>Pink</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+				<integer>3</integer>
+				<integer>4</integer>
+				<integer>5</integer>
+				<integer>6</integer>
+				<integer>7</integer>
+			</array>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zbox/prefsChanged</string>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>defaults</key>
+			<string>com.ztr.zbox</string>
+			<key>key</key>
+			<string>folderTintColor</string>
+			<key>label</key>
+			<string>Folder Background Tint</string>
+			<key>validTitles</key>
+			<array>
+				<string>Original</string>
+				<string>White</string>
+				<string>Black</string>
+				<string>Red</string>
+				<string>Green</string>
+				<string>Blue</string>
+				<string>Gold</string>
+				<string>Pink</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+				<integer>3</integer>
+				<integer>4</integer>
+				<integer>5</integer>
+				<integer>6</integer>
+				<integer>7</integer>
+			</array>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zbox/prefsChanged</string>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>defaults</key>
+			<string>com.ztr.zbox</string>
+			<key>key</key>
+			<string>statusTextColor</string>
+			<key>label</key>
+			<string>Status Bar Text Color</string>
+			<key>validTitles</key>
+			<array>
+				<string>Original</string>
+				<string>White</string>
+				<string>Black</string>
+				<string>Red</string>
+				<string>Green</string>
+				<string>Blue</string>
+				<string>Gold</string>
+				<string>Pink</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+				<integer>3</integer>
+				<integer>4</integer>
+				<integer>5</integer>
+				<integer>6</integer>
+				<integer>7</integer>
+			</array>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Sliders</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zbox/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>defaults</key>
+			<string>com.ztr.zbox</string>
+			<key>key</key>
+			<string>labelFontSize</string>
+			<key>label</key>
+			<string>Icon Label Font Size (0 = original)</string>
+			<key>max</key>
+			<integer>20</integer>
+			<key>min</key>
+			<integer>0</integer>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zbox/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>1.0</real>
+			<key>defaults</key>
+			<string>com.ztr.zbox</string>
+			<key>key</key>
+			<string>badgeScale</string>
+			<key>label</key>
+			<string>Badge Size</string>
+			<key>max</key>
+			<real>2.0</real>
+			<key>min</key>
+			<real>0.5</real>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zbox/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>1.0</real>
+			<key>defaults</key>
+			<string>com.ztr.zbox</string>
+			<key>key</key>
+			<string>dockOpacity</string>
+			<key>label</key>
+			<string>Dock Opacity</string>
+			<key>max</key>
+			<integer>1</integer>
+			<key>min</key>
+			<integer>0</integer>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zbox/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>defaults</key>
+			<string>com.ztr.zbox</string>
+			<key>key</key>
+			<string>dockCornerRadius</string>
+			<key>label</key>
+			<string>Dock Corner Radius</string>
+			<key>max</key>
+			<integer>40</integer>
+			<key>min</key>
+			<integer>0</integer>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zbox/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>1.0</real>
+			<key>defaults</key>
+			<string>com.ztr.zbox</string>
+			<key>key</key>
+			<string>folderOpacity</string>
+			<key>label</key>
+			<string>Folder Opacity</string>
+			<key>max</key>
+			<integer>1</integer>
+			<key>min</key>
+			<integer>0</integer>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zbox/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>1.0</real>
+			<key>defaults</key>
+			<string>com.ztr.zbox</string>
+			<key>key</key>
+			<string>iconScale</string>
+			<key>label</key>
+			<string>Icon Scale</string>
+			<key>max</key>
+			<real>1.3</real>
+			<key>min</key>
+			<real>0.7</real>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zbox/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>1.0</real>
+			<key>defaults</key>
+			<string>com.ztr.zbox</string>
+			<key>key</key>
+			<string>animationSpeed</string>
+			<key>label</key>
+			<string>Animation Speed (1 = original)</string>
+			<key>max</key>
+			<real>3.0</real>
+			<key>min</key>
+			<real>0.25</real>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Empty = original text.</string>
+			<key>label</key>
+			<string>Custom Text</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zbox/prefsChanged</string>
+			<key>cell</key>
+			<string>PSEditTextCell</string>
+			<key>default</key>
+			<string></string>
+			<key>defaults</key>
+			<string>com.ztr.zbox</string>
+			<key>key</key>
+			<string>carrierText</string>
+			<key>label</key>
+			<string>Carrier Text</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zbox/prefsChanged</string>
+			<key>cell</key>
+			<string>PSEditTextCell</string>
+			<key>default</key>
+			<string></string>
+			<key>defaults</key>
+			<string>com.ztr.zbox</string>
+			<key>key</key>
+			<string>swipeUpText</string>
+			<key>label</key>
+			<string>Lock Screen Swipe-Up Text</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zbox/prefsChanged</string>
+			<key>cell</key>
+			<string>PSEditTextCell</string>
+			<key>default</key>
+			<string></string>
+			<key>defaults</key>
+			<string>com.ztr.zbox</string>
+			<key>key</key>
+			<string>lockGreeting</string>
+			<key>label</key>
+			<string>Lock Screen Greeting (replaces date)</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Actions</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zbox/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.ztr.zbox</string>
+			<key>key</key>
+			<string>alwaysBatteryPercent</string>
+			<key>label</key>
+			<string>Always Show Battery %</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zbox/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.ztr.zbox</string>
+			<key>key</key>
+			<string>doubleTapStatusBarLock</string>
+			<key>label</key>
+			<string>Double-Tap Status Bar to Lock</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zbox/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.ztr.zbox</string>
+			<key>key</key>
+			<string>lowPowerAuto</string>
+			<key>label</key>
+			<string>Auto Low Power at 20%</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -521,7 +951,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>ZBox is original ZTR code. If a toggle does nothing on your iOS, its view class differs — tell Muse which one and it gets fixed. No fake toggles.</string>
+			<string>ZBox is a free original customization tweak by taym / ZTR, growing every version. Options that depend on private iOS view classes are guarded: worst case they do nothing, never crash.</string>
 			<key>label</key>
 			<string></string>
 		</dict>
