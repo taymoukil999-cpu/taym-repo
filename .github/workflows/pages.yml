@@ -23,7 +23,7 @@ jobs:
       - name: Build ZNotch packages and repo index
         run: |
           python3 scripts/make-icon.py
-          ./scripts/build-local.sh
+          bash scripts/build-local.sh
           ls -lh debs/ Packages Release
       - uses: actions/configure-pages@v5
         with:
