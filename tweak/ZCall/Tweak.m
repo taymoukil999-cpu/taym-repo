@@ -5,7 +5,7 @@ void *memcpy(void *, const void *, unsigned long);
 // live timer + waveform; tap/long-press expands to call controls;
 // ended morphs shut. Spring morph physics, drawn vector handset,
 // ringing pulse + shake, haptics, deep live Settings.
-// Call detection is best-effort private API (CallKit CXCallObserver +
+// Call detection is best-effort private API (CoreTelephony (beta, off by default) +
 // CoreTelephony notifications, all guarded). Test mode in Settings
 // previews the full sequence. Answering stays in the system call UI
 // unless the private answer/disconnect symbols resolve on device.
@@ -165,16 +165,19 @@ CFTypeRef CFPreferencesCopyAppValue(CFStringRef key, CFStringRef appID);
 void CFRelease(CFTypeRef cf);
 const void *CFNotificationCenterGetDarwinNotifyCenter(void);
 typedef void (*CFNotificationCallback)(const void *center, void *observer, CFStringRef name, const void *object, const void *userInfo);
+void CFNotificationCenterPostNotification(const void *center, CFStringRef name, const void *object, const void *userInfo, BOOL deliverImmediately);
 void CFNotificationCenterAddObserver(const void *center, const void *observer, CFNotificationCallback callback, CFStringRef name, const void *object, NSInteger suspensionBehavior);
 extern void *_dispatch_main_q;
 typedef void (*dispatch_function_t)(void *);
 long long dispatch_time(long long when, long long delta);
+void dispatch_async_f(void *queue, void *context, dispatch_function_t work);
 void dispatch_after_f(long long when, void *queue, void *context, dispatch_function_t work);
 #define kCFStringEncodingUTF8 0x08000100U
 #define RTLD_NOW 2
 static CFStringRef ZIStr(const char *s) { return CFStringCreateWithCString(0, s, kCFStringEncodingUTF8); }
 
 // ---- preferences ----
+static BOOL pDetect = NO;
 static BOOL pEnabled = YES, pTest = NO, pPulse = YES, pShake = YES;
 static BOOL pTimer = YES, pWave = YES, pHaptics = YES, pLockScreen = YES;
 static int pAvatarColor = 2, pAccent = 1;
@@ -194,6 +197,7 @@ static void ZStartTest(void);
 static void ZLoadPrefs(void) {
     pEnabled = ZPrefNum("enabled", 1) != 0;
     pTest = ZPrefNum("testCall", 0) != 0;
+    pDetect = ZPrefNum("realDetection", 0) != 0;
     pWidth = ZClamp(ZPrefNum("islandWidth", 1.0), 0.75, 1.15);
     pHeight = ZClamp(ZPrefNum("islandHeight", 36), 30, 46);
     pPosY = ZClamp(ZPrefNum("positionY", 11), 0, 60);
@@ -242,7 +246,7 @@ static id ZC(CGFloat r, CGFloat g, CGFloat b, CGFloat a) {
 }
 static id ZPalette(int i) {
     switch (i) {
-        case 1: return ZC(0.2, 0.82, 0.4, 1);
+        case 1: return ZC(0.188, 0.82, 0.345, 1);
         case 2: return ZC(0.25, 0.55, 1, 1);
         case 3: return ZC(1, 0.3, 0.28, 1);
         case 4: return ZC(1, 0.8, 0.25, 1);
@@ -292,8 +296,16 @@ static void ZDrawHandset(CAShapeLayer *layer, CGFloat x, CGFloat y, CGFloat s, B
     #undef PY
 }
 
+static void ZPostDarwin(const char *name) {
+    @try { CFStringRef n = ZIStr(name);
+        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), n, 0, 0, YES);
+        CFRelease(n); } @catch (id e) {}
+}
 static void ZSetState(int s) {
+    int prev = gState;
     gState = s;
+    if (s != 0 && prev == 0) ZPostDarwin("com.ztr.zcall/active");
+    if (s == 0 && prev != 0) ZPostDarwin("com.ztr.zcall/ended");
     gStateAt = ZNow();
     if (s == 2 && gConnectedAt == 0) gConnectedAt = ZNow();
     if (s == 3) gExpandAt = ZNow();
@@ -310,6 +322,7 @@ static void ZStartTest(void) {
 
 // private call actions, only if symbols resolve; never fake success
 static BOOL ZCallAction(const char *sym) {
+    if (!pDetect) return NO;
     @try {
         void *h = dlopen("/System/Library/Frameworks/CoreTelephony.framework/CoreTelephony", RTLD_NOW);
         if (!h || !gCTCall) return NO;
@@ -387,28 +400,15 @@ static BOOL ZCallAction(const char *sym) {
 - (void)tick:(id)t { @try { extern void ZUpdate(void); ZUpdate(); } @catch (id e) {} }
 @end
 
-// CXCallObserver delegate (runtime, guarded)
-@interface ZCallDelegate : NSObject
-- (void)callObserver:(id)observer didUpdateCall:(id)call;
-@end
-@implementation ZCallDelegate
-- (void)callObserver:(id)observer didUpdateCall:(id)call {
-    @try {
-        BOOL (*bfn)(id, SEL) = (BOOL (*)(id, SEL))objc_msgSend;
-        BOOL ended = [call respondsToSelector:sel_registerName("hasEnded")] && bfn(call, sel_registerName("hasEnded"));
-        BOOL connected = [call respondsToSelector:sel_registerName("hasConnected")] && bfn(call, sel_registerName("hasConnected"));
-        BOOL outgoing = [call respondsToSelector:sel_registerName("isOutgoing")] && bfn(call, sel_registerName("isOutgoing"));
-        if (ended) { if (gState != 0) ZSetState(4); }
-        else if (connected) { if (gState != 3) { if (!gConnectedAt) gConnectedAt = ZNow(); ZSetState(2); } }
-        else if (!outgoing) { if (gState == 0) { snprintf(gCaller, sizeof(gCaller), "Incoming call"); ZSetState(1); ZHaptic(2); } }
-        else { if (gState == 0) { snprintf(gCaller, sizeof(gCaller), "Calling"); ZSetState(1); } }
-    } @catch (id e) {}
-}
-@end
-
+static void ZCTHandle(void *ctx);
 static void ZCTCallback(const void *center, void *observer, CFStringRef name, const void *object, const void *userInfo) {
     (void)center;(void)observer;(void)name;(void)object;(void)userInfo;
-    // best-effort: read current calls + caller address
+    if (!pDetect) return;
+    dispatch_async_f(&_dispatch_main_q, 0, ZCTHandle);
+}
+static void ZCTHandle(void *ctx) {
+    (void)ctx;
+    if (!pDetect) return;
     @try {
         void *h = dlopen("/System/Library/Frameworks/CoreTelephony.framework/CoreTelephony", RTLD_NOW);
         if (!h) return;
@@ -417,22 +417,26 @@ static void ZCTCallback(const void *center, void *observer, CFStringRef name, co
         if (!getCenter || !copyCalls) return;
         void *calls = copyCalls(getCenter());
         if (!calls) { if (gState != 0 && !gIsTest) ZSetState(4); gCTCall = NULL; return; }
-        // CFArrayGetCount / GetValueAtIndex via CoreFoundation dlsym
         void *cf = dlopen("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation", RTLD_NOW);
         long (*countFn)(void *) = cf ? (long (*)(void *))dlsym(cf, "CFArrayGetCount") : 0;
         void *(*atFn)(void *, long) = cf ? (void *(*)(void *, long))dlsym(cf, "CFArrayGetValueAtIndex") : 0;
         if (countFn && atFn && countFn(calls) > 0) {
             gCTCall = atFn(calls, 0);
             void *(*copyAddr)(void *, void *) = (void *(*)(void *, void *))dlsym(h, "CTCallCopyAddress");
-            if (copyAddr) {
+            if (copyAddr && gCTCall) {
                 void *addr = copyAddr(NULL, gCTCall);
                 if (addr) {
-                    const char *s = [(__bridge NSString *)addr UTF8String];
-                    if (s && s[0]) snprintf(gCaller, sizeof(gCaller), "%s", s);
+                    id a = (__bridge id)addr;
+                    if ([a respondsToSelector:sel_registerName("UTF8String")]) {
+                        const char *s = [a UTF8String];
+                        if (s && s[0]) snprintf(gCaller, sizeof(gCaller), "%s", s);
+                    }
+                    CFRelease(addr);
                 }
             }
             if (gState == 0) { ZSetState(1); ZHaptic(2); }
-        }
+        } else if (gState != 0 && !gIsTest) ZSetState(4);
+        CFRelease(calls); gCTCall = NULL;
     } @catch (id e) {}
 }
 
@@ -462,16 +466,20 @@ void ZUpdate(void) {
     [gWindow setHidden:NO];
 
     CGRect scr = [[UIScreen mainScreen] bounds];
-    double fullW = (scr.size.width - 24 > 360 ? 360 : scr.size.width - 24) * pWidth;
+    double fullW = (scr.size.width - 24 > 340 ? 340 : scr.size.width - 24) * pWidth;
     double targetW = 126, targetH = pHeight;
-    if (gState == 1) { targetW = fullW; targetH = 96; }
+    if (gState == 1) { targetW = fullW; targetH = 84; }
     else if (gState == 2) { targetW = 196 * pWidth; targetH = pHeight; }
     else if (gState == 3) { targetW = fullW; targetH = 144; }
     else if (gState == 4) { targetW = 210 * pWidth; targetH = pHeight + 8; }
 
     double dt = 1.0 / 30.0;
-    double k = 180 * pSpeed * pSpeed;
-    double damp = 2 * 0.68 / pBounce * 13.5 * pSpeed;
+    // iOS spring: response 0.55s, damping ratio 0.82 at bounce=1
+    double omega = 11.42 * pSpeed;
+    double zeta = 0.82 / (pBounce > 0.2 ? pBounce : 0.2);
+    if (zeta > 1.1) zeta = 1.1; if (zeta < 0.45) zeta = 0.45;
+    double k = omega * omega;
+    double damp = 2 * zeta * omega;
     gVW += ((targetW - gW) * k - gVW * damp) * dt;
     gVH += ((targetH - gH) * k - gVH * damp) * dt;
     gW += gVW * dt; gH += gVH * dt;
@@ -497,7 +505,7 @@ void ZUpdate(void) {
     BOOL incoming = gState == 1, compact = gState == 2, expanded = gState == 3, ended = gState == 4;
 
     // avatar + pulse rings
-    CGFloat avD = 54;
+    CGFloat avD = 44;
     CGFloat avX = 16, avY = gH/2 - avD/2;
     if (expanded) { avY = 16; }
     [gAvatar setFrame:CGRectMake(avX, avY, avD, avD)];
@@ -518,7 +526,7 @@ void ZUpdate(void) {
         [ring setFrame:CGRectMake(avX + avD/2 - rd/2, avY + avD/2 - rd/2, rd, rd)];
         [[ring layer] setCornerRadius:rd/2];
         [[ring layer] setBorderColor:[ZC(1,1,1,0.5) CGColor]];
-        [ring setAlpha:(incoming && pPulse) ? (1 - ph) * 0.55 : 0];
+        [ring setAlpha:(incoming && pPulse) ? (1 - ph) * 0.32 : 0];
     }
 
     // name + subtitle
@@ -538,9 +546,9 @@ void ZUpdate(void) {
 
     // incoming buttons
     CGFloat bd = 52;
-    ZLayoutButton(gBtnDecline, gHandDecline, gW - 118, gH/2, bd, YES, ZC(1, 0.23, 0.19, 1));
-    ZLayoutButton(gBtnAccept, gHandAccept, gW - 44, gH/2, bd, NO, ZC(0.2, 0.82, 0.4, 1));
-    double pulse = incoming && pPulse ? 1 + 0.05 * sin(t * 6) * pPulseAmt : 1;
+    ZLayoutButton(gBtnDecline, gHandDecline, gW - 118, gH/2, bd, YES, ZC(1, 0.231, 0.188, 1));
+    ZLayoutButton(gBtnAccept, gHandAccept, gW - 44, gH/2, bd, NO, ZC(0.188, 0.82, 0.345, 1));
+    double pulse = incoming && pPulse ? 1 + 0.025 * sin(t * 6) * pPulseAmt : 1;
     [gBtnAccept setAlpha:incoming ? expand : 0];
     [gBtnDecline setAlpha:incoming ? expand : 0];
     if (incoming) {
@@ -572,7 +580,7 @@ void ZUpdate(void) {
     CGFloat cd = 56, cy = gH - 44;
     ZLayoutButton(gBtnMute, NULL, gW/2 - 86, cy, cd, NO, gMuted ? [UIColor whiteColor] : ZC(1,1,1,0.18));
     ZLayoutButton(gBtnSpeaker, NULL, gW/2, cy, cd, NO, gSpeaker ? [UIColor whiteColor] : ZC(1,1,1,0.18));
-    ZLayoutButton(gBtnEnd, gHandEnd, gW/2 + 86, cy, cd, YES, ZC(1, 0.23, 0.19, 1));
+    ZLayoutButton(gBtnEnd, gHandEnd, gW/2 + 86, cy, cd, YES, ZC(1, 0.231, 0.188, 1));
     // mic icon: rounded rect + arc; speaker: triangle + waves (simple shapes)
     {
         UIBezierPath *mic = [UIBezierPath bezierPath];
@@ -634,7 +642,7 @@ static void ZCreateInner(void) {
     CGRect screen = [[UIScreen mainScreen] bounds];
     gWindow = [[ZCallWindow alloc] initWithFrame:CGRectMake(screen.size.width/2 - 90, 0, 180, 90)];
     @try { id kw = [[UIApplication sharedApplication] keyWindow]; if (kw) [gWindow setWindowScene:[kw windowScene]]; } @catch (id e) {}
-    [gWindow setWindowLevel:2600.0];
+    [gWindow setWindowLevel:2700.0];
     [gWindow setBackgroundColor:[UIColor clearColor]];
     UIViewController *vc = [[UIViewController alloc] init];
     [[vc view] setBackgroundColor:[UIColor clearColor]];
@@ -676,14 +684,14 @@ static void ZCreateInner(void) {
     gInitials = [[UILabel alloc] initWithFrame:CGRectMake(16, 21, 54, 54)];
     [gInitials setTextAlignment:1];
     [gInitials setTextColor:[UIColor whiteColor]];
-    [gInitials setFont:[UIFont systemFontOfSize:24 weight:0.6]];
+    [gInitials setFont:[UIFont systemFontOfSize:19 weight:0.6]];
     [gInitials setUserInteractionEnabled:NO];
     [gInitials setAlpha:0];
     [gIsland addSubview:gInitials];
 
     gName = [[UILabel alloc] initWithFrame:CGRectMake(82, 24, 120, 28)];
     [gName setTextColor:[UIColor whiteColor]];
-    [gName setFont:[UIFont systemFontOfSize:20 weight:0.6]];
+    [gName setFont:[UIFont systemFontOfSize:17 weight:0.6]];
     [gName setAdjustsFontSizeToFitWidth:YES];
     [gName setMinimumScaleFactor:0.6];
     [gName setUserInteractionEnabled:NO];
@@ -691,7 +699,7 @@ static void ZCreateInner(void) {
     [gIsland addSubview:gName];
     gSub = [[UILabel alloc] initWithFrame:CGRectMake(82, 52, 120, 22)];
     [gSub setTextColor:ZC(1,1,1,0.6)];
-    [gSub setFont:[UIFont systemFontOfSize:15 weight:0.4]];
+    [gSub setFont:[UIFont systemFontOfSize:13 weight:0.4]];
     [gSub setUserInteractionEnabled:NO];
     [gSub setAlpha:0];
     [gIsland addSubview:gSub];
@@ -741,21 +749,8 @@ static void ZCreateInner(void) {
     [NSTimer scheduledTimerWithTimeInterval:1.0/30.0 target:handler
         selector:sel_registerName("tick:") userInfo:nil repeats:YES];
 
-    // call detection: CXCallObserver (guarded)
-    @try {
-        dlopen("/System/Library/Frameworks/CallKit.framework/CallKit", RTLD_NOW);
-        Class c = objc_getClass("CXCallObserver");
-        if (c) {
-            static id observer = nil;
-            static ZCallDelegate *delegate = nil;
-            observer = [[c alloc] init];
-            delegate = [[ZCallDelegate alloc] init];
-            if ([observer respondsToSelector:sel_registerName("setDelegate:queue:")])
-                objc_msgSend(observer, sel_registerName("setDelegate:queue:"), delegate, (id)nil);
-        }
-    } @catch (id e) {}
-    // CoreTelephony notifications (guarded)
-    @try {
+    // real call detection beta: OFF by default (Safe Mode fix 1.1)
+    if (pDetect) @try {
         void *h = dlopen("/System/Library/Frameworks/CoreTelephony.framework/CoreTelephony", RTLD_NOW);
         if (h) {
             void *(*getCenter)(void) = (void *(*)(void))dlsym(h, "CTTelephonyCenterGetDefault");
@@ -783,5 +778,5 @@ __attribute__((constructor)) static void ZInit(void) {
     CFStringRef n = ZIStr("com.ztr.zcall/prefsChanged");
     CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), 0, ZPrefsChanged, n, 0, 4);
     CFRelease(n);
-    dispatch_after_f(dispatch_time(0, 6000LL * 1000000LL), &_dispatch_main_q, 0, ZCreate);
+    dispatch_after_f(dispatch_time(0, 8000LL * 1000000LL), &_dispatch_main_q, 0, ZCreate);
 }

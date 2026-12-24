@@ -201,6 +201,7 @@ void dispatch_after_f(long long when, void *queue, void *context, dispatch_funct
 #define kCFStringEncodingUTF8 0x08000100U
 static CFStringRef ZIStr(const char *s) { return CFStringCreateWithCString(0, s, kCFStringEncodingUTF8); }
 
+static BOOL gCallActive = NO;
 // ---- preferences (deep Settings, live applied) ----
 static BOOL pEnabled = YES, pSeconds = NO, p24h = NO, pChargeAlert = YES;
 static BOOL pLowAlert = YES, pMusicPill = YES, pHaptics = YES, pLockScreen = NO;
@@ -301,6 +302,12 @@ static void ZLoadPrefs(void) {
 }
 static void ZPrefsChanged(const void *c, void *o, CFStringRef n, const void *ob, const void *u) {
     (void)c;(void)o;(void)n;(void)ob;(void)u; ZLoadPrefs();
+}
+static void ZCallActiveCb(const void *c, void *o, CFStringRef n, const void *ob, const void *u) {
+    (void)c;(void)o;(void)n;(void)ob;(void)u; gCallActive = YES;
+}
+static void ZCallEndedCb(const void *c, void *o, CFStringRef n, const void *ob, const void *u) {
+    (void)c;(void)o;(void)n;(void)ob;(void)u; gCallActive = NO;
 }
 
 // ---- state ----
@@ -706,11 +713,12 @@ void ZUpdate(void) {
     double targetH = expanded ? pExpandH : pHeight;
     if (inAction && !expanded) {
         targetW = (gAction == 1 ? 228 : gAction == 6 ? 210 : 238) * pWidth;
-        targetH = pHeight + 14;
+        targetH = pHeight + 8;
     }
     if (pIdle == 1 && !inAction && !expanded) { targetW = 46; targetH = pHeight; }
+    if (gCallActive) { expanded = NO; targetW = 46; targetH = 34; }
     if (inAction && pAlertPulse > 0 && !pReduceMotion) {
-        double pulse = 1 + 0.035 * pAlertPulse * sin(t * 9);
+        double pulse = 1 + 0.018 * pAlertPulse * sin(t * 9);
         targetW *= pulse; targetH *= (2 - pulse);
     }
     // spring morph
@@ -719,8 +727,11 @@ void ZUpdate(void) {
     if (pAnimPreset == 1) bounce *= 1.7;          // Bouncy
     if (pAnimPreset == 2) bounce *= 0.45;         // Minimal
     if (pReduceMotion) { bounce = 0.35; speed *= 0.7; }
-    double k = 170 * speed * speed;
-    double damp = 2 * 0.72 / bounce * 13 * speed;
+    // iOS spring response 0.55 damping 0.82; bounce 100% = Apple overshoot
+    double zeta = 0.82 / bounce;
+    if (zeta > 1.1) zeta = 1.1; if (zeta < 0.42) zeta = 0.42;
+    double k = 130.0 * (speed / 0.8) * (speed / 0.8);
+    double damp = 2 * zeta * 11.42 * (speed / 0.8);
     gVW += ((targetW - gW) * k - gVW * damp) * dt;
     gVH += ((targetH - gH) * k - gVH * damp) * dt;
     gW += gVW * dt; gH += gVH * dt;
@@ -743,7 +754,7 @@ void ZUpdate(void) {
     [gPill setAlpha:pPillOpacity];
     [gSpecular setFrame:CGRectMake(gW * 0.12, 2, gW * 0.76, gH * 0.42)];
     [[gSpecular layer] setCornerRadius:gH * 0.21];
-    [gSpecular setAlpha:pSpecular ? 0.16 : 0];
+    [gSpecular setAlpha:pSpecular ? 0.09 : 0];
     BOOL showScan = pScanLine && (expanded || inAction);
     [gScan setAlpha:showScan ? 0.5 : 0];
     if (showScan) {
@@ -1096,5 +1107,11 @@ __attribute__((constructor)) static void ZInit(void) {
     CFStringRef n = ZIStr("com.ztr.zpill/prefsChanged");
     CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), 0, ZPrefsChanged, n, 0, 4);
     CFRelease(n);
+    CFStringRef ca = ZIStr("com.ztr.zcall/active");
+    CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), 0, ZCallActiveCb, ca, 0, 4);
+    CFRelease(ca);
+    CFStringRef ce = ZIStr("com.ztr.zcall/ended");
+    CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), 0, ZCallEndedCb, ce, 0, 4);
+    CFRelease(ce);
     dispatch_after_f(dispatch_time(0, 6000LL * 1000000LL), &_dispatch_main_q, 0, ZCreate);
 }

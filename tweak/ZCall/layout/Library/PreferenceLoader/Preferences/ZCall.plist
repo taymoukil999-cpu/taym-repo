@@ -316,7 +316,19 @@
 				<string>Red</string>
 				<string>Gold</string>
 				<string>Purple</string>
-			</array>
+				<dict>
+			<key>cell</key><string>PSSwitchCell</string>
+			<key>label</key><string>Real call detection (beta)</string>
+			<key>default</key><false/>
+			<key>defaults</key><string>com.ztr.zcall</string>
+			<key>key</key><string>realDetection</string>
+			<key>PostNotification</key><string>com.ztr.zcall/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSGroupCell</string>
+			<key>footerText</key><string>1.1 Safe Mode fix: real detection is OFF by default. Turn it on only to test, then respring. Test call animation always works. ZCall coexists with ZPill.</string>
+		</dict>
+	</array>
 			<key>validValues</key>
 			<array>
 				<integer>0</integer>
