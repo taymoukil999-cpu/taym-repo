@@ -175,9 +175,12 @@ static void ZUpdate(void) {
     @try {
         Class c = objc_getClass("SBLockScreenManager");
         id agg = c ? objc_msgSend((id)c, sel_registerName("sharedInstance")) : nil;
-        if (agg && [agg respondsToSelector:sel_registerName("isUILocked")]) {
+        if (agg) {
             BOOL (*bfn)(id, SEL) = (BOOL (*)(id, SEL))objc_msgSend;
-            gLocked = bfn(agg, sel_registerName("isUILocked"));
+            BOOL locked = NO;
+            if ([agg respondsToSelector:sel_registerName("isUILocked")]) locked = bfn(agg, sel_registerName("isUILocked"));
+            if ([agg respondsToSelector:sel_registerName("isLockScreenVisible")]) locked = locked || bfn(agg, sel_registerName("isLockScreenVisible"));
+            gLocked = locked;
         }
     } @catch (id e) {}
     UIDevice *cdev = [UIDevice currentDevice];
@@ -186,7 +189,7 @@ static void ZUpdate(void) {
     BOOL charging = (cst == 2 || cst == 3);
     CGRect scr = [[UIScreen mainScreen] bounds];
     BOOL land = scr.size.width > scr.size.height;
-    [gWindow setHidden:!(gEnabled && charging)];
+    [gWindow setHidden:!(gEnabled && charging && gLocked)];
     if (land) {
         [gWindow setFrame:CGRectMake(0, 0, scr.size.width, scr.size.height)];
         [gTime setFrame:CGRectMake(30, scr.size.height/2 - 90, scr.size.width * 0.58, 150)];
