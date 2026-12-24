@@ -1,0 +1,10 @@
+Package: com.ztr.zversion
+Name: ZVersion
+Version: 1.0.0
+Architecture: iphoneos-arm
+Description: Shows iOS 27 in Settings > General > About (display only, real iOS unchanged). Settings-app only, no SpringBoard injection. By taym / ZTR.
+Maintainer: taym
+Author: taym
+Section: Tweaks
+Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
+Depiction: https://taymoukil999-cpu.github.io/taym-repo/depictions/com.ztr.zversion.json
