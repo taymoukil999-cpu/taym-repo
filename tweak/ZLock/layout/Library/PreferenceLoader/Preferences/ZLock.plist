@@ -4,55 +4,292 @@
 <dict>
 	<key>entry</key>
 	<dict>
-		<key>cell</key><string>PSLinkCell</string>
-		<key>label</key><string>ZLock</string>
+		<key>cell</key>
+		<string>PSLinkCell</string>
+		<key>label</key>
+		<string>ZLock</string>
 	</dict>
-	<key>title</key><string>ZLock</string>
+	<key>title</key>
+	<string>ZLock</string>
 	<key>items</key>
 	<array>
 		<dict>
-			<key>cell</key><string>PSGroupCell</string>
-			<key>label</key><string>ZLock by taym / ZTR</string>
-			<key>footerText</key><string>Free Dynamic Island. Expands for music, charging and low battery. Changes apply live.</string>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>ZLock by taym / ZTR</string>
+			<key>footerText</key>
+			<string>Apple-style lock screen clock. All changes apply live, no respring needed.</string>
 		</dict>
 		<dict>
-			<key>cell</key><string>PSSwitchCell</string>
-			<key>label</key><string>Enabled</string>
-			<key>default</key><true/>
-			<key>defaults</key><string>com.ztr.zlock</string>
-			<key>key</key><string>enabled</string>
-			<key>PostNotification</key><string>com.ztr.zlock/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Enabled</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zlock</string>
+			<key>key</key>
+			<string>enabled</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zlock/prefsChanged</string>
 		</dict>
 		<dict>
-			<key>cell</key><string>PSSwitchCell</string>
-			<key>label</key><string>Expand for music</string>
-			<key>default</key><true/>
-			<key>defaults</key><string>com.ztr.zlock</string>
-			<key>key</key><string>showMusic</string>
-			<key>PostNotification</key><string>com.ztr.zlock/prefsChanged</string>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Clock</string>
 		</dict>
 		<dict>
-			<key>cell</key><string>PSSwitchCell</string>
-			<key>label</key><string>Show battery %</string>
-			<key>default</key><true/>
-			<key>defaults</key><string>com.ztr.zlock</string>
-			<key>key</key><string>showBattery</string>
-			<key>PostNotification</key><string>com.ztr.zlock/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>label</key>
+			<string>Clock size</string>
+			<key>default</key>
+			<real>84.0</real>
+			<key>min</key>
+			<real>48.0</real>
+			<key>max</key>
+			<real>120.0</real>
+			<key>showValue</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zlock</string>
+			<key>key</key>
+			<string>clockSize</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zlock/prefsChanged</string>
 		</dict>
 		<dict>
-			<key>cell</key><string>PSGroupCell</string>
-			<key>label</key><string>Size</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>label</key>
+			<string>Font weight</string>
+			<key>default</key>
+			<real>0.6</real>
+			<key>min</key>
+			<real>0.0</real>
+			<key>max</key>
+			<real>1.0</real>
+			<key>showValue</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zlock</string>
+			<key>key</key>
+			<string>fontWeight</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zlock/prefsChanged</string>
 		</dict>
 		<dict>
-			<key>cell</key><string>PSSliderCell</string>
-			<key>label</key><string>Pill width</string>
-			<key>default</key><real>126</real>
-			<key>min</key><real>90</real>
-			<key>max</key><real>200</real>
-			<key>showValue</key><true/>
-			<key>defaults</key><string>com.ztr.zlock</string>
-			<key>key</key><string>pillWidth</string>
-			<key>PostNotification</key><string>com.ztr.zlock/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>label</key>
+			<string>Position from top</string>
+			<key>default</key>
+			<real>70.0</real>
+			<key>min</key>
+			<real>20.0</real>
+			<key>max</key>
+			<real>300.0</real>
+			<key>showValue</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zlock</string>
+			<key>key</key>
+			<string>positionY</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zlock/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>label</key>
+			<string>Clock color</string>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+				<integer>3</integer>
+				<integer>4</integer>
+			</array>
+			<key>validTitles</key>
+			<array>
+				<string>White</string>
+				<string>Green</string>
+				<string>Blue</string>
+				<string>Gold</string>
+				<string>Pink</string>
+			</array>
+			<key>defaults</key>
+			<string>com.ztr.zlock</string>
+			<key>key</key>
+			<string>clockColor</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zlock/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>24-hour clock</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.ztr.zlock</string>
+			<key>key</key>
+			<string>clock24h</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zlock/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Show seconds</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.ztr.zlock</string>
+			<key>key</key>
+			<string>showSeconds</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zlock/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Date</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>label</key>
+			<string>Date format</string>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+			</array>
+			<key>validTitles</key>
+			<array>
+				<string>Long</string>
+				<string>Short</string>
+				<string>Hidden</string>
+			</array>
+			<key>defaults</key>
+			<string>com.ztr.zlock</string>
+			<key>key</key>
+			<string>dateFormat</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zlock/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Battery</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>label</key>
+			<string>Battery style</string>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+				<integer>3</integer>
+			</array>
+			<key>validTitles</key>
+			<array>
+				<string>Bar</string>
+				<string>Ring</string>
+				<string>Text only</string>
+				<string>Hidden</string>
+			</array>
+			<key>defaults</key>
+			<string>com.ztr.zlock</string>
+			<key>key</key>
+			<string>batteryStyle</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zlock/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Night</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Red night tint</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zlock</string>
+			<key>key</key>
+			<string>nightTint</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zlock/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>label</key>
+			<string>Night starts (hour)</string>
+			<key>default</key>
+			<real>22.0</real>
+			<key>min</key>
+			<real>18.0</real>
+			<key>max</key>
+			<real>23.0</real>
+			<key>showValue</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zlock</string>
+			<key>key</key>
+			<string>nightStart</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zlock/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>label</key>
+			<string>Night ends (hour)</string>
+			<key>default</key>
+			<real>7.0</real>
+			<key>min</key>
+			<real>4.0</real>
+			<key>max</key>
+			<real>10.0</real>
+			<key>showValue</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zlock</string>
+			<key>key</key>
+			<string>nightEnd</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zlock/prefsChanged</string>
 		</dict>
 	</array>
 </dict>

@@ -1,8 +1,8 @@
 Package: com.ztr.zlock
 Name: ZLock
-Version: 1.3.0
+Version: 2.0.0
 Architecture: iphoneos-arm
-Description: ZLock by taym / ZTR. iOS-style spring animation, small safe window, Settings > ZLock.
+Description: ZLock 2.0 by taym / ZTR. Apple-style lock clock, battery bar or ring, night tint, deep Settings customization.
 Maintainer: taym
 Author: taym
 Section: Tweaks
