@@ -1,5 +1,5 @@
 void *memcpy(void *, const void *, unsigned long);
-// ZStandBy 6.0 — real iOS StandBy-style clock by taym (ZTR)
+// ZStandBy Ultra 7.0 — real iOS StandBy-style clock by taym (ZTR)
 // Forced-landscape full-screen StandBy when charging + locked:
 // huge digital clock, date, week dots, glass widget card with an
 // animated battery ring, a smooth seconds ring and a drawn bolt.
@@ -102,6 +102,7 @@ int snprintf(char *, unsigned long, const char *, ...);
 @interface UIView : NSObject
 - (id)initWithFrame:(CGRect)f;
 - (void)setFrame:(CGRect)f;
+- (CGRect)frame;
 - (void)setBounds:(CGRect)f;
 - (void)setCenter:(CGPoint)p;
 - (void)setTransform:(CGAffineTransform)t;
@@ -186,6 +187,8 @@ static int gRingColor = 0;
 static int gSkipGesture = 0; // 0 tap+long, 1 tap, 2 swipe, 3 long-press, 4 any
 static BOOL gSkipAnim = YES, gSkipHint = YES, gLiveCard = YES;
 static int gDefaultStyle = 0;
+static int gGradientTheme = 0; static BOOL gGradientBg = YES;
+static double gFontWeight = 0.62;
 static double ZPrefD(const char *key, double def, double lo, double hi) {
     CFStringRef d = ZIStr("com.ztr.zstandby"), k = ZIStr(key);
     CFTypeRef v = CFPreferencesCopyAppValue(k, d); double r = def;
@@ -210,7 +213,10 @@ static void ZLoadPrefs(void) {
     gSkipAnim = ZPrefD("skipAnimation", 1, 0, 1) > 0.5;
     gSkipHint = ZPrefD("skipHint", 1, 0, 1) > 0.5;
     gLiveCard = ZPrefD("liveCard", 1, 0, 1) > 0.5;
-    gDefaultStyle = (int)ZPrefD("defaultStyle", 0, 0, 3);
+    gDefaultStyle = (int)ZPrefD("defaultStyle", 0, 0, 5);
+    gGradientTheme = (int)ZPrefD("gradientTheme", 0, 0, 4);
+    gGradientBg = ZPrefD("gradientBg", 1, 0, 1) > 0.5;
+    gFontWeight = ZPrefD("fontWeight", 0.62, 0.1, 0.95);
 }
 static void ZPrefsChanged(const void *c, void *o, CFStringRef n, const void *ob, const void *u) {
     (void)c;(void)o;(void)n;(void)ob;(void)u; ZLoadPrefs();
@@ -236,7 +242,11 @@ static UIView *gCal = nil, *gPhoto = nil, *gLive = nil, *gLiveDot = nil;
 static UIView *gBlob[3];
 static UILabel *gCalTitle = nil, *gCalSub = nil, *gCalDays[42];
 static UILabel *gPhotoTime = nil, *gPhotoDate = nil, *gLiveText = nil, *gHint = nil;
-static UIView *gPageDots[4];
+static UIView *gPageDots[6];
+static UIView *gMusic = nil, *gWidgets = nil, *gGradBg = nil, *gGB[3];
+static UILabel *gMusicTitle = nil, *gMusicArtist = nil, *gMusicState = nil;
+static UIView *gEQ[5]; static UIView *gArtDisc = nil;
+static UIView *gWCard[4]; static UILabel *gWTitle[4], *gWValue[4], *gWSub[4];
 static int gStyle = 0, gStyleInit = 0;
 static BOOL gSkipped = NO, gSkipAnimating = NO;
 static double gSkipT = 0, gStyleT = 1, gHintT = 0;
@@ -370,7 +380,7 @@ static void ZLayout(CGFloat LW, CGFloat LH) {
     [gBlob[2] setFrame:CGRectMake(LW*0.2, LH*0.45, LW*0.65, LH*0.9)];
     for (int i = 0; i < 3; i++) [[gBlob[i] layer] setCornerRadius:LH * 0.5];
     [gPhotoTime setFrame:CGRectMake(0, LH/2 - 105, LW, 170)];
-    [gPhotoTime setFont:[UIFont monospacedDigitSystemFontOfSize:150 * gClockScale weight:0.62]];
+    [gPhotoTime setFont:[UIFont monospacedDigitSystemFontOfSize:150 * gClockScale weight:gFontWeight]];
     [gPhotoDate setFrame:CGRectMake(0, LH/2 + 72, LW, 36)];
     [gPhotoDate setFont:[UIFont systemFontOfSize:26 weight:0.45]];
     // Live Activity card + hint + page dots
@@ -383,10 +393,42 @@ static void ZLayout(CGFloat LW, CGFloat LH) {
     [gLiveText setFont:[UIFont systemFontOfSize:18 weight:0.5]];
     [gHint setFrame:CGRectMake(0, LH - 34, LW, 24)];
     [gHint setFont:[UIFont systemFontOfSize:15 weight:0.4]];
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 6; i++) {
         CGFloat d = (i == gStyle) ? 9 : 7;
-        [gPageDots[i] setFrame:CGRectMake(LW/2 - 33 + i * 18, 22, d, d)];
+        [gPageDots[i] setFrame:CGRectMake(LW/2 - 51 + i * 18, 22, d, d)];
         [[gPageDots[i] layer] setCornerRadius:d/2];
+    }
+    // Ultra 7.0: gradient background, Music style, Widgets style
+    [gGradBg setFrame:CGRectMake(0, 0, LW, LH)];
+    [gGB[0] setFrame:CGRectMake(-LW*0.2, -LH*0.6, LW*0.8, LH*1.15)];
+    [gGB[1] setFrame:CGRectMake(LW*0.5, -LH*0.4, LW*0.75, LH*1.1)];
+    [gGB[2] setFrame:CGRectMake(LW*0.15, LH*0.5, LW*0.7, LH*0.95)];
+    for (int i = 0; i < 3; i++) [[gGB[i] layer] setCornerRadius:LH * 0.5];
+    [gMusic setFrame:CGRectMake(0, 0, LW, LH)];
+    CGFloat disc = LH * 0.52;
+    [gArtDisc setFrame:CGRectMake(70, (LH - disc)/2, disc, disc)];
+    [[gArtDisc layer] setCornerRadius:disc/2];
+    CGFloat mx = 70 + disc + 44, mw = LW - mx - 50;
+    [gMusicTitle setFrame:CGRectMake(mx, LH/2 - 108, mw, 52)];
+    [gMusicTitle setFont:[UIFont systemFontOfSize:40 weight:gFontWeight]];
+    [gMusicArtist setFrame:CGRectMake(mx, LH/2 - 52, mw, 34)];
+    [gMusicArtist setFont:[UIFont systemFontOfSize:24 weight:0.4]];
+    [gMusicState setFrame:CGRectMake(mx, LH/2 + 52, mw, 30)];
+    [gMusicState setFont:[UIFont systemFontOfSize:19 weight:0.5]];
+    for (int i = 0; i < 5; i++)
+        [gEQ[i] setFrame:CGRectMake(mx + i * 26, LH/2 + 6, 14, 34)];
+    [gWidgets setFrame:CGRectMake(0, 0, LW, LH)];
+    CGFloat ww = (LW - 120) / 2, wh = (LH - 150) / 2;
+    for (int i = 0; i < 4; i++) {
+        CGFloat wx = 48 + (i % 2) * (ww + 24), wy = 56 + (i / 2) * (wh + 20);
+        [gWCard[i] setFrame:CGRectMake(wx, wy, ww, wh)];
+        [[gWCard[i] layer] setCornerRadius:28];
+        [gWTitle[i] setFrame:CGRectMake(24, 16, ww - 48, 24)];
+        [gWTitle[i] setFont:[UIFont systemFontOfSize:15 weight:0.6]];
+        [gWValue[i] setFrame:CGRectMake(24, wh/2 - 34, ww - 48, 62)];
+        [gWValue[i] setFont:[UIFont monospacedDigitSystemFontOfSize:44 weight:gFontWeight]];
+        [gWSub[i] setFrame:CGRectMake(24, wh - 44, ww - 48, 26)];
+        [gWSub[i] setFont:[UIFont systemFontOfSize:17 weight:0.4]];
     }
 }
 
@@ -410,15 +452,39 @@ static void ZApplyColors(void) {
     [gCalSub setTextColor:gNight ? ZColor(1,0.45,0.4,0.9) : ZColor(1,1,1,0.6)];
     [gPhotoTime setTextColor:[UIColor whiteColor]];
     [gPhotoDate setTextColor:ZColor(1,1,1,0.85)];
-    [gBlob[0] setBackgroundColor:gNight ? ZColor(0.55,0.08,0.05,0.85) : ZColor(0.05,0.45,0.35,0.8)];
-    [gBlob[1] setBackgroundColor:gNight ? ZColor(0.4,0.05,0.12,0.85) : ZColor(0.1,0.25,0.75,0.8)];
-    [gBlob[2] setBackgroundColor:gNight ? ZColor(0.65,0.15,0.05,0.7) : ZColor(0.55,0.2,0.75,0.65)];
+    // custom gradient themes: 0 ZTR 1 Sunset 2 Ocean 3 Candy 4 Mono
+    CGFloat gr[5][3][3] = {
+        {{0.05,0.45,0.35},{0.1,0.25,0.75},{0.55,0.2,0.75}},
+        {{0.95,0.45,0.15},{0.85,0.2,0.45},{0.45,0.15,0.65}},
+        {{0.05,0.6,0.75},{0.05,0.3,0.85},{0.1,0.75,0.6}},
+        {{0.95,0.45,0.75},{0.55,0.4,0.95},{0.35,0.8,0.95}},
+        {{0.35,0.35,0.38},{0.2,0.2,0.24},{0.5,0.5,0.55}}};
+    for (int i = 0; i < 3; i++) {
+        id gc = gNight ? ZColor(0.55 - i*0.08, 0.08, 0.05 + i*0.04, 0.85)
+                       : ZColor(gr[gGradientTheme][i][0], gr[gGradientTheme][i][1], gr[gGradientTheme][i][2], 0.8);
+        [gBlob[i] setBackgroundColor:gc];
+        [gGB[i] setBackgroundColor:gc];
+    }
+    [gGradBg setAlpha:gGradientBg ? 0.55 : 0];
+    [gMusicTitle setTextColor:ZPrimary()];
+    [gMusicArtist setTextColor:gNight ? ZColor(1,0.45,0.4,0.9) : ZColor(1,1,1,0.65)];
+    [gMusicState setTextColor:ZAccent()];
+    [gArtDisc setBackgroundColor:gNight ? ZColor(1,0.15,0.1,0.16) : ZColor(1,1,1,0.12)];
+    [[gArtDisc layer] setBorderColor:[ZAccent() CGColor]];
+    for (int i = 0; i < 5; i++) { [gEQ[i] setBackgroundColor:ZAccent()]; [[gEQ[i] layer] setCornerRadius:7]; }
+    for (int i = 0; i < 4; i++) {
+        [gWCard[i] setBackgroundColor:gNight ? ZColor(1,0.15,0.1,0.08) : ZColor(1,1,1,0.09)];
+        [[gWCard[i] layer] setBorderColor:[(gNight ? ZColor(1,0.3,0.25,0.25) : ZColor(1,1,1,0.15)) CGColor]];
+        [gWTitle[i] setTextColor:gNight ? ZColor(1,0.45,0.4,0.85) : ZColor(1,1,1,0.5)];
+        [gWValue[i] setTextColor:ZPrimary()];
+        [gWSub[i] setTextColor:gNight ? ZColor(1,0.5,0.45,0.9) : ZColor(1,1,1,0.65)];
+    }
     [gLive setBackgroundColor:gNight ? ZColor(1,0.15,0.1,0.14) : ZColor(1,1,1,0.13)];
     [[gLive layer] setBorderColor:[(gNight ? ZColor(1,0.3,0.25,0.3) : ZColor(1,1,1,0.18)) CGColor]];
     [gLiveDot setBackgroundColor:ZAccent()];
     [gLiveText setTextColor:ZPrimary()];
     [gHint setTextColor:gNight ? ZColor(1,0.5,0.45,0.9) : ZColor(1,1,1,0.55)];
-    for (int i = 0; i < 4; i++)
+    for (int i = 0; i < 6; i++)
         [gPageDots[i] setBackgroundColor:(i == gStyle) ? ZPrimary()
             : (gNight ? ZColor(1,0.3,0.25,0.35) : ZColor(1,1,1,0.3))];
 }
@@ -439,7 +505,7 @@ static BOOL ZSkipAllowed(int kind) { // 0 tap, 1 swipe, 2 long-press
     }
 }
 static void ZSetStyle(int st) {
-    if (st < 0) st = 3; if (st > 3) st = 0;
+    if (st < 0) st = 5; if (st > 5) st = 0;
     if (st == gStyle) return;
     gStyle = st; gStyleT = 0;
     if (gLW > 0) ZLayout(gLW, gLH);
@@ -502,7 +568,7 @@ static void ZUpdate(void) {
         char buf[96];
         snprintf(buf, sizeof(buf), "%d:%02d", lt->tm_hour % 12 ? lt->tm_hour % 12 : 12, lt->tm_min);
         [gTime setText:[NSString stringWithUTF8String:buf]];
-        [gTime setFont:[UIFont monospacedDigitSystemFontOfSize:138 * gClockScale weight:0.62]];
+        [gTime setFont:[UIFont monospacedDigitSystemFontOfSize:138 * gClockScale weight:gFontWeight]];
         const char *days[7] = {"Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"};
         const char *mons[12] = {"January","February","March","April","May","June","July","August","September","October","November","December"};
         snprintf(buf, sizeof(buf), "%s, %s %d", days[lt->tm_wday], mons[lt->tm_mon], lt->tm_mday);
@@ -569,6 +635,39 @@ static void ZUpdate(void) {
             if (music) snprintf(buf, sizeof(buf), "Now Playing  -  %d%%", pct);
             else snprintf(buf, sizeof(buf), "%s  -  %d%%", bst == 3 ? "Fully Charged" : "Charging", pct);
             [gLiveText setText:[NSString stringWithUTF8String:buf]];
+            // Ultra Music + Widgets data (honest: title best-effort, no weather source)
+            const char *mtitle = music ? "Now Playing" : "Not Playing";
+            const char *martist = music ? "Music" : "Play music to see it here";
+            static char titleBuf[128], artistBuf[128];
+            @try {
+                Class mc2 = objc_getClass("SBMediaController");
+                id mcc2 = mc2 ? objc_msgSend((id)mc2, sel_registerName("sharedInstance")) : nil;
+                id info = nil;
+                if (mcc2 && [mcc2 respondsToSelector:sel_registerName("nowPlayingInfo")])
+                    info = objc_msgSend(mcc2, sel_registerName("nowPlayingInfo"));
+                if (info) {
+                    id t = objc_msgSend(info, sel_registerName("objectForKey:"), [NSString stringWithUTF8String:"title"]);
+                    id a = objc_msgSend(info, sel_registerName("objectForKey:"), [NSString stringWithUTF8String:"artist"]);
+                    if (t) { snprintf(titleBuf, sizeof(titleBuf), "%s", ((const char *(*)(id, SEL))objc_msgSend)(t, sel_registerName("UTF8String"))); mtitle = titleBuf; }
+                    if (a) { snprintf(artistBuf, sizeof(artistBuf), "%s", ((const char *(*)(id, SEL))objc_msgSend)(a, sel_registerName("UTF8String"))); martist = artistBuf; }
+                }
+            } @catch (id e) {}
+            [gMusicTitle setText:[NSString stringWithUTF8String:mtitle]];
+            [gMusicArtist setText:[NSString stringWithUTF8String:martist]];
+            snprintf(buf, sizeof(buf), "%s  -  %d%%", music ? "Playing" : "Paused", pct);
+            [gMusicState setText:[NSString stringWithUTF8String:buf]];
+            snprintf(buf, sizeof(buf), "%d%%", pct);
+            [gWValue[0] setText:[NSString stringWithUTF8String:buf]];
+            [gWSub[0] setText:[NSString stringWithUTF8String:(bst == 3 ? "Fully Charged" : "Charging")]];
+            snprintf(buf, sizeof(buf), "%d:%02d", lt->tm_hour % 12 ? lt->tm_hour % 12 : 12, lt->tm_min);
+            [gWValue[1] setText:[NSString stringWithUTF8String:buf]];
+            snprintf(buf, sizeof(buf), "%s %d", mons[lt->tm_mon], lt->tm_mday);
+            [gWSub[1] setText:[NSString stringWithUTF8String:buf]];
+            [gWValue[2] setText:[NSString stringWithUTF8String:days[lt->tm_wday]]];
+            snprintf(buf, sizeof(buf), "%s %d, %d", mons[lt->tm_mon], lt->tm_mday, lt->tm_year + 1900);
+            [gWSub[2] setText:[NSString stringWithUTF8String:buf]];
+            [gWValue[3] setText:[NSString stringWithUTF8String:"--"]];
+            [gWSub[3] setText:[NSString stringWithUTF8String:"No weather source yet"]];
             [gFull setHidden:!gTimeToFull];
             if (bst == 3 || pct >= 100) {
                 [gFull setText:[NSString stringWithUTF8String:"Battery full"]];
@@ -621,10 +720,21 @@ static void ZUpdate(void) {
     [gCard setHidden:!(gStyle == 0 || gStyle == 1)];
     [gCal setHidden:gStyle != 2];
     [gPhoto setHidden:gStyle != 3];
-    [gLive setHidden:!gLiveCard || gStyle == 1];
+    [gMusic setHidden:gStyle != 4];
+    [gWidgets setHidden:gStyle != 5];
+    [gGradBg setHidden:gStyle == 3];
+    [gLive setHidden:!gLiveCard || gStyle == 1 || gStyle == 4 || gStyle == 5];
+    for (int i = 0; i < 5; i++) { // EQ bars dance only while music style visible
+        double h = 10 + 22 * (0.5 + 0.5 * sin(frac * 6.28 + i * 1.3));
+        CGRect ef = CGRectMake(0, 0, 14, h);
+        // keep x from layout: recompute from music title frame origin
+        ef.origin.x = [gMusicTitle frame].origin.x + i * 26;
+        ef.origin.y = LH/2 + 40 - h;
+        [gEQ[i] setFrame:ef];
+    }
     if (gStyleT < 1) gStyleT += 0.09; // springy style crossfade/slide
     double se = 1 - (1 - gStyleT) * (1 - gStyleT);
-    [gCal setAlpha:se]; [gPhoto setAlpha:se];
+    [gCal setAlpha:se]; [gPhoto setAlpha:se]; [gMusic setAlpha:se]; [gWidgets setAlpha:se];
     if (gStyle == 1 || gStyle == 0) [gCard setAlpha:0.35 + 0.65 * se];
     gHintT += 0.1;
     [gHint setHidden:!gSkipHint || gHintT > 6];
@@ -633,7 +743,7 @@ static void ZUpdate(void) {
         gSkipGesture == 2 ? "Swipe up or down to skip  -  swipe sideways for styles" :
         gSkipGesture == 3 ? "Long-press to skip  -  swipe sideways for styles" :
                             "Tap to skip  -  swipe sideways for styles"]];
-    for (int i = 0; i < 4; i++) [gPageDots[i] setHidden:NO];
+    for (int i = 0; i < 6; i++) [gPageDots[i] setHidden:NO];
     if (gSkipAnimating) { // Apple spring shrink/fade out
         gSkipT += 0.11;
         double k = gSkipT > 1 ? 1 : gSkipT;
@@ -704,6 +814,15 @@ static void ZCreateInner(void) {
     [gInner setUserInteractionEnabled:NO];
     [gContainer addSubview:gInner];
 
+    gGradBg = [[UIView alloc] initWithFrame:screen];
+    [gGradBg setUserInteractionEnabled:NO];
+    [gInner addSubview:gGradBg];
+    for (int i = 0; i < 3; i++) {
+        gGB[i] = [[UIView alloc] initWithFrame:CGRectMake(0,0,10,10)];
+        [gGB[i] setUserInteractionEnabled:NO];
+        [[gGB[i] layer] setMasksToBounds:YES];
+        [gGradBg addSubview:gGB[i]];
+    }
     gDate = ZLabel(gInner, 0);
     gTime = ZLabel(gInner, 0);
     gSec = ZLabel(gInner, 0);
@@ -766,7 +885,7 @@ static void ZCreateInner(void) {
     [gLive addSubview:gLiveDot];
     gLiveText = ZLabel(gLive, 0);
     gHint = ZLabel(gInner, 1);
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 6; i++) {
         gPageDots[i] = [[UIView alloc] initWithFrame:CGRectMake(0,0,7,7)];
         [gPageDots[i] setUserInteractionEnabled:NO];
         [[gPageDots[i] layer] setMasksToBounds:YES];
@@ -775,6 +894,42 @@ static void ZCreateInner(void) {
     @try { if ([[gCard layer] respondsToSelector:sel_registerName("setCornerCurve:")])
         objc_msgSend([gCard layer], sel_registerName("setCornerCurve:"), [NSString stringWithUTF8String:"continuous"]); } @catch (id e) {}
 
+    gMusic = [[UIView alloc] initWithFrame:screen];
+    [gMusic setUserInteractionEnabled:NO]; [gMusic setHidden:YES];
+    [gInner addSubview:gMusic];
+    gArtDisc = [[UIView alloc] initWithFrame:CGRectMake(0,0,10,10)];
+    [gArtDisc setUserInteractionEnabled:NO];
+    [[gArtDisc layer] setMasksToBounds:YES];
+    [[gArtDisc layer] setBorderWidth:3];
+    [gMusic addSubview:gArtDisc];
+    UILabel *note = ZLabel(gArtDisc, 1);
+    [note setText:[NSString stringWithUTF8String:"\u266A"]];
+    [note setFont:[UIFont systemFontOfSize:90 weight:0.6]];
+    [note setFrame:CGRectMake(0, 60, 220, 120)];
+    gMusicTitle = ZLabel(gMusic, 0);
+    gMusicArtist = ZLabel(gMusic, 0);
+    gMusicState = ZLabel(gMusic, 0);
+    for (int i = 0; i < 5; i++) {
+        gEQ[i] = [[UIView alloc] initWithFrame:CGRectMake(0,0,14,20)];
+        [gEQ[i] setUserInteractionEnabled:NO];
+        [[gEQ[i] layer] setMasksToBounds:YES];
+        [gMusic addSubview:gEQ[i]];
+    }
+    gWidgets = [[UIView alloc] initWithFrame:screen];
+    [gWidgets setUserInteractionEnabled:NO]; [gWidgets setHidden:YES];
+    [gInner addSubview:gWidgets];
+    const char *wt[4] = {"B A T T E R Y", "C L O C K", "C A L E N D A R", "W E A T H E R"};
+    for (int i = 0; i < 4; i++) {
+        gWCard[i] = [[UIView alloc] initWithFrame:CGRectMake(0,0,10,10)];
+        [gWCard[i] setUserInteractionEnabled:NO];
+        [[gWCard[i] layer] setMasksToBounds:YES];
+        [[gWCard[i] layer] setBorderWidth:1];
+        [gWidgets addSubview:gWCard[i]];
+        gWTitle[i] = ZLabel(gWCard[i], 0);
+        [gWTitle[i] setText:[NSString stringWithUTF8String:wt[i]]];
+        gWValue[i] = ZLabel(gWCard[i], 0);
+        gWSub[i] = ZLabel(gWCard[i], 0);
+    }
     gBattTitle = ZLabel(gCard, 1);
     [gBattTitle setText:[NSString stringWithUTF8String:"B A T T E R Y"]];
     [gBattTitle setFont:[UIFont systemFontOfSize:13 weight:0.55]];

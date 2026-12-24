@@ -8,6 +8,32 @@ LD64="$(command -v ld64.lld || ls /usr/lib/llvm-*/bin/ld64.lld | sort -V | tail 
 mkdir -p build debs
 rm -f debs/*.deb
 
+# ZEmoji Noto 2.0: download converted sbix Google Noto Color Emoji font
+# (Noto = OFL; sbix conversion by PoomSmart EmojiFonts) from its GitHub
+# release. Fail loudly if unavailable: never package a fake/missing font.
+fetch_noto_font() {
+  local out="build/noto-emoji.ttc"
+  if [ -s "$out" ] && [ "$(head -c4 "$out")" = "ttcf" ]; then echo "Noto font cached"; return 0; fi
+  python3 - "$out" <<'PYEOF'
+import json, sys, urllib.request
+out = sys.argv[1]
+req = urllib.request.Request("https://api.github.com/repos/PoomSmart/EmojiFonts/releases/latest",
+                             headers={"User-Agent": "ztr-repo-build", "Accept": "application/vnd.github+json"})
+rel = json.load(urllib.request.urlopen(req, timeout=60))
+asset = next((a for a in rel.get("assets", []) if a["name"] == "noto-emoji.ttc"), None)
+if not asset:
+    sys.exit("noto-emoji.ttc asset not found in EmojiFonts latest release")
+print("Downloading", asset["name"], asset["size"], "bytes from", rel.get("tag_name"))
+data = urllib.request.urlopen(urllib.request.Request(asset["browser_download_url"],
+                               headers={"User-Agent": "ztr-repo-build"}), timeout=300).read()
+if len(data) < 1000000 or data[:4] != b"ttcf":
+    sys.exit("Downloaded Noto font failed validation (size/magic)")
+open(out, "wb").write(data)
+print("Noto font OK:", len(data), "bytes")
+PYEOF
+}
+fetch_noto_font
+
 build_tweak() { # $1 = tweak name (folder under tweak/)
   local name="$1"
   local pkg version
@@ -34,6 +60,12 @@ build_tweak() { # $1 = tweak name (folder under tweak/)
     cp "tweak/$name/$name.plist" "$root/${prefix}Library/MobileSubstrate/DynamicLibraries/"
     cp "tweak/$name/layout/Library/PreferenceLoader/Preferences/$name.plist" \
        "$root/${prefix}Library/PreferenceLoader/Preferences/"
+    if [ "$name" = "ZEmoji" ]; then
+      # EmojiFontManager font bundle (beta, inactive until user selects it)
+      mkdir -p "$root/${prefix}Library/Themes/EmojiFontManager/ZEmojiNoto.font"
+      cp "build/noto-emoji.ttc" \
+         "$root/${prefix}Library/Themes/EmojiFontManager/ZEmojiNoto.font/AppleColorEmoji@2x.ttc"
+    fi
     sed "s/^Architecture:.*/Architecture: $arch/" "tweak/$name/control" > "$root/DEBIAN/control"
     find "$root" -type d -exec chmod 0755 {} + -exec chmod g-s {} +
     find "$root" -type f -exec chmod 0644 {} +

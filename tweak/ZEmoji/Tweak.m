@@ -1,5 +1,5 @@
 void *memcpy(void *, const void *, unsigned long);
-// ZEmoji 1.0.0 — original drawn ZTR emoji panel by taym (ZTR)
+// ZEmoji Noto 2.0.0 — original drawn ZTR emoji panel by taym (ZTR)
 // 40 emoji faces drawn by us with CAShapeLayer/UIBezierPath (vector,
 // green ZTR accent). Tap a face = copies its unicode emoji so it shows
 // in any chat; long-press = copies the drawn face as an image.
@@ -211,7 +211,8 @@ static id RNewFrame(const char *cls, CGRect f) {
 
 // ---- preferences ----
 static BOOL pEnabled = YES, pFloating = NO, pCopyImageTap = NO;
-static long pPanelColor = 0;      // 0 Dark 1 Green 2 Blue 3 Pink 4 White
+static long pPanelColor = 0;
+static long pFaceStyle = 1; // 0 ZTR glossy 1 Noto-style flat      // 0 Dark 1 Green 2 Blue 3 Pink 4 White
 static double pPanelSize = 1.0;   // 0.8..1.15
 static double ZEClamp(double v, double lo, double hi) { return v < lo ? lo : (v > hi ? hi : v); }
 static CFTypeRef ZEPref(const char *key) {
@@ -235,6 +236,7 @@ static void ZELoadPrefs(void) {
     pCopyImageTap = ZEPrefBool("copyImageOnTap", NO);
     pOpenPanel = ZEPrefBool("openPanel", NO);
     pPanelColor = (long)ZEPrefNum("panelColor", 0, 0, 4);
+    pFaceStyle = (long)ZEPrefNum("faceStyle", 1, 0, 1);
     pPanelSize = ZEPrefNum("panelSize", 1.0, 0.8, 1.15);
 }
 
@@ -311,11 +313,13 @@ static void ZEDrawFace(UIView *cell, int idx, double s) {
     double c = s / 2, r = s * 0.42;
     id ink = ZEC(0.12,0.1,0.08,1);
     id green = ZEC(0.19,0.82,0.35,1);
-    CAShapeLayer *face = ZEShape([cell layer], ZEFaceColor(e->face), ink, 1.6);
+    BOOL noto = (pFaceStyle == 1);
+    id faceCol = (noto && e->face == 0) ? ZEC(1,0.82,0.25,1) : ZEFaceColor(e->face);
+    CAShapeLayer *face = ZEShape([cell layer], faceCol, ink, noto ? 2.8 : 1.6);
     [face setFrame:CGRectMake(0,0,s,s)];
     [face setPath:[[UIBezierPath bezierPathWithOvalInRect:CGRectMake(c-r,c-r,2*r,2*r)] CGPath]];
     // shine
-    CAShapeLayer *shine = ZEShape([cell layer], ZEC(1,1,1,0.35), nil, 0);
+    CAShapeLayer *shine = ZEShape([cell layer], ZEC(1,1,1,noto ? 0.0 : 0.35), nil, 0);
     [shine setFrame:CGRectMake(0,0,s,s)];
     [shine setPath:[[UIBezierPath bezierPathWithOvalInRect:CGRectMake(c-r*0.55,c-r*0.78,r*0.7,r*0.42)] CGPath]];
     double ex = r * 0.38, ey = c - r * 0.18;
@@ -618,7 +622,7 @@ static void ZECreate(void *unused) {
             [[gPanel layer] setShadowRadius:18];
             [[gPanel layer] setShadowOffset:CGSizeMake(0, 6)];
             [[[gPanelWin rootViewController] view] addSubview:gPanel];
-            ZELabel(gPanel, CGRectMake(18, 12, pw - 70, 26), "ZEmoji by ZTR", 19, 0.7, 0);
+            ZELabel(gPanel, CGRectMake(18, 12, pw - 70, 26), "ZEmoji Noto by ZTR", 19, 0.7, 0);
             ZELabel(gPanel, CGRectMake(18, 38, pw - 36, 18),
                     "Tap = copy emoji · Long-press = copy drawn image", 11.5, 0.35, 0);
             UIView *close = [[UIView alloc] initWithFrame:CGRectMake(pw - 48, 10, 36, 36)];
@@ -656,7 +660,7 @@ static void ZECreate(void *unused) {
             if (!gScroll) gScroll = [[UIView alloc] initWithFrame:CGRectMake(18, 104, pw - 36, ph - 148)];
             [gPanel addSubview:gScroll];
             gStatus = ZELabel(gPanel, CGRectMake(18, ph - 38, pw - 36, 22),
-                              "Original drawn faces by taym / ZTR", 12, 0.45, 1);
+                              "Noto font: Settings > EmojiFontManager > ZEmojiNoto", 12, 0.45, 1);
         }
         if (gPanel) { [gPanel setBackgroundColor:ZEPanelColor()]; ZEBuildGrid(); }
         if (gWantFloat && !gFloatWin) {

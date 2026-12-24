@@ -1,8 +1,8 @@
 Package: com.ztr.zemoji
-Name: ZEmoji
-Version: 1.1.0
+Name: ZEmoji Noto
+Version: 2.0.0
 Architecture: iphoneos-arm
-Description: Original drawn ZTR emoji panel, Safe Mode fix: nothing created at startup, floating button off by default, panel opens only from Settings. Tap copies unicode, long-press copies drawn image. Noto system replacement not included (see depiction). By taym / ZTR.
+Description: ZEmoji Noto 2.0 by taym / ZTR. Installs converted sbix Google Noto Color Emoji font for EmojiFontManager (beta, default OFF until selected there + respring) plus safe drawn emoji panel, Noto-style flat faces. Nothing created at startup.
 Maintainer: taym
 Author: taym
 Section: Tweaks

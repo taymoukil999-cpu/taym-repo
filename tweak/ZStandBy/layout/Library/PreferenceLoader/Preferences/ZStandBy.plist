@@ -323,7 +323,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Swipe sideways on StandBy to change style: Clock, Battery Rings, Calendar, Photo.</string>
+			<string>Swipe sideways: Clock, Battery Rings, Calendar, Photo, Music, Widgets.</string>
 			<key>label</key>
 			<string>Styles</string>
 		</dict>
@@ -346,6 +346,8 @@
 				<string>Battery Rings</string>
 				<string>Calendar</string>
 				<string>Photo</string>
+				<string>Music</string>
+				<string>Widgets</string>
 			</array>
 			<key>validValues</key>
 			<array>
@@ -353,6 +355,8 @@
 				<integer>1</integer>
 				<integer>2</integer>
 				<integer>3</integer>
+				<integer>4</integer>
+				<integer>5</integer>
 			</array>
 		</dict>
 		<dict>
@@ -368,6 +372,80 @@
 			<string>liveCard</string>
 			<key>label</key>
 			<string>Live Activity card</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Gradient themes color Photo style and background glow. Font weight applies to big clock.</string>
+			<key>label</key>
+			<string>Ultra Gradient + Font</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zstandby/prefsChanged</string>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>defaults</key>
+			<string>com.ztr.zstandby</string>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>key</key>
+			<string>gradientTheme</string>
+			<key>label</key>
+			<string>Gradient theme</string>
+			<key>validTitles</key>
+			<array>
+				<string>ZTR Green</string>
+				<string>Sunset</string>
+				<string>Ocean</string>
+				<string>Candy</string>
+				<string>Mono</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+				<integer>3</integer>
+				<integer>4</integer>
+			</array>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zstandby/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zstandby</string>
+			<key>key</key>
+			<string>gradientBg</string>
+			<key>label</key>
+			<string>Gradient background glow</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zstandby/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>0.62</real>
+			<key>defaults</key>
+			<string>com.ztr.zstandby</string>
+			<key>key</key>
+			<string>fontWeight</string>
+			<key>label</key>
+			<string>Clock font weight</string>
+			<key>max</key>
+			<real>0.95</real>
+			<key>min</key>
+			<real>0.1</real>
+			<key>showValue</key>
+			<true/>
 		</dict>
 	</array>
 	<key>title</key>

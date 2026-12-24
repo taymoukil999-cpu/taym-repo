@@ -1,8 +1,8 @@
 Package: com.ztr.zstandby
-Name: ZStandBy
-Version: 6.0.0
+Name: ZStandBy Ultra
+Version: 7.0.0
 Architecture: iphoneos-arm
-Description: ZStandBy 6.0 by taym / ZTR. Skipable StandBy (tap/long-press/swipe), swipeable Clock/Rings/Calendar/Photo styles, Live Activity card, forced landscape, rings, time-to-full, red night.
+Description: ZStandBy Ultra 7.0 by taym / ZTR. Skipable StandBy, 6 swipeable styles Clock/Rings/Calendar/Photo/Music/Widgets, custom gradient themes, font weight, Live Activity card, forced landscape, rings, time-to-full, red night, burn-in drift.
 Maintainer: taym
 Author: taym
 Section: Tweaks
