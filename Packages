@@ -1,13 +1,43 @@
+Package: com.ztr.zface
+Version: 1.0.0
+Architecture: iphoneos-arm64
+Maintainer: taym
+Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
+Filename: debs/com.ztr.zface_1.0.0_iphoneos-arm64.deb
+Size: 5720
+MD5sum: 660358980505559eb88fca112906d23a
+SHA1: 6714c47a834475b8aca9a9d24ef27852a8f9a664
+SHA256: ac915a397eaf890defd7e6659abed320a204d16eb4fdc22522e1ca9ce687c493
+Section: Tweaks
+Description: ZFace by taym / ZTR. iOS-style spring animation, small safe window, Settings > ZFace.
+Author: taym
+Name: ZFace
+
+Package: com.ztr.zface
+Version: 1.0.0
+Architecture: iphoneos-arm
+Maintainer: taym
+Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
+Filename: debs/com.ztr.zface_1.0.0_iphoneos-arm.deb
+Size: 5696
+MD5sum: f2e9f342739ebee92928135899d2be2d
+SHA1: f43e247a3e41df8616875e7099157d70dbd62e96
+SHA256: 5d7b11d4126058059f393a1dbf08c460453baba6d14b42f3ca641e4679c93bcd
+Section: Tweaks
+Description: ZFace by taym / ZTR. iOS-style spring animation, small safe window, Settings > ZFace.
+Author: taym
+Name: ZFace
+
 Package: com.ztr.zglass
 Version: 2.0.1
 Architecture: iphoneos-arm64
 Maintainer: taym
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
 Filename: debs/com.ztr.zglass_2.0.1_iphoneos-arm64.deb
-Size: 7456
-MD5sum: acea49ff60b3219c85769787ec2bac09
-SHA1: a7aa7fbe3b9b6517f7f8497304f1c804db8f9551
-SHA256: 2b946f725e8475dde420e9f468fb0ab9fa176cea6d0092f90f7309794e1f3e41
+Size: 7448
+MD5sum: 26ccf84929b4b10f43d081d798470366
+SHA1: 76def5f867d13cb81f1b11bf8362ef9f1753c405
+SHA256: c7336dfcd937a42862917721ef6c22ae4499b096033fc909e276d0e01c867223
 Section: Tweaks
 Description: Liquid Glass for iOS 15. Floating glass dock and glass top bar with clock, real blur and specular highlights. Settings > ZGlass. By taym / ZTR.
 Author: taym
@@ -19,10 +49,10 @@ Architecture: iphoneos-arm
 Maintainer: taym
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
 Filename: debs/com.ztr.zglass_2.0.1_iphoneos-arm.deb
-Size: 7424
-MD5sum: db78cc4f85106fd9b0b48b63fd618b69
-SHA1: 38612af27f7f2d083eeae23d291912748a42de3e
-SHA256: b91009d697c59eb502d25cdecd1490d838a96a558d7b04676ec2ea4d007b2a3f
+Size: 7420
+MD5sum: 66a452a86b10e6140a3a159f2c85dee2
+SHA1: 74feaeb25f33f4b05f4140aed456c02e8c48e6f4
+SHA256: 83d51a2bdb26f781260b3ffa68a41cc14d4ef4a4720bd2e0721553428d5dbf44
 Section: Tweaks
 Description: Liquid Glass for iOS 15. Floating glass dock and glass top bar with clock, real blur and specular highlights. Settings > ZGlass. By taym / ZTR.
 Author: taym
@@ -35,10 +65,10 @@ Maintainer: taym
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
 Conflicts: com.ztr.znotch
 Filename: debs/com.ztr.zisland_2.0.1_iphoneos-arm64.deb
-Size: 9028
-MD5sum: 534a44a31c97c5da29f4d555e0f887e7
-SHA1: 87b43a71c6fc649c507f87293f023aebfdca15bc
-SHA256: 3501bb4a1f1dc40e50a3a8946de6a006b043439c706547cede62776be15061a4
+Size: 9020
+MD5sum: f7a4a9d033876ac1a2eabb67e3e7434d
+SHA1: 9e11de9853fe4f0c7a84066ad966d23ed4c9579f
+SHA256: b40322473e0c1e715a63b3b8a16f193477e44db2ea33d2b654201ba75b78a271
 Section: Tweaks
 Description: Free Dynamic Island for home-button iPhones. Pill expands for music, charging and low battery, with time and battery %. Settings > ZIsland. By taym / ZTR.
 Author: taym
@@ -51,14 +81,44 @@ Maintainer: taym
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
 Conflicts: com.ztr.znotch
 Filename: debs/com.ztr.zisland_2.0.1_iphoneos-arm.deb
-Size: 9008
-MD5sum: 54da3c53a4dbd02f30c47af68d0224d6
-SHA1: a821fa0548a88dbdb40c3602c416ac31dfe3127a
-SHA256: 8f4dfc74f95405eea7e7c31ca1b83f84e58ac65c3348f3aa41686ab8a0be9dcd
+Size: 8996
+MD5sum: 3cc2ee46f13353e073dd1dcb8c0db397
+SHA1: b697d15c459f03ee26177dd84195ea47962ba096
+SHA256: 5370eb1758121563baeef58b9bb1222155cb0e5dfa6d71c37f8a9eebfba828a6
 Section: Tweaks
 Description: Free Dynamic Island for home-button iPhones. Pill expands for music, charging and low battery, with time and battery %. Settings > ZIsland. By taym / ZTR.
 Author: taym
 Name: ZIsland
+
+Package: com.ztr.zlock
+Version: 1.0.0
+Architecture: iphoneos-arm64
+Maintainer: taym
+Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
+Filename: debs/com.ztr.zlock_1.0.0_iphoneos-arm64.deb
+Size: 5752
+MD5sum: 94b12016ce169406756402a3f6020dc1
+SHA1: f7fca81a958ecea94bbd49694485d59f737e6064
+SHA256: 5be6c003910b71e269378686fc4a66f977cfd6f6ec96404caa3c3d6227090a85
+Section: Tweaks
+Description: ZLock by taym / ZTR. iOS-style spring animation, small safe window, Settings > ZLock.
+Author: taym
+Name: ZLock
+
+Package: com.ztr.zlock
+Version: 1.0.0
+Architecture: iphoneos-arm
+Maintainer: taym
+Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
+Filename: debs/com.ztr.zlock_1.0.0_iphoneos-arm.deb
+Size: 5732
+MD5sum: d4e377f573a5d9167a9ab2e7d43ea5ca
+SHA1: 5d14f39336574d1f4efae40adf2b421770d9f7da
+SHA256: b4e36c16925591a0047c5c67183d5e12a4a18ae4e15722c6f682bf09b1119461
+Section: Tweaks
+Description: ZLock by taym / ZTR. iOS-style spring animation, small safe window, Settings > ZLock.
+Author: taym
+Name: ZLock
 
 Package: com.ztr.znotch
 Version: 1.0.1
@@ -68,9 +128,9 @@ Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
 Conflicts: com.ztr.zisland
 Filename: debs/com.ztr.znotch_1.0.1_iphoneos-arm64.deb
 Size: 6672
-MD5sum: 8549ea1acf0a163460b37b634811fb06
-SHA1: c196af353ba85b45e2cbc57b35cfa5fef430d23a
-SHA256: 124813faab03435d54f93a8a99539d19ba24c1ce4663d6576aab103fb12a1efb
+MD5sum: a410d23d33117b5363fb26ca3c1bfbab
+SHA1: d7121f0591d9b47adacf10b56f462bbc4483aaea
+SHA256: 3673147aa4af83ef3ae9eaa420d76c4abc257fcc503b101b667f2e2e97cc7e9a
 Section: Tweaks
 Description: Free fake notch for home-button iPhones. Black notch overlay with camera dot, speaker slit and time inside. Settings > ZNotch. By taym / ZTR.
 Author: taym
@@ -83,12 +143,42 @@ Maintainer: taym
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
 Conflicts: com.ztr.zisland
 Filename: debs/com.ztr.znotch_1.0.1_iphoneos-arm.deb
-Size: 6640
-MD5sum: 3da4a6fc5d8dfd92e2eeaa01712c7ba9
-SHA1: 046a1b85576a5fec2c8a0607ed61dc09df1855a3
-SHA256: e92ed14dc773db9e6e9f193f80750049d193dc64c65401a1c2d6011e43eff9b1
+Size: 6644
+MD5sum: 4097a941530ed2ff943cbd5fc98e0f32
+SHA1: c5ae98eaf8b5ed621bc966146baee56812654e3d
+SHA256: e6679fa408cade5970f6d909a06d5a5bd44394708424df7d7ffa9952c91d447f
 Section: Tweaks
 Description: Free fake notch for home-button iPhones. Black notch overlay with camera dot, speaker slit and time inside. Settings > ZNotch. By taym / ZTR.
 Author: taym
 Name: ZNotch
+
+Package: com.ztr.zvolume
+Version: 1.0.0
+Architecture: iphoneos-arm64
+Maintainer: taym
+Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
+Filename: debs/com.ztr.zvolume_1.0.0_iphoneos-arm64.deb
+Size: 6280
+MD5sum: 6bb1f08e2561e7651ca5a7c1b5c78b96
+SHA1: d7f3af41793daefa05c24e561e7ab2c090ef5f37
+SHA256: 8010fca994f391af4446500f40aed1b29fb01be8e70e9d4401182214698e4ad8
+Section: Tweaks
+Description: ZVolume by taym / ZTR. iOS-style spring animation, small safe window, Settings > ZVolume.
+Author: taym
+Name: ZVolume
+
+Package: com.ztr.zvolume
+Version: 1.0.0
+Architecture: iphoneos-arm
+Maintainer: taym
+Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
+Filename: debs/com.ztr.zvolume_1.0.0_iphoneos-arm.deb
+Size: 6252
+MD5sum: 75faf10c404d5690d4d5c12bd2c1ed2d
+SHA1: 5c71c555e015fad8bd1235cd8d517e873185a2eb
+SHA256: 433d74138224481239cc53b6912d80a342845920b5892fdd68354a854314a9db
+Section: Tweaks
+Description: ZVolume by taym / ZTR. iOS-style spring animation, small safe window, Settings > ZVolume.
+Author: taym
+Name: ZVolume
 

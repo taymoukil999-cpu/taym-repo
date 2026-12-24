@@ -47,5 +47,8 @@ build_tweak() { # $1 = tweak name (folder under tweak/)
 build_tweak ZNotch
 build_tweak ZIsland
 build_tweak ZGlass
+build_tweak ZVolume
+build_tweak ZLock
+build_tweak ZFace
 bash scripts/update-repo.sh
 echo "Done. Packages in debs/, repo index regenerated."

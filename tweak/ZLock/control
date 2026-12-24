@@ -1,0 +1,9 @@
+Package: com.ztr.zlock
+Name: ZLock
+Version: 1.0.0
+Architecture: iphoneos-arm
+Description: ZLock by taym / ZTR. iOS-style spring animation, small safe window, Settings > ZLock.
+Maintainer: taym
+Author: taym
+Section: Tweaks
+Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
