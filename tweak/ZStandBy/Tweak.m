@@ -190,8 +190,8 @@ static void ZUpdate(void) {
     CGRect scr = [[UIScreen mainScreen] bounds];
     BOOL land = scr.size.width > scr.size.height;
     [gWindow setHidden:!(gEnabled && charging && gLocked)];
+    [gWindow setFrame:CGRectMake(0, 0, scr.size.width, scr.size.height)];
     if (land) {
-        [gWindow setFrame:CGRectMake(0, 0, scr.size.width, scr.size.height)];
         [gTime setFrame:CGRectMake(30, scr.size.height/2 - 90, scr.size.width * 0.58, 150)];
         [gTime setFont:[UIFont systemFontOfSize:130 weight:0.6]];
         [gTime setTextAlignment:0];
@@ -199,6 +199,15 @@ static void ZUpdate(void) {
         [gDate setTextAlignment:0];
         [gBatt setFrame:CGRectMake(scr.size.width * 0.64, scr.size.height/2 - 60, scr.size.width * 0.32, 120)];
         [gBatt setFont:[UIFont systemFontOfSize:22 weight:0.4]];
+    } else {
+        [gDate setFrame:CGRectMake(0, scr.size.height * 0.30, scr.size.width, 30)];
+        [gDate setTextAlignment:1];
+        [gTime setFrame:CGRectMake(0, scr.size.height * 0.34, scr.size.width, 140)];
+        [gTime setFont:[UIFont systemFontOfSize:110 weight:0.6]];
+        [gTime setTextAlignment:1];
+        [gBatt setFrame:CGRectMake(0, scr.size.height * 0.55, scr.size.width, 30)];
+        [gBatt setFont:[UIFont systemFontOfSize:17 weight:0.4]];
+        [gBatt setTextAlignment:1];
     }
     if ([gWindow isHidden]) return;
     time_t now = time(0);
