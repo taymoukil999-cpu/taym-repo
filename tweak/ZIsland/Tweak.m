@@ -230,7 +230,7 @@ static void ZIUpdate(void) {
     gPillX = (screen.size.width - w) / 2.0; gPillY = 8;
     [gPill setFrame:CGRectMake(gPillX, gPillY, w, h)];
     [[gPill layer] setCornerRadius:musicExpanded ? 32 : h / 2.0];
-    double prog = (gCurH - 30) / 32.0; if (prog < 0) prog = 0; if (prog > 1) prog = 1;
+    double prog = 1; (void)prog;
 
     [gCameraDot setHidden:curState != 0];
     [gCameraDot setFrame:CGRectMake(w - 28, (h - 10) / 2.0, 10, 10)];
@@ -268,14 +268,14 @@ static void ZIUpdate(void) {
     if (gShowBattery && level >= 0) snprintf(buf, sizeof(buf), "%d%%", (int)(level * 100 + 0.5f));
     else snprintf(buf, sizeof(buf), "%02d:%02d", lt->tm_hour, lt->tm_min);
     [gRightLabel setText:[NSString stringWithUTF8String:buf]];
-    [gRightLabel setAlpha:(CGFloat)prog];
+    [gRightLabel setAlpha:1];
     [gRightLabel setFrame:CGRectMake(w - 76, (h - 20) / 2.0, 58, 20)];
 
     [gSubLabel setHidden:!musicExpanded];
-    [gSubLabel setAlpha:(CGFloat)prog];
+    [gSubLabel setAlpha:1];
     [gSubLabel setFrame:CGRectMake(82, 42, w - 110, 18)];
     [gControlsLabel setHidden:!musicExpanded];
-    [gControlsLabel setAlpha:(CGFloat)prog];
+    [gControlsLabel setAlpha:1];
     [gControlsLabel setFrame:CGRectMake(82, h - 34, w - 110, 26)];
 
     // artwork / status disc, grows with the island
@@ -336,7 +336,7 @@ static void ZICreateOverlayInner(void) {
     if (gWindow) { ZIUpdate(); return; }
     CGRect screen = [[UIScreen mainScreen] bounds];
     gWindow = [[UIWindow alloc] initWithFrame:screen];
-    [gWindow setWindowLevel:1999.0];
+    [gWindow setWindowLevel:10000.0]; // above Lock Screen
     [gWindow setBackgroundColor:[UIColor clearColor]];
     [gWindow setUserInteractionEnabled:YES];
     UIViewController *vc = [[UIViewController alloc] init];

@@ -169,6 +169,7 @@ static UIWindow *gWindow = nil;
 static UIView *gDock = nil;
 static UIView *gTopBar = nil;
 static UILabel *gClock = nil;
+static UILabel *gDate = nil;
 static double gTick = 0;
 
 static id ZGMakeGlass(CGRect frame, double radius) {
@@ -207,7 +208,15 @@ static void ZGUpdate(void) {
     char buf[32];
     snprintf(buf, sizeof(buf), "%02d:%02d", lt->tm_hour, lt->tm_min);
     [gClock setText:[NSString stringWithUTF8String:buf]];
-    [gClock setFrame:CGRectMake(18, 10, 90, 26)];
+    [gClock setFrame:CGRectMake(18, 4, 90, 26)];
+    const char *days[7] = {"Sun","Mon","Tue","Wed","Thu","Fri","Sat"};
+    UIDevice *dev = [UIDevice currentDevice];
+    [dev setBatteryMonitoringEnabled:YES];
+    float lvl = [dev batteryLevel];
+    if (lvl >= 0) snprintf(buf, sizeof(buf), "%s %d/%d  🔋%d%%", days[lt->tm_wday], lt->tm_mday, lt->tm_mon + 1, (int)(lvl * 100 + 0.5f));
+    else snprintf(buf, sizeof(buf), "%s %d/%d", days[lt->tm_wday], lt->tm_mday, lt->tm_mon + 1);
+    [gDate setText:[NSString stringWithUTF8String:buf]];
+    [gDate setFrame:CGRectMake(18, 28, 170, 16)];
 }
 
 @interface ZGlassTicker : NSObject
@@ -226,7 +235,7 @@ static void ZGCreateInner(void) {
     if (gWindow) { ZGUpdate(); return; }
     CGRect screen = [[UIScreen mainScreen] bounds];
     gWindow = [[UIWindow alloc] initWithFrame:screen];
-    [gWindow setWindowLevel:1998.0];
+    [gWindow setWindowLevel:9999.0]; // above Lock Screen, below island
     [gWindow setBackgroundColor:[UIColor clearColor]];
     [gWindow setUserInteractionEnabled:NO];
     UIViewController *vc = [[UIViewController alloc] init];
@@ -239,6 +248,10 @@ static void ZGCreateInner(void) {
     [gClock setTextColor:[UIColor whiteColor]];
     [gClock setFont:[UIFont systemFontOfSize:20 weight:0.5]];
     [[(UIVisualEffectView *)gTopBar contentView] addSubview:gClock];
+    gDate = [[UILabel alloc] initWithFrame:CGRectMake(18, 28, 170, 16)];
+    [gDate setTextColor:[UIColor colorWithRed:1 green:1 blue:1 alpha:0.85]];
+    [gDate setFont:[UIFont systemFontOfSize:11 weight:0.3]];
+    [[(UIVisualEffectView *)gTopBar contentView] addSubview:gDate];
     UILabel *brand = [[UILabel alloc] initWithFrame:CGRectMake(screen.size.width - 150, 13, 110, 20)];
     [brand setText:[NSString stringWithUTF8String:"ZGlass ✦"]];
     [brand setTextColor:[UIColor whiteColor]];
@@ -249,6 +262,7 @@ static void ZGCreateInner(void) {
 
     gDock = ZGMakeGlass(CGRectMake(14, screen.size.height - 104, screen.size.width - 28, 84), 28);
     const char *icons[4] = { "📞", "🧭", "💬", "🎵" };
+    const char *names[4] = { "Phone", "Safari", "Messages", "Music" };
     CGFloat slot = (screen.size.width - 28) / 4.0;
     for (int i = 0; i < 4; i++) {
         UIView *bubble = [[UIView alloc] initWithFrame:CGRectMake(i * slot + (slot - 58) / 2.0, 13, 58, 58)];
@@ -260,6 +274,12 @@ static void ZGCreateInner(void) {
         [l setFont:[UIFont systemFontOfSize:28 weight:0.3]];
         [l setTextAlignment:1];
         [bubble addSubview:l];
+        UILabel *n = [[UILabel alloc] initWithFrame:CGRectMake(i * slot, 72, slot, 12)];
+        [n setText:[NSString stringWithUTF8String:names[i]]];
+        [n setTextColor:[UIColor whiteColor]];
+        [n setFont:[UIFont systemFontOfSize:9 weight:0.3]];
+        [n setTextAlignment:1];
+        [[(UIVisualEffectView *)gDock contentView] addSubview:n];
         [[(UIVisualEffectView *)gDock contentView] addSubview:bubble];
     }
     [[vc view] addSubview:gDock];
