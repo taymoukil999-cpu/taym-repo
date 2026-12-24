@@ -216,7 +216,7 @@ static BOOL gCallActive = NO;
 // ---- preferences (deep Settings, live applied) ----
 static BOOL pEnabled = YES, pSeconds = NO, p24h = NO, pChargeAlert = YES;
 static BOOL pLowAlert = YES, pMusicPill = YES, pHaptics = YES, pLockScreen = NO;
-static int pMode = 0, pBgStyle = 1, pTextColor = 0, pAccent = 1; // accent #30d158
+static int pMode = 0, pBgStyle = 0, pTextColor = 0, pAccent = 1; // accent #30d158
 static double pWidth = 0.87, pHeight = 34, pPosY = 11, pRadius = 39;
 static double pSpeed = 0.8, pBounce = 1.0, pAutoCollapse = 6;
 static double pLowThreshold = 20, pCdDay = 1, pCdMonth = 1;
@@ -289,10 +289,10 @@ static void ZLoadPrefs(void) {
     pActDuration = ZClamp(ZPrefNum("actionDuration", 2.2), 1, 6);
     pPriority = (int)ZClamp(ZPrefNum("priorityMode", 0), 0, 2);
     pIdle = (int)ZClamp(ZPrefNum("idleBehavior", 0), 0, 2);
-    pBgStyle = (int)ZClamp(ZPrefNum("bgStyle", 1), 0, 2);
-    pBorder = ZPrefNum("borderToggle", 1) != 0;
+    pBgStyle = (int)ZClamp(ZPrefNum("bgStyle", 0), 0, 2); // flat black Apple DI default
+    pBorder = ZPrefNum("borderToggle", 0) != 0;
     pBorderWidth = ZClamp(ZPrefNum("borderWidth", 1), 0, 3);
-    pShadow = ZClamp(ZPrefNum("shadowIntensity", 0.4), 0, 1);
+    pShadow = ZClamp(ZPrefNum("shadowIntensity", 0.25), 0, 1);
     pTextSize = ZClamp(ZPrefNum("textSize", 1.0), 0.8, 1.4);
     pIconSize = ZClamp(ZPrefNum("iconSize", 1.0), 0.7, 1.6);
     pEqStyle = (int)ZClamp(ZPrefNum("eqStyle", 0), 0, 1);
@@ -1116,7 +1116,7 @@ void ZUpdate(void) {
     [gPill setAlpha:pPillOpacity];
     [gSpecular setFrame:CGRectMake(gW * 0.12, 2, gW * 0.76, gH * 0.42)];
     [[gSpecular layer] setCornerRadius:gH * 0.21];
-    [gSpecular setAlpha:pSpecular ? 0.09 : 0];
+    [gSpecular setAlpha:(pSpecular && pBgStyle == 1) ? 0.09 : 0]; // flat black: no specular
     BOOL showScan = pScanLine && (expanded || inAction);
     [gScan setAlpha:showScan ? 0.5 : 0];
     if (showScan) {
@@ -1132,7 +1132,7 @@ void ZUpdate(void) {
     BOOL showTrail = !expanded && !inAction && pIdle != 1 && (mode == 0 || mode == 2 || mode == 7);
     [gTrail setAlpha:showTrail ? 1 : 0];
     if (showTrail) {
-        [gTrail setFrame:CGRectMake(gW - 52, 0, 42, gH)];
+        [gTrail setFrame:CGRectMake(gW - 54, 0, 42, gH)]; // 12pt trailing
         [gTrail setTextColor:ZAccent()];
         char tb[32];
         if (mode == 2) snprintf(tb, sizeof(tb), "%d%%", lvl >= 0 ? (int)(lvl*100+0.5f) : 0);
@@ -1143,14 +1143,14 @@ void ZUpdate(void) {
         [gTitle setFrame:CGRectMake(14, 0, gW - 70, gH)];
     }
     [gPill setBackgroundColor:pBgStyle == 2 ? ZC(1,1,1,0.96) :
-                              pBgStyle == 1 ? ZC(0,0,0,0.35) : ZC(0,0,0,0.94)];
+                              pBgStyle == 1 ? ZC(0,0,0,0.35) : ZC(0,0,0,1.0)];
 
     // content layout: crossfade by expanded progress
     double prog = ZClamp((gH - pHeight) / (pExpandH - pHeight), 0, 1);
-    [gTitle setFrame:CGRectMake(14, expanded ? 16 : 0, gW - 28, expanded ? 44 : gH)];
-    [gTitle setFont:[UIFont monospacedDigitSystemFontOfSize:(expanded ? 34 : 16) * pTextSize weight:0.6]];
+    [gTitle setFrame:CGRectMake(12, expanded ? 16 : 0, gW - 24, expanded ? 44 : gH)]; // 12pt leading/trailing
+    [gTitle setFont:[UIFont monospacedDigitSystemFontOfSize:(expanded ? 34 : 15) * pTextSize weight:0.6]]; // Apple DI 15 semibold compact
     [gTitle setAlpha:(pIdle == 1 && !inAction && !expanded) ? 0 : 1];
-    [gSub setFrame:CGRectMake(14, 66, gW - 28, 30)];
+    [gSub setFrame:CGRectMake(20, 66, gW - 40, 30)];
     [gSub setAlpha:prog];
     CGFloat dotS = 8 * pIconSize;
     [gDot setFrame:CGRectMake(pIdle == 1 && !inAction && !expanded ? gW/2 - dotS/2 : 12, gH/2 - dotS/2, dotS, dotS)];
@@ -1206,7 +1206,7 @@ void ZUpdate(void) {
         }
     }
     if (mode == 3 && !expanded) {
-        [gTitle setFrame:CGRectMake(10, 0, gW - 68, gH)];
+        [gTitle setFrame:CGRectMake(12, 0, gW - 70, gH)];
         [gTitle setTextAlignment:0];
     }
 
@@ -1219,8 +1219,8 @@ void ZUpdate(void) {
         id icol = gAction == 4 ? ZC(1,0.3,0.28,1) :
                   gAction == 7 ? ZC(1,0.62,0.2,1) :
                   gAction == 10 ? ZC(1,0.8,0.25,1) : ZAccent();
-        ZDrawIcon(gAction, 16, gH/2 - is/2, is, icol);
-        [gTitle setFrame:CGRectMake(52, 0, gW - 66, gH)];
+        ZDrawIcon(gAction, 12, gH/2 - is/2, is, icol); // 12 pad + 24 icon
+        [gTitle setFrame:CGRectMake(48, 0, gW - 60, gH)];
         [gTitle setTextAlignment:0];
         [gDot setAlpha:0];
     }
@@ -1228,13 +1228,13 @@ void ZUpdate(void) {
     [gLevelTrack setAlpha:showLevel ? 1 : 0];
     [gLevelFill setAlpha:showLevel ? 1 : 0];
     if (showLevel) {
-        [gLevelTrack setFrame:CGRectMake(52, gH - 11, gW - 70, 5)];
+        [gLevelTrack setFrame:CGRectMake(48, gH - 11, gW - 60, 5)];
         [[gLevelTrack layer] setCornerRadius:2.5];
         double lv = gVolume >= 0 ? gVolume : 0;
-        [gLevelFill setFrame:CGRectMake(52, gH - 11, (gW - 70) * lv, 5)];
+        [gLevelFill setFrame:CGRectMake(48, gH - 11, (gW - 60) * lv, 5)];
         [[gLevelFill layer] setCornerRadius:2.5];
         [gLevelFill setBackgroundColor:ZAccent()];
-        [gTitle setFrame:CGRectMake(52, -6, gW - 66, gH)];
+        [gTitle setFrame:CGRectMake(48, -6, gW - 60, gH)];
     }
     // seconds ring around dot (idle time)
     BOOL showSec = pSecondsRing && !expanded && !inAction && mode == 0;
@@ -1360,8 +1360,8 @@ static void ZCreateInner(void) {
     [[gPill layer] setBorderWidth:1];
     [[gPill layer] setShadowColor:[[UIColor blackColor] CGColor]];
     [[gPill layer] setShadowOpacity:0.4];
-    [[gPill layer] setShadowRadius:16];
-    [[gPill layer] setShadowOffset:CGSizeMake(0, 5)];
+    [[gPill layer] setShadowRadius:12];
+    [[gPill layer] setShadowOffset:CGSizeMake(0, 4)];
     [[vc view] addSubview:gPill];
 
     gBlur = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:10]];
