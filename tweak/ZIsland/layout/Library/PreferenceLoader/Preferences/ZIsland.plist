@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>entry</key>
+	<dict>
+		<key>cell</key><string>PSLinkCell</string>
+		<key>label</key><string>ZIsland</string>
+	</dict>
+	<key>title</key><string>ZIsland</string>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key><string>PSGroupCell</string>
+			<key>label</key><string>ZIsland by taym / ZTR</string>
+			<key>footerText</key><string>Free Dynamic Island. Expands for music, charging and low battery. Changes apply live.</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSwitchCell</string>
+			<key>label</key><string>Enabled</string>
+			<key>default</key><true/>
+			<key>defaults</key><string>com.ztr.zisland</string>
+			<key>key</key><string>enabled</string>
+			<key>PostNotification</key><string>com.ztr.zisland/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSwitchCell</string>
+			<key>label</key><string>Expand for music</string>
+			<key>default</key><true/>
+			<key>defaults</key><string>com.ztr.zisland</string>
+			<key>key</key><string>showMusic</string>
+			<key>PostNotification</key><string>com.ztr.zisland/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSwitchCell</string>
+			<key>label</key><string>Show battery %</string>
+			<key>default</key><true/>
+			<key>defaults</key><string>com.ztr.zisland</string>
+			<key>key</key><string>showBattery</string>
+			<key>PostNotification</key><string>com.ztr.zisland/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSGroupCell</string>
+			<key>label</key><string>Size</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSliderCell</string>
+			<key>label</key><string>Pill width</string>
+			<key>default</key><real>126</real>
+			<key>min</key><real>90</real>
+			<key>max</key><real>200</real>
+			<key>showValue</key><true/>
+			<key>defaults</key><string>com.ztr.zisland</string>
+			<key>key</key><string>pillWidth</string>
+			<key>PostNotification</key><string>com.ztr.zisland/prefsChanged</string>
+		</dict>
+	</array>
+</dict>
+</plist>

@@ -1,0 +1,10 @@
+Package: com.ztr.zisland
+Name: ZIsland
+Version: 1.0.0
+Architecture: iphoneos-arm
+Description: Free Dynamic Island for home-button iPhones. Pill expands for music, charging and low battery, with time and battery %. Settings > ZIsland. By taym / ZTR.
+Maintainer: taym
+Author: taym
+Section: Tweaks
+Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
+Conflicts: com.ztr.znotch
