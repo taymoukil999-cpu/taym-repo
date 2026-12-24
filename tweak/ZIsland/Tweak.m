@@ -60,6 +60,7 @@ id objc_msgSend(id self, SEL op, ...);
 - (void)setBackgroundColor:(id)c;
 - (void)setUserInteractionEnabled:(BOOL)e;
 - (void)setHidden:(BOOL)h;
+- (void)setAlpha:(CGFloat)a;
 - (void)addSubview:(id)v;
 - (id)layer;
 @end
@@ -156,7 +157,10 @@ static UIView *gCameraDot = nil;
 static UILabel *gLeftLabel = nil;
 static UILabel *gRightLabel = nil;
 static UIView *gBars[4] = {0, 0, 0, 0};
-static double gCurW = 126, gCurH = 34, gTick = 0;
+static double gCurW = 112, gCurH = 30, gVelW = 0, gVelH = 0, gTick = 0, gExpandUntil = 0;
+static int gLastState = 0;
+static UIView *gArt = nil;
+static UIView *gBattFill = nil;
 
 static BOOL ZIMusicPlaying(void) {
     if (!gShowMusic) return NO;
@@ -176,7 +180,7 @@ static BOOL ZIMusicPlaying(void) {
 
 static void ZIUpdate(void) {
     if (!gWindow) return;
-    gTick += 0.05;
+    gTick += 0.016;
     CGRect screen = [[UIScreen mainScreen] bounds];
     BOOL landscape = screen.size.width > screen.size.height;
     [gWindow setHidden:(!gEnabled || landscape)];
@@ -190,47 +194,76 @@ static void ZIUpdate(void) {
     BOOL charging = (state == 2 || state == 3);
     BOOL low = (level >= 0 && level <= 0.20f && !charging);
     BOOL music = ZIMusicPlaying();
+    int curState = music ? 1 : (charging ? 2 : (low ? 3 : 0));
+    if (curState != gLastState) {
+        gLastState = curState;
+        if (curState == 2 || curState == 3) gExpandUntil = gTick + 4.0; // alert, then compact
+    }
+    BOOL expanded = (curState == 2 || curState == 3) && gTick < gExpandUntil;
+    BOOL compact = !expanded && curState != 0;
 
-    double targetW = gPillWidth, targetH = 34;
-    if (music || charging || low) { targetW = screen.size.width - 56; if (targetW > 360) targetW = 360; targetH = 78; }
-    // springy approach toward target size
-    gCurW += (targetW - gCurW) * 0.22;
-    gCurH += (targetH - gCurH) * 0.22;
-    BOOL expanded = gCurH > 50;
+    // Apple proportions scaled to this screen: idle ~112x30,
+    // compact activity ~196x34, expanded alert ~300x62 (not full width).
+    double targetW = expanded ? 300 : (compact ? 196 : (gPillWidth > 112 ? 112 : gPillWidth));
+    double targetH = expanded ? 62 : (compact ? 34 : 30);
+    if (targetW > screen.size.width - 72) targetW = screen.size.width - 72;
+    // damped spring with slight overshoot, like the real Island
+    double dt = 0.016, stiff = 210, damp = 21;
+    gVelW += ((targetW - gCurW) * stiff - gVelW * damp) * dt;
+    gVelH += ((targetH - gCurH) * stiff - gVelH * damp) * dt;
+    gCurW += gVelW * dt; gCurH += gVelH * dt;
 
     CGFloat w = (CGFloat)gCurW, h = (CGFloat)gCurH;
-    [gPill setFrame:CGRectMake((screen.size.width - w) / 2.0, 11, w, h)];
+    [gPill setFrame:CGRectMake((screen.size.width - w) / 2.0, 8, w, h)];
     [[gPill layer] setCornerRadius:h / 2.0];
+    double prog = (gCurH - 30) / 32.0; if (prog < 0) prog = 0; if (prog > 1) prog = 1;
 
-    [gCameraDot setHidden:expanded];
-    [gCameraDot setFrame:CGRectMake(w - 30, (h - 11) / 2.0, 11, 11)];
-    [[gCameraDot layer] setCornerRadius:5.5];
+    [gCameraDot setHidden:curState != 0];
+    [gCameraDot setFrame:CGRectMake(w - 28, (h - 10) / 2.0, 10, 10)];
+    [[gCameraDot layer] setCornerRadius:5];
 
     time_t now = time(0);
     struct tm *lt = localtime(&now);
     char buf[64];
-    if (music) snprintf(buf, sizeof(buf), "♪ Music");
-    else if (charging) snprintf(buf, sizeof(buf), "⚡ Charging");
-    else if (low) snprintf(buf, sizeof(buf), "🪫 Low battery");
+    if (music) snprintf(buf, sizeof(buf), "Music");
+    else if (charging) snprintf(buf, sizeof(buf), "Charging");
+    else if (low) snprintf(buf, sizeof(buf), "Low battery");
     else snprintf(buf, sizeof(buf), "%02d:%02d", lt->tm_hour, lt->tm_min);
     [gLeftLabel setText:[NSString stringWithUTF8String:buf]];
-    [gLeftLabel setHidden:!expanded];
-    [gLeftLabel setFrame:CGRectMake(22, (h - 24) / 2.0, w - 130, 24)];
+    [gLeftLabel setAlpha:(CGFloat)(curState ? 1 : 0)];
+    [gLeftLabel setFrame:CGRectMake(expanded ? 58 : 34, (h - 20) / 2.0, w - 130, 20)];
 
     if (gShowBattery && level >= 0) snprintf(buf, sizeof(buf), "%d%%", (int)(level * 100 + 0.5f));
     else snprintf(buf, sizeof(buf), "%02d:%02d", lt->tm_hour, lt->tm_min);
     [gRightLabel setText:[NSString stringWithUTF8String:buf]];
-    [gRightLabel setHidden:!expanded];
-    [gRightLabel setFrame:CGRectMake(w - 92, (h - 24) / 2.0, 70, 24)];
+    [gRightLabel setAlpha:(CGFloat)prog];
+    [gRightLabel setFrame:CGRectMake(w - 76, (h - 20) / 2.0, 58, 20)];
 
-    // equalizer bars while music plays
+    // artwork / status disc, grows with the island
+    double art = expanded ? 40 : 22;
+    [gArt setHidden:curState == 0];
+    [gArt setFrame:CGRectMake(11, (h - art) / 2.0, art, art)];
+    [[gArt layer] setCornerRadius:art / 2.0];
+    [gArt setBackgroundColor: music ? [UIColor colorWithRed:0.98 green:0.25 blue:0.35 alpha:1]
+        : (low ? [UIColor colorWithRed:1 green:0.23 blue:0.19 alpha:1]
+               : [UIColor colorWithRed:0.2 green:0.78 blue:0.35 alpha:1])];
+
+    // battery fill inside the expanded alert
+    [gBattFill setHidden:!(expanded && level >= 0)];
+    if (expanded && level >= 0) {
+        [gBattFill setFrame:CGRectMake(58, h - 16, (w - 116) * level, 4)];
+        [[gBattFill layer] setCornerRadius:2];
+    }
+
     for (int i = 0; i < 4; i++) {
-        [gBars[i] setHidden:!(expanded && music)];
-        if (expanded && music) {
-            double ph = gTick * 9.0 + i * 1.7;
-            double bh = 8 + 14 * (0.5 + 0.5 * ((ph - (long)ph) < 0.5 ? (ph - (long)ph) * 2 : 2 - (ph - (long)ph) * 2));
-            [gBars[i] setFrame:CGRectMake(w - 118 + i * 7, (h - bh) / 2.0, 4, bh)];
-            [[gBars[i] layer] setCornerRadius:2];
+        [gBars[i] setHidden:!music];
+        if (music) {
+            double ph = gTick * 2.2 + i * 0.28;
+            double frac = ph - (long)ph;
+            double bh = 5 + 11 * (frac < 0.5 ? frac * 2 : 2 - frac * 2);
+            double bx = expanded ? (w - 52 + i * 6) : (w - 40 + i * 6);
+            [gBars[i] setFrame:CGRectMake(bx, (h - bh) / 2.0, 3.5, bh)];
+            [[gBars[i] layer] setCornerRadius:1.75];
         }
     }
 }
@@ -272,15 +305,22 @@ static void ZICreateOverlayInner(void) {
 
     gLeftLabel = [[UILabel alloc] initWithFrame:CGRectMake(22, 27, 200, 24)];
     [gLeftLabel setTextColor:[UIColor whiteColor]];
-    [gLeftLabel setFont:[UIFont systemFontOfSize:17 weight:0.4]];
+    [gLeftLabel setFont:[UIFont systemFontOfSize:14 weight:0.4]];
     [gPill addSubview:gLeftLabel];
 
     gRightLabel = [[UILabel alloc] initWithFrame:CGRectMake(240, 27, 70, 24)];
     [gRightLabel setTextColor:[UIColor colorWithRed:0.3 green:0.9 blue:0.45 alpha:1]];
-    [gRightLabel setFont:[UIFont systemFontOfSize:17 weight:0.4]];
+    [gRightLabel setFont:[UIFont systemFontOfSize:14 weight:0.4]];
     [gRightLabel setTextAlignment:2];
     [gPill addSubview:gRightLabel];
 
+    gArt = [[UIView alloc] initWithFrame:CGRectMake(11, 4, 22, 22)];
+    [[gArt layer] setMasksToBounds:YES];
+    [gPill addSubview:gArt];
+    gBattFill = [[UIView alloc] initWithFrame:CGRectMake(58, 46, 100, 4)];
+    [gBattFill setBackgroundColor:[UIColor colorWithRed:0.2 green:0.78 blue:0.35 alpha:1]];
+    [[gBattFill layer] setMasksToBounds:YES];
+    [gPill addSubview:gBattFill];
     for (int i = 0; i < 4; i++) {
         gBars[i] = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 4, 12)];
         [gBars[i] setBackgroundColor:[UIColor colorWithRed:0.3 green:0.9 blue:0.45 alpha:1]];
@@ -293,7 +333,7 @@ static void ZICreateOverlayInner(void) {
     ZIUpdate();
     static ZIslandTicker *ticker = nil;
     ticker = [[ZIslandTicker alloc] init];
-    [NSTimer scheduledTimerWithTimeInterval:0.05 target:ticker
+    [NSTimer scheduledTimerWithTimeInterval:0.016 target:ticker
                                    selector:sel_registerName("tick:")
                                    userInfo:nil repeats:YES];
 }
