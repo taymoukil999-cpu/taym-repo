@@ -1,8 +1,8 @@
 Package: com.ztr.zvolume
 Name: ZVolume
-Version: 1.1.0
+Version: 2.0.0
 Architecture: iphoneos-arm
-Description: ZVolume by taym / ZTR. iOS-style spring animation, small safe window, Settings > ZVolume.
+Description: ZVolume 2.0 by taym / ZTR. Apple-style volume pill, drawn speaker + sound waves, glass or black, deep Settings customization.
 Maintainer: taym
 Author: taym
 Section: Tweaks

@@ -4,55 +4,226 @@
 <dict>
 	<key>entry</key>
 	<dict>
-		<key>cell</key><string>PSLinkCell</string>
-		<key>label</key><string>ZVolume</string>
+		<key>cell</key>
+		<string>PSLinkCell</string>
+		<key>label</key>
+		<string>ZVolume</string>
 	</dict>
-	<key>title</key><string>ZVolume</string>
+	<key>title</key>
+	<string>ZVolume</string>
 	<key>items</key>
 	<array>
 		<dict>
-			<key>cell</key><string>PSGroupCell</string>
-			<key>label</key><string>ZVolume by taym / ZTR</string>
-			<key>footerText</key><string>Free Dynamic Island. Expands for music, charging and low battery. Changes apply live.</string>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>ZVolume by taym / ZTR</string>
+			<key>footerText</key>
+			<string>Drawn speaker volume pill with sound waves. All changes apply live, no respring needed.</string>
 		</dict>
 		<dict>
-			<key>cell</key><string>PSSwitchCell</string>
-			<key>label</key><string>Enabled</string>
-			<key>default</key><true/>
-			<key>defaults</key><string>com.ztr.zvolume</string>
-			<key>key</key><string>enabled</string>
-			<key>PostNotification</key><string>com.ztr.zvolume/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Enabled</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zvolume</string>
+			<key>key</key>
+			<string>enabled</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zvolume/prefsChanged</string>
 		</dict>
 		<dict>
-			<key>cell</key><string>PSSwitchCell</string>
-			<key>label</key><string>Expand for music</string>
-			<key>default</key><true/>
-			<key>defaults</key><string>com.ztr.zvolume</string>
-			<key>key</key><string>showMusic</string>
-			<key>PostNotification</key><string>com.ztr.zvolume/prefsChanged</string>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Pill</string>
 		</dict>
 		<dict>
-			<key>cell</key><string>PSSwitchCell</string>
-			<key>label</key><string>Show battery %</string>
-			<key>default</key><true/>
-			<key>defaults</key><string>com.ztr.zvolume</string>
-			<key>key</key><string>showBattery</string>
-			<key>PostNotification</key><string>com.ztr.zvolume/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>label</key>
+			<string>Pill size</string>
+			<key>default</key>
+			<real>1.0</real>
+			<key>min</key>
+			<real>0.7</real>
+			<key>max</key>
+			<real>1.5</real>
+			<key>showValue</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zvolume</string>
+			<key>key</key>
+			<string>pillSize</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zvolume/prefsChanged</string>
 		</dict>
 		<dict>
-			<key>cell</key><string>PSGroupCell</string>
-			<key>label</key><string>Size</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>label</key>
+			<string>Position from top</string>
+			<key>default</key>
+			<real>12.0</real>
+			<key>min</key>
+			<real>0.0</real>
+			<key>max</key>
+			<real>120.0</real>
+			<key>showValue</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zvolume</string>
+			<key>key</key>
+			<string>positionY</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zvolume/prefsChanged</string>
 		</dict>
 		<dict>
-			<key>cell</key><string>PSSliderCell</string>
-			<key>label</key><string>Pill width</string>
-			<key>default</key><real>126</real>
-			<key>min</key><real>90</real>
-			<key>max</key><real>200</real>
-			<key>showValue</key><true/>
-			<key>defaults</key><string>com.ztr.zvolume</string>
-			<key>key</key><string>pillWidth</string>
-			<key>PostNotification</key><string>com.ztr.zvolume/prefsChanged</string>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>label</key>
+			<string>Style</string>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>default</key>
+			<integer>1</integer>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+			</array>
+			<key>validTitles</key>
+			<array>
+				<string>Liquid Glass</string>
+				<string>Black</string>
+			</array>
+			<key>defaults</key>
+			<string>com.ztr.zvolume</string>
+			<key>key</key>
+			<string>style</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zvolume/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>label</key>
+			<string>Accent color</string>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+				<integer>3</integer>
+				<integer>4</integer>
+			</array>
+			<key>validTitles</key>
+			<array>
+				<string>White</string>
+				<string>Green</string>
+				<string>Blue</string>
+				<string>Red</string>
+				<string>Gold</string>
+			</array>
+			<key>defaults</key>
+			<string>com.ztr.zvolume</string>
+			<key>key</key>
+			<string>accentColor</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zvolume/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Animation</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>label</key>
+			<string>Morph speed</string>
+			<key>default</key>
+			<real>1.0</real>
+			<key>min</key>
+			<real>0.5</real>
+			<key>max</key>
+			<real>2.0</real>
+			<key>showValue</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zvolume</string>
+			<key>key</key>
+			<string>morphSpeed</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zvolume/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>label</key>
+			<string>Spring bounce</string>
+			<key>default</key>
+			<real>0.5</real>
+			<key>min</key>
+			<real>0.0</real>
+			<key>max</key>
+			<real>1.0</real>
+			<key>showValue</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zvolume</string>
+			<key>key</key>
+			<string>bounce</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zvolume/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>label</key>
+			<string>Hide delay (seconds)</string>
+			<key>default</key>
+			<real>1.8</real>
+			<key>min</key>
+			<real>0.6</real>
+			<key>max</key>
+			<real>5.0</real>
+			<key>showValue</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zvolume</string>
+			<key>key</key>
+			<string>hideDelay</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zvolume/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Content</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Show volume %</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zvolume</string>
+			<key>key</key>
+			<string>showPercent</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zvolume/prefsChanged</string>
 		</dict>
 	</array>
 </dict>
