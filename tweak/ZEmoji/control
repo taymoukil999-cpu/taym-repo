@@ -1,0 +1,10 @@
+Package: com.ztr.zemoji
+Name: ZEmoji
+Version: 1.0.0
+Architecture: iphoneos-arm
+Description: Original drawn ZTR emoji panel: 40 vector faces by taym/ZTR, tap copies unicode emoji, long-press copies drawn image. Categories + Recent. Not a system emoji font replacement.
+Maintainer: taym
+Author: taym
+Section: Tweaks
+Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
+Depiction: https://taymoukil999-cpu.github.io/taym-repo/depictions/com.ztr.zemoji.json

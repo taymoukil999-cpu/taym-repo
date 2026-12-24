@@ -55,5 +55,7 @@ build_tweak ZPill
 build_tweak ZCall
 build_tweak ZVersion
 build_tweak ZBox
+build_tweak ZEmoji
+build_tweak ZCallRecord
 bash scripts/update-repo.sh
 echo "Done. Packages in debs/, repo index regenerated."

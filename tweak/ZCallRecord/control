@@ -1,0 +1,10 @@
+Package: com.ztr.zcallrecord
+Name: ZCallRecord
+Version: 1.0.0
+Architecture: iphoneos-arm
+Description: Call notes + microphone voice recorder panel: record/stop, timer, notes, recordings list, tap to play. Records your mic only; iOS blocks the other caller.
+Maintainer: taym
+Author: taym
+Section: Tweaks
+Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
+Depiction: https://taymoukil999-cpu.github.io/taym-repo/depictions/com.ztr.zcallrecord.json

@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>entry</key>
+	<dict>
+		<key>cell</key>
+		<string>PSLinkCell</string>
+		<key>label</key>
+		<string>ZEmoji</string>
+	</dict>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>40 original drawn faces. Tap = copy unicode emoji (shows in any chat). Long-press = copy the drawn face as image. Honest: not a system emoji-font replacement; apps render unicode with Apple emoji.</string>
+			<key>label</key>
+			<string>ZEmoji 1.0 by taym / ZTR</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zemoji/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zemoji</string>
+			<key>key</key>
+			<string>enabled</string>
+			<key>label</key>
+			<string>Enabled</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zemoji/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.ztr.zemoji</string>
+			<key>key</key>
+			<string>openPanel</string>
+			<key>label</key>
+			<string>Open panel now</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zemoji/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zemoji</string>
+			<key>key</key>
+			<string>floatingButton</string>
+			<key>label</key>
+			<string>Floating button</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zemoji/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.ztr.zemoji</string>
+			<key>key</key>
+			<string>copyImageOnTap</string>
+			<key>label</key>
+			<string>Tap copies image (instead of unicode)</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Panel</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zemoji/prefsChanged</string>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>defaults</key>
+			<string>com.ztr.zemoji</string>
+			<key>key</key>
+			<string>panelColor</string>
+			<key>label</key>
+			<string>Panel color</string>
+			<key>validTitles</key>
+			<array>
+				<string>Dark</string>
+				<string>Green</string>
+				<string>Blue</string>
+				<string>Pink</string>
+				<string>White</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+				<integer>3</integer>
+				<integer>4</integer>
+			</array>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zemoji/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>1.0</real>
+			<key>defaults</key>
+			<string>com.ztr.zemoji</string>
+			<key>key</key>
+			<string>panelSize</string>
+			<key>label</key>
+			<string>Panel size</string>
+			<key>max</key>
+			<real>1.15</real>
+			<key>min</key>
+			<real>0.8</real>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Green floating button opens the panel anywhere. Categories: Faces, Love, Cool, ZTR, Recent.</string>
+			<key>label</key>
+			<string></string>
+		</dict>
+	</array>
+</dict>
+</plist>
