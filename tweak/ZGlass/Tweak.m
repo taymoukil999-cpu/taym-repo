@@ -166,6 +166,7 @@ static void ZGLoadPrefs(void) {
 }
 
 static UIWindow *gWindow = nil;
+static UIWindow *gTopWindow = nil;
 static UIView *gDock = nil;
 static UIView *gTopBar = nil;
 static UILabel *gClock = nil;
@@ -195,13 +196,15 @@ static void ZGUpdate(void) {
     BOOL landscape = screen.size.width > screen.size.height;
     [gWindow setHidden:(!gEnabled || landscape)];
     if (!gEnabled || landscape) return;
-    [gWindow setFrame:screen];
     CGFloat W = screen.size.width, H = screen.size.height;
+    [gWindow setFrame:CGRectMake(14, H - 104, W - 28, 84)];
+    [gTopWindow setFrame:CGRectMake(14, 34, W - 28, 46)];
+    [gTopWindow setHidden:(!gEnabled || landscape || !gShowTop)];
     [gDock setHidden:!gShowDock];
-    [gDock setFrame:CGRectMake(14, H - 104, W - 28, 84)];
+    [gDock setFrame:CGRectMake(0, 0, W - 28, 84)];
     [gDock setAlpha:(CGFloat)gOpacity];
     [gTopBar setHidden:!gShowTop];
-    [gTopBar setFrame:CGRectMake(14, 34, W - 28, 46)];
+    [gTopBar setFrame:CGRectMake(0, 0, W - 28, 46)];
     [gTopBar setAlpha:(CGFloat)gOpacity];
     time_t now = time(0);
     struct tm *lt = localtime(&now);
@@ -243,7 +246,15 @@ static void ZGCreateInner(void) {
     [[vc view] setUserInteractionEnabled:NO];
     [gWindow setRootViewController:vc];
 
-    gTopBar = ZGMakeGlass(CGRectMake(14, 34, screen.size.width - 28, 46), 23);
+    gTopWindow = [[UIWindow alloc] initWithFrame:CGRectMake(14, 34, screen.size.width - 28, 46)];
+    [gTopWindow setWindowLevel:9999.0];
+    [gTopWindow setBackgroundColor:[UIColor clearColor]];
+    [gTopWindow setUserInteractionEnabled:NO];
+    UIViewController *tvc = [[UIViewController alloc] init];
+    [[tvc view] setBackgroundColor:[UIColor clearColor]];
+    [[tvc view] setUserInteractionEnabled:NO];
+    [gTopWindow setRootViewController:tvc];
+    gTopBar = ZGMakeGlass(CGRectMake(0, 0, screen.size.width - 28, 46), 23);
     gClock = [[UILabel alloc] initWithFrame:CGRectMake(18, 10, 90, 26)];
     [gClock setTextColor:[UIColor whiteColor]];
     [gClock setFont:[UIFont systemFontOfSize:20 weight:0.5]];
@@ -258,9 +269,10 @@ static void ZGCreateInner(void) {
     [brand setFont:[UIFont systemFontOfSize:14 weight:0.4]];
     [brand setTextAlignment:2];
     [[(UIVisualEffectView *)gTopBar contentView] addSubview:brand];
-    [[vc view] addSubview:gTopBar];
+    [[tvc view] addSubview:gTopBar];
+    [gTopWindow setHidden:NO];
 
-    gDock = ZGMakeGlass(CGRectMake(14, screen.size.height - 104, screen.size.width - 28, 84), 28);
+    gDock = ZGMakeGlass(CGRectMake(0, 0, screen.size.width - 28, 84), 28);
     const char *icons[4] = { "📞", "🧭", "💬", "🎵" };
     const char *names[4] = { "Phone", "Safari", "Messages", "Music" };
     CGFloat slot = (screen.size.width - 28) / 4.0;

@@ -196,7 +196,7 @@ static void ZIUpdate(void) {
     BOOL landscape = screen.size.width > screen.size.height;
     [gWindow setHidden:(!gEnabled || landscape)];
     if (!gEnabled || landscape) return;
-    [gWindow setFrame:screen];
+    
 
     UIDevice *dev = [UIDevice currentDevice];
     [dev setBatteryMonitoringEnabled:YES];
@@ -228,7 +228,8 @@ static void ZIUpdate(void) {
 
     CGFloat w = (CGFloat)gCurW, h = (CGFloat)gCurH;
     gPillX = (screen.size.width - w) / 2.0; gPillY = 8;
-    [gPill setFrame:CGRectMake(gPillX, gPillY, w, h)];
+    [gWindow setFrame:CGRectMake(gPillX, gPillY, w, h)];
+    [gPill setFrame:CGRectMake(0, 0, w, h)];
     [[gPill layer] setCornerRadius:musicExpanded ? 32 : h / 2.0];
     double prog = 1; (void)prog;
 
@@ -313,8 +314,8 @@ static void ZIUpdate(void) {
 @implementation ZIslandRootView
 - (id)hitTest:(CGPoint)point withEvent:(id)event {
     (void)event;
-    if (point.x >= gPillX && point.x <= gPillX + gCurW &&
-        point.y >= gPillY && point.y <= gPillY + gCurH) return gPill;
+    if (point.x >= 0 && point.x <= gCurW &&
+        point.y >= 0 && point.y <= gCurH) return gPill;
     return nil;
 }
 @end
@@ -336,7 +337,7 @@ static void ZICreateOverlayInner(void) {
     if (gWindow) { ZIUpdate(); return; }
     CGRect screen = [[UIScreen mainScreen] bounds];
     gWindow = [[UIWindow alloc] initWithFrame:screen];
-    [gWindow setWindowLevel:10000.0]; // above Lock Screen
+    [gWindow setWindowLevel:10000.0]; // above Lock Screen, pill-sized window only
     [gWindow setBackgroundColor:[UIColor clearColor]];
     [gWindow setUserInteractionEnabled:YES];
     UIViewController *vc = [[UIViewController alloc] init];
