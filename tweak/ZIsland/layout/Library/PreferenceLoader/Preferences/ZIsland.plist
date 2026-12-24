@@ -4,55 +4,360 @@
 <dict>
 	<key>entry</key>
 	<dict>
-		<key>cell</key><string>PSLinkCell</string>
-		<key>label</key><string>ZIsland</string>
+		<key>cell</key>
+		<string>PSLinkCell</string>
+		<key>label</key>
+		<string>ZIsland</string>
 	</dict>
-	<key>title</key><string>ZIsland</string>
+	<key>title</key>
+	<string>ZIsland</string>
 	<key>items</key>
 	<array>
 		<dict>
-			<key>cell</key><string>PSGroupCell</string>
-			<key>label</key><string>ZIsland by taym / ZTR</string>
-			<key>footerText</key><string>Free Dynamic Island. Expands for music, charging and low battery. Changes apply live.</string>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>ZIsland 3.0 by taym / ZTR</string>
+			<key>footerText</key>
+			<string>Free Dynamic Island for home-button iPhones. Idle pill, music compact with equalizer, minimal dot for a second activity, expanded card on tap, charging and low-battery alerts. All changes apply live, no respring needed. Do not install together with ZNotch.</string>
 		</dict>
 		<dict>
-			<key>cell</key><string>PSSwitchCell</string>
-			<key>label</key><string>Enabled</string>
-			<key>default</key><true/>
-			<key>defaults</key><string>com.ztr.zisland</string>
-			<key>key</key><string>enabled</string>
-			<key>PostNotification</key><string>com.ztr.zisland/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Enabled</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zisland</string>
+			<key>key</key>
+			<string>enabled</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zisland/prefsChanged</string>
 		</dict>
 		<dict>
-			<key>cell</key><string>PSSwitchCell</string>
-			<key>label</key><string>Expand for music</string>
-			<key>default</key><true/>
-			<key>defaults</key><string>com.ztr.zisland</string>
-			<key>key</key><string>showMusic</string>
-			<key>PostNotification</key><string>com.ztr.zisland/prefsChanged</string>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Size &amp; Position</string>
 		</dict>
 		<dict>
-			<key>cell</key><string>PSSwitchCell</string>
-			<key>label</key><string>Show battery %</string>
-			<key>default</key><true/>
-			<key>defaults</key><string>com.ztr.zisland</string>
-			<key>key</key><string>showBattery</string>
-			<key>PostNotification</key><string>com.ztr.zisland/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>label</key>
+			<string>Size scale</string>
+			<key>default</key>
+			<real>1.0</real>
+			<key>min</key>
+			<real>0.7</real>
+			<key>max</key>
+			<real>1.4</real>
+			<key>showValue</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zisland</string>
+			<key>key</key>
+			<string>sizeScale</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zisland/prefsChanged</string>
 		</dict>
 		<dict>
-			<key>cell</key><string>PSGroupCell</string>
-			<key>label</key><string>Size</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>label</key>
+			<string>Idle width</string>
+			<key>default</key>
+			<integer>126</integer>
+			<key>min</key>
+			<integer>90</integer>
+			<key>max</key>
+			<integer>180</integer>
+			<key>showValue</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zisland</string>
+			<key>key</key>
+			<string>pillWidth</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zisland/prefsChanged</string>
 		</dict>
 		<dict>
-			<key>cell</key><string>PSSliderCell</string>
-			<key>label</key><string>Pill width</string>
-			<key>default</key><real>126</real>
-			<key>min</key><real>90</real>
-			<key>max</key><real>200</real>
-			<key>showValue</key><true/>
-			<key>defaults</key><string>com.ztr.zisland</string>
-			<key>key</key><string>pillWidth</string>
-			<key>PostNotification</key><string>com.ztr.zisland/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>label</key>
+			<string>Position from top</string>
+			<key>default</key>
+			<integer>8</integer>
+			<key>min</key>
+			<integer>0</integer>
+			<key>max</key>
+			<integer>60</integer>
+			<key>showValue</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zisland</string>
+			<key>key</key>
+			<string>positionY</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zisland/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>label</key>
+			<string>Corner radius</string>
+			<key>default</key>
+			<integer>36</integer>
+			<key>min</key>
+			<integer>12</integer>
+			<key>max</key>
+			<integer>48</integer>
+			<key>showValue</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zisland</string>
+			<key>key</key>
+			<string>cornerRadius</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zisland/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Morph</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>label</key>
+			<string>Morph speed</string>
+			<key>default</key>
+			<real>1.0</real>
+			<key>min</key>
+			<real>0.5</real>
+			<key>max</key>
+			<real>2.0</real>
+			<key>showValue</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zisland</string>
+			<key>key</key>
+			<string>morphSpeed</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zisland/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>label</key>
+			<string>Spring bounce</string>
+			<key>default</key>
+			<real>0.5</real>
+			<key>min</key>
+			<real>0.0</real>
+			<key>max</key>
+			<real>1.0</real>
+			<key>showValue</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zisland</string>
+			<key>key</key>
+			<string>springBounce</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zisland/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>label</key>
+			<string>Auto-collapse (sec)</string>
+			<key>default</key>
+			<integer>5</integer>
+			<key>min</key>
+			<integer>2</integer>
+			<key>max</key>
+			<integer>15</integer>
+			<key>showValue</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zisland</string>
+			<key>key</key>
+			<string>autoCollapse</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zisland/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Activities</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Music activity</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zisland</string>
+			<key>key</key>
+			<string>showMusic</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zisland/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Charging alert</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zisland</string>
+			<key>key</key>
+			<string>chargingAlert</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zisland/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Low battery alert</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zisland</string>
+			<key>key</key>
+			<string>lowBatteryAlert</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zisland/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>label</key>
+			<string>Low battery threshold %</string>
+			<key>default</key>
+			<integer>20</integer>
+			<key>min</key>
+			<integer>5</integer>
+			<key>max</key>
+			<integer>50</integer>
+			<key>showValue</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zisland</string>
+			<key>key</key>
+			<string>lowThreshold</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zisland/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Idle Pill</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Show time in idle</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zisland</string>
+			<key>key</key>
+			<string>showTime</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zisland/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Show battery %</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zisland</string>
+			<key>key</key>
+			<string>showBattery</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zisland/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Interaction</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Tap to expand</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zisland</string>
+			<key>key</key>
+			<string>tapToExpand</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zisland/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Haptic on tap</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zisland</string>
+			<key>key</key>
+			<string>haptic</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zisland/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Appearance</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>label</key>
+			<string>Accent color</string>
+			<key>default</key>
+			<integer>1</integer>
+			<key>defaults</key>
+			<string>com.ztr.zisland</string>
+			<key>key</key>
+			<string>accentColor</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zisland/prefsChanged</string>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+				<integer>3</integer>
+				<integer>4</integer>
+			</array>
+			<key>validTitles</key>
+			<array>
+				<string>White</string>
+				<string>Green</string>
+				<string>Blue</string>
+				<string>Red</string>
+				<string>Gold</string>
+			</array>
 		</dict>
 	</array>
 </dict>
