@@ -1,0 +1,9 @@
+Package: com.ztr.zstandby
+Name: ZStandBy
+Version: 1.1.0
+Architecture: iphoneos-arm
+Description: StandBy clock when charging and locked, red night mode. By taym / ZTR.
+Maintainer: taym
+Author: taym
+Section: Tweaks
+Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)

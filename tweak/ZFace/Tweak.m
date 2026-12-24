@@ -82,6 +82,8 @@ id objc_msgSend(id self, SEL op, ...);
 @interface UIWindow : UIView
 - (void)setWindowLevel:(double)l;
 - (void)setRootViewController:(id)vc;
+- (id)windowScene;
+- (void)setWindowScene:(id)scene;
 @end
 @interface UIScreen : NSObject
 + (id)mainScreen;
@@ -109,6 +111,10 @@ id objc_msgSend(id self, SEL op, ...);
 @interface NSNotificationCenter : NSObject
 + (id)defaultCenter;
 - (void)addObserver:(id)o selector:(SEL)s name:(id)n object:(id)obj;
+@end
+@interface UIApplication : NSObject
++ (id)sharedApplication;
+- (id)keyWindow;
 @end
 @interface NSTimer : NSObject
 + (id)scheduledTimerWithTimeInterval:(double)ti target:(id)t selector:(SEL)s userInfo:(id)u repeats:(BOOL)r;
@@ -203,6 +209,7 @@ static void ZCreateInner(void) {
     if (gWindow) return;
     CGRect screen = [[UIScreen mainScreen] bounds];
     gWindow = [[UIWindow alloc] initWithFrame:CGRectMake((screen.size.width - 150) / 2.0, 14, 150, 52)];
+    @try { id kw = [[UIApplication sharedApplication] keyWindow]; if (kw) [gWindow setWindowScene:[kw windowScene]]; } @catch (id e) {}
     [gWindow setWindowLevel:10000.0];
     [gWindow setBackgroundColor:[UIColor blackColor]];
     [gWindow setUserInteractionEnabled:NO];

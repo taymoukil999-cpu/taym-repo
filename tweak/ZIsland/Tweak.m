@@ -81,6 +81,8 @@ id objc_msgSend(id self, SEL op, ...);
 @interface UIWindow : UIView
 - (void)setWindowLevel:(double)l;
 - (void)setRootViewController:(id)vc;
+- (id)windowScene;
+- (void)setWindowScene:(id)scene;
 @end
 @interface UIScreen : NSObject
 + (id)mainScreen;
@@ -97,6 +99,10 @@ id objc_msgSend(id self, SEL op, ...);
 @end
 @interface UITapGestureRecognizer : NSObject
 - (id)initWithTarget:(id)t action:(SEL)a;
+@end
+@interface UIApplication : NSObject
++ (id)sharedApplication;
+- (id)keyWindow;
 @end
 @interface NSTimer : NSObject
 + (id)scheduledTimerWithTimeInterval:(double)ti target:(id)t selector:(SEL)s userInfo:(id)u repeats:(BOOL)r;
@@ -337,6 +343,7 @@ static void ZICreateOverlayInner(void) {
     if (gWindow) { ZIUpdate(); return; }
     CGRect screen = [[UIScreen mainScreen] bounds];
     gWindow = [[UIWindow alloc] initWithFrame:screen];
+    @try { id kw = [[UIApplication sharedApplication] keyWindow]; if (kw) [gWindow setWindowScene:[kw windowScene]]; } @catch (id e) {}
     [gWindow setWindowLevel:10000.0]; // above Lock Screen, pill-sized window only
     [gWindow setBackgroundColor:[UIColor clearColor]];
     [gWindow setUserInteractionEnabled:YES];
