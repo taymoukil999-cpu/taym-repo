@@ -1,8 +1,8 @@
 Package: com.ztr.zpill
 Name: ZPill
-Version: 3.3.0
+Version: 3.3.1
 Architecture: iphoneos-arm
-Description: ZPill 3.3 still idle (no breathing), real reactions fixed (charging/volume/music notifications + polling), Test Reactions in Settings, flat black Apple Dynamic Island. All-in-one: smart pill + Dynamic Island + call island (incoming/ongoing/expanded/ended) + action Live Activities (volume, charger, music, silent, unlock, screenshot, Low Power, headphones). Deep Settings, taym defaults, test call, real call detection beta off by default. No DRM, all features unlocked. By taym / ZTR.
+Description: ZPill 3.3.1: false Screenshot on unlock fixed (clipboard flash was mislabelled as screenshot; now separate Copied, suppressed around unlock, screenshot debounced and never on unlock, unlock shows greeting only), reactions audit (detectors/queue no longer starved by idle stillness, stale queue drop, test reactions always show via same path, last-action diagnostics). All-in-one: smart pill + Dynamic Island + call island (incoming/ongoing/expanded/ended) + action Live Activities (volume, charger, music, silent, unlock, screenshot, Low Power, headphones). Deep Settings, taym defaults, test call, real call detection beta off by default. No DRM, all features unlocked. By taym / ZTR.
 Maintainer: taym
 Author: taym
 Section: Tweaks

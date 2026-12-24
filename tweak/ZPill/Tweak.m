@@ -374,8 +374,9 @@ static char gMusicTitle[128] = "";
 static double ZNow(void);
 BOOL gWindowReady(void);
 // action system: 0 none 1 volume 2 charging 3 unplugged 4 low 5 full
-// 6 music 7 silent 8 unlock 9 screenshot 10 lowpower 11 headphones
+// 6 music 7 silent 8 unlock 9 screenshot 10 lowpower 11 headphones 12 clipboard
 static int gAction = 0, gPendingAction = 0;
+static double gPendingAt = 0, gLastUnlockAt = 0, gLastShotAt = 0, gCreatedAt = 0;
 static double gActionUntil = 0, gVolume = -1, gLastVolume = -1;
 static BOOL gWasPlaying = NO, gWasFull = NO, gWasLowPower = NO, gSilentOn = NO;
 static char gLastTitle[128] = "";
@@ -386,8 +387,8 @@ static UILabel *gTrail = nil;
 static UIView *gBtnPrev = nil, *gBtnPlay = nil, *gBtnNext = nil;
 static double gTimerEnd = 0;
 static int ZActionPriority(int a) {
-    int base[12] = {0, 90, 80, 70, 100, 95, 60, 85, 50, 75, 85, 65};
-    int v = (a >= 0 && a < 12) ? base[a] : 0;
+    int base[13] = {0, 90, 80, 70, 100, 95, 60, 85, 50, 75, 85, 65, 40};
+    int v = (a >= 0 && a < 13) ? base[a] : 0;
     if (pPriority == 1 && a == 1) v = 110;
     if (pPriority == 2 && a == 6) v = 110;
     return v;
@@ -396,16 +397,18 @@ static void ZFireAction(int a) {
     double t = ZNow();
     if (gAction && t < gActionUntil && a != gAction &&
         ZActionPriority(a) <= ZActionPriority(gAction)) {
-        if (ZActionPriority(a) >= ZActionPriority(gPendingAction)) gPendingAction = a;
+        if (ZActionPriority(a) >= ZActionPriority(gPendingAction)) { gPendingAction = a; gPendingAt = t; }
         return;
     }
     gAction = a;
     gActionUntil = t + (a == 2 || a == 4 ? pActDuration + 1.8 : pActDuration);
     gLastSec = -1;
+    ZSaveNum("lastActionCode", a); // diagnostics: last reaction that fired
 }
 static void ZFireTestReaction(int which) {
     extern BOOL gWindowReady(void);
     if (!gWindowReady()) { gPendingTest = which; return; }
+    gAction = 0; gActionUntil = 0; gPendingAction = 0; // tests always show, same ZFireAction path as real detectors
     if (which == 0) { gAlertMode = 2; gAlertUntil = ZNow() + 4; ZFireAction(2); }
     else if (which == 1) { snprintf(gMusicTitle, sizeof(gMusicTitle), "Test Song"); gPlaying = YES; gTestMusicUntil = ZNow() + 6; ZFireAction(6); }
     else if (which == 2) { gVolume = 0.65; gLastVolume = 0.65; ZFireAction(1); }
@@ -863,7 +866,14 @@ static void ZCreateCallUI(id handler) {
     gLastSec = -1;
 }
 - (void)swipeUp:(id)g { ZHaptic(); gExpanded = NO; gActionUntil = 0; gAction = 0; }
-- (void)screenshotTaken:(id)n { if (pActScreenshot) { ZHaptic(); ZFireAction(9); } }
+- (void)screenshotTaken:(id)n {
+    double t = ZNow();
+    if (!pActScreenshot) return;
+    if (t - gLastShotAt < 2.0) return;            // debounce duplicates
+    if (gLastUnlockAt && t - gLastUnlockAt < 2.0) return; // never on unlock
+    if (gLocked) return;
+    gLastShotAt = t; ZHaptic(); ZFireAction(9);
+}
 - (void)routeChanged:(id)n { if (pActHeadphones) ZFireAction(11); }
 - (void)batteryChanged:(id)n {
     @try { UIDevice *d = [UIDevice currentDevice];
@@ -873,13 +883,16 @@ static void ZCreateCallUI(id handler) {
         if (ch && !gWasCharging && pChargeAlert) { ZFireAction(2); gAlertMode = 2; gAlertUntil = ZNow() + 4; }
         if (!ch && gWasCharging && pChargeAlert) ZFireAction(3);
         gCharging = ch; gWasCharging = ch;
-        if (st == 3 && pActFull) ZFireAction(5);
+        if (st == 3 && !gWasFull && pActFull) ZFireAction(5);
+        gWasFull = (st == 3);
     } @catch (id e) {}
 }
 - (void)volumeChanged:(id)n {
     @try { id info = [n userInfo];
         id v = info ? [info objectForKey:[NSString stringWithUTF8String:"AVSystemController_AudioVolumeNotificationParameter"]] : nil;
+        if (!v && info) v = [info objectForKey:[NSString stringWithUTF8String:"Volume"]];
         double nv = v ? [v doubleValue] : ZReadVolume();
+        if (nv < 0) nv = gVolume >= 0 ? gVolume : 0.5; // still react even if value unreadable
         if (nv >= 0 && pActVolume) { gVolume = nv; gLastVolume = nv; ZFireAction(1); }
     } @catch (id e) {}
 }
@@ -1021,15 +1034,21 @@ void ZUpdate(void) {
     if (gCallState == 3 && !gCallIsTest && ZNow() - gCallExpandAt > pAutoCollapse) ZSetCallState(2);
     [gWindow setHidden:NO];
     gTick++;
-    // zero idle drain: settled idle pill updates at ~2fps
-    if (!gCallState && !gExpanded && !(gAction && ZNow() < gActionUntil) && !gPlaying &&
-        gVW * gVW + gVH * gVH < 4 && (gTick % 15) != 0) return;
+    // 3.3.1: detectors + queue run EVERY tick below; only layout is skipped
+    // when settled idle (stillness return further down). The old early
+    // return here starved volume polling (tick%3) and queue advance.
     if (pClipboard && (gTick % 60) == 0) @try {
         Class pc = objc_getClass("UIPasteboard");
         id pb = pc ? objc_msgSend((id)pc, sel_registerName("generalPasteboard")) : nil;
         if (pb && [pb respondsToSelector:sel_registerName("changeCount")]) {
             long long cc = (long long)objc_msgSend(pb, sel_registerName("changeCount"));
-            if (gPasteCount >= 0 && cc != gPasteCount) ZFireAction(9);
+            double ct = ZNow();
+            // Clipboard is action 12 "Copied" — NEVER the screenshot action.
+            // Pasteboard changeCount often changes around unlock (Handoff sync),
+            // which was the false "Screenshot" on unlock. Resync silently then.
+            if (gPasteCount >= 0 && cc != gPasteCount && !gLocked &&
+                ct - gCreatedAt > 5 && (!gLastUnlockAt || ct - gLastUnlockAt > 3))
+                ZFireAction(12);
             gPasteCount = cc;
         }
     } @catch (id e) {}
@@ -1048,6 +1067,7 @@ void ZUpdate(void) {
         gTimerEnd = 0; ZFireAction(5);
     }
     // action queue advance
+    if (gPendingAction && t - gPendingAt > 6) gPendingAction = 0; // stale, drop
     if (gAction && t >= gActionUntil) {
         gAction = 0;
         if (gPendingAction) { int pa = gPendingAction; gPendingAction = 0; ZFireAction(pa); }
@@ -1065,7 +1085,11 @@ void ZUpdate(void) {
                 if (gWasLocked && !locked) {
                     gUnlocks++;
                     ZSaveNum("unlockCount", (double)gUnlocks);
-                    if (pActUnlock) ZFireAction(8);
+                    gLastUnlockAt = ZNow();
+                    gPasteCount = -1; // resync pasteboard silently, no false alert
+                    if (gPendingAction == 9 || gPendingAction == 12) gPendingAction = 0;
+                    if (gAction == 9 || gAction == 12) { gAction = 0; gActionUntil = 0; }
+                    if (pActUnlock) ZFireAction(8); // greeting/time only
                 }
                 gLocked = locked; gWasLocked = locked;
             }
@@ -1371,6 +1395,7 @@ void ZUpdate(void) {
                 break;
             }
             case 9: snprintf(buf, sizeof(buf), "Screenshot"); break;
+            case 12: snprintf(buf, sizeof(buf), "Copied"); break;
             case 10: snprintf(buf, sizeof(buf), "%s", gWasLowPower ? "Low Power On" : "Low Power Off"); break;
             case 11: snprintf(buf, sizeof(buf), "Audio Connected"); break;
             default: break;
@@ -1388,6 +1413,7 @@ static void ZCreateInner(void);
 static void ZCreate(void *ctx) { (void)ctx; @try { ZCreateInner(); } @catch (id e) { gWindow = nil; } }
 static void ZCreateInner(void) {
     if (gWindow) return;
+    gCreatedAt = ZNow();
     ZLoadPrefs();
     gMode = pMode;
     gUnlocks = (long long)ZPrefNum("unlockCount", 0);
