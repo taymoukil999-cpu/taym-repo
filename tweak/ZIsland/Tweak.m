@@ -62,6 +62,7 @@ id objc_msgSend(id self, SEL op, ...);
 - (void)setHidden:(BOOL)h;
 - (void)setAlpha:(CGFloat)a;
 - (void)addSubview:(id)v;
+- (void)addGestureRecognizer:(id)g;
 - (id)layer;
 @end
 @interface UILabel : UIView
@@ -75,6 +76,7 @@ id objc_msgSend(id self, SEL op, ...);
 @end
 @interface UIViewController : NSObject
 - (id)view;
+- (void)setView:(id)v;
 @end
 @interface UIWindow : UIView
 - (void)setWindowLevel:(double)l;
@@ -89,6 +91,12 @@ id objc_msgSend(id self, SEL op, ...);
 - (void)setBatteryMonitoringEnabled:(BOOL)e;
 - (float)batteryLevel;
 - (NSInteger)batteryState; // 0 unknown, 1 unplugged, 2 charging, 3 full
+@end
+@interface NSDictionary : NSObject
+- (id)objectForKey:(id)k;
+@end
+@interface UITapGestureRecognizer : NSObject
+- (id)initWithTarget:(id)t action:(SEL)a;
 @end
 @interface NSTimer : NSObject
 + (id)scheduledTimerWithTimeInterval:(double)ti target:(id)t selector:(SEL)s userInfo:(id)u repeats:(BOOL)r;
@@ -161,6 +169,9 @@ static double gCurW = 112, gCurH = 30, gVelW = 0, gVelH = 0, gTick = 0, gExpandU
 static int gLastState = 0;
 static UIView *gArt = nil;
 static UIView *gBattFill = nil;
+static UILabel *gSubLabel = nil;
+static UILabel *gControlsLabel = nil;
+static double gManualUntil = 0, gPillX = 0, gPillY = 8;
 
 static BOOL ZIMusicPlaying(void) {
     if (!gShowMusic) return NO;
@@ -199,13 +210,15 @@ static void ZIUpdate(void) {
         gLastState = curState;
         if (curState == 2 || curState == 3) gExpandUntil = gTick + 4.0; // alert, then compact
     }
-    BOOL expanded = (curState == 2 || curState == 3) && gTick < gExpandUntil;
+    BOOL alertExpanded = (curState == 2 || curState == 3) && gTick < gExpandUntil;
+    BOOL musicExpanded = music && gTick < gManualUntil;
+    BOOL expanded = alertExpanded || musicExpanded;
     BOOL compact = !expanded && curState != 0;
 
     // Apple proportions scaled to this screen: idle ~112x30,
     // compact activity ~196x34, expanded alert ~300x62 (not full width).
-    double targetW = expanded ? 300 : (compact ? 196 : (gPillWidth > 112 ? 112 : gPillWidth));
-    double targetH = expanded ? 62 : (compact ? 34 : 30);
+    double targetW = musicExpanded ? 330 : (expanded ? 300 : (compact ? 196 : (gPillWidth > 112 ? 112 : gPillWidth)));
+    double targetH = musicExpanded ? 104 : (expanded ? 62 : (compact ? 34 : 30));
     if (targetW > screen.size.width - 72) targetW = screen.size.width - 72;
     // damped spring with slight overshoot, like the real Island
     double dt = 0.016, stiff = 210, damp = 21;
@@ -214,8 +227,9 @@ static void ZIUpdate(void) {
     gCurW += gVelW * dt; gCurH += gVelH * dt;
 
     CGFloat w = (CGFloat)gCurW, h = (CGFloat)gCurH;
-    [gPill setFrame:CGRectMake((screen.size.width - w) / 2.0, 8, w, h)];
-    [[gPill layer] setCornerRadius:h / 2.0];
+    gPillX = (screen.size.width - w) / 2.0; gPillY = 8;
+    [gPill setFrame:CGRectMake(gPillX, gPillY, w, h)];
+    [[gPill layer] setCornerRadius:musicExpanded ? 32 : h / 2.0];
     double prog = (gCurH - 30) / 32.0; if (prog < 0) prog = 0; if (prog > 1) prog = 1;
 
     [gCameraDot setHidden:curState != 0];
@@ -225,13 +239,31 @@ static void ZIUpdate(void) {
     time_t now = time(0);
     struct tm *lt = localtime(&now);
     char buf[64];
-    if (music) snprintf(buf, sizeof(buf), "Music");
+    if (music) {
+        snprintf(buf, sizeof(buf), "Music");
+        @try {
+            Class mc = objc_getClass("SBMediaController");
+            id ctrl = mc ? objc_msgSend((id)mc, sel_registerName("sharedInstance")) : nil;
+            id info = nil;
+            if (ctrl && [ctrl respondsToSelector:sel_registerName("nowPlayingInfo")])
+                info = objc_msgSend(ctrl, sel_registerName("nowPlayingInfo"));
+            if (info) {
+                id t = [info objectForKey:[NSString stringWithUTF8String:"kMRMediaRemoteNowPlayingInfoTitle"]];
+                if (!t) t = [info objectForKey:[NSString stringWithUTF8String:"title"]];
+                if (t) {
+                    const char *(*utfFn)(id, SEL) = (const char *(*)(id, SEL))objc_msgSend;
+                    const char *utf = utfFn(t, sel_registerName("UTF8String"));
+                    if (utf && utf[0]) snprintf(buf, sizeof(buf), "%s", utf);
+                }
+            }
+        } @catch (id e) {}
+    }
     else if (charging) snprintf(buf, sizeof(buf), "Charging");
     else if (low) snprintf(buf, sizeof(buf), "Low battery");
     else snprintf(buf, sizeof(buf), "%02d:%02d", lt->tm_hour, lt->tm_min);
     [gLeftLabel setText:[NSString stringWithUTF8String:buf]];
     [gLeftLabel setAlpha:(CGFloat)(curState ? 1 : 0)];
-    [gLeftLabel setFrame:CGRectMake(expanded ? 58 : 34, (h - 20) / 2.0, w - 130, 20)];
+    [gLeftLabel setFrame:CGRectMake(musicExpanded ? 82 : (expanded ? 58 : 34), musicExpanded ? 20 : (h - 20) / 2.0, w - 130, 20)];
 
     if (gShowBattery && level >= 0) snprintf(buf, sizeof(buf), "%d%%", (int)(level * 100 + 0.5f));
     else snprintf(buf, sizeof(buf), "%02d:%02d", lt->tm_hour, lt->tm_min);
@@ -239,11 +271,18 @@ static void ZIUpdate(void) {
     [gRightLabel setAlpha:(CGFloat)prog];
     [gRightLabel setFrame:CGRectMake(w - 76, (h - 20) / 2.0, 58, 20)];
 
+    [gSubLabel setHidden:!musicExpanded];
+    [gSubLabel setAlpha:(CGFloat)prog];
+    [gSubLabel setFrame:CGRectMake(82, 42, w - 110, 18)];
+    [gControlsLabel setHidden:!musicExpanded];
+    [gControlsLabel setAlpha:(CGFloat)prog];
+    [gControlsLabel setFrame:CGRectMake(82, h - 34, w - 110, 26)];
+
     // artwork / status disc, grows with the island
-    double art = expanded ? 40 : 22;
+    double art = musicExpanded ? 54 : (expanded ? 40 : 22);
     [gArt setHidden:curState == 0];
-    [gArt setFrame:CGRectMake(11, (h - art) / 2.0, art, art)];
-    [[gArt layer] setCornerRadius:art / 2.0];
+    [gArt setFrame:CGRectMake(14, musicExpanded ? 16 : (h - art) / 2.0, art, art)];
+    [[gArt layer] setCornerRadius:musicExpanded ? 14 : art / 2.0];
     [gArt setBackgroundColor: music ? [UIColor colorWithRed:0.98 green:0.25 blue:0.35 alpha:1]
         : (low ? [UIColor colorWithRed:1 green:0.23 blue:0.19 alpha:1]
                : [UIColor colorWithRed:0.2 green:0.78 blue:0.35 alpha:1])];
@@ -268,11 +307,24 @@ static void ZIUpdate(void) {
     }
 }
 
+@interface ZIslandRootView : UIView
+- (id)hitTest:(CGPoint)point withEvent:(id)event;
+@end
+@implementation ZIslandRootView
+- (id)hitTest:(CGPoint)point withEvent:(id)event {
+    (void)event;
+    if (point.x >= gPillX && point.x <= gPillX + gCurW &&
+        point.y >= gPillY && point.y <= gPillY + gCurH) return gPill;
+    return nil;
+}
+@end
 @interface ZIslandTicker : NSObject
+- (void)tap:(id)g;
 - (void)tick:(id)timer;
 @end
 @implementation ZIslandTicker
 - (void)tick:(id)timer { @try { ZIUpdate(); } @catch (id e) {} }
+- (void)tap:(id)g { (void)g; gManualUntil = (gTick < gManualUntil) ? 0 : gTick + 6.0; }
 @end
 
 static void ZICreateOverlayInner(void);
@@ -286,15 +338,16 @@ static void ZICreateOverlayInner(void) {
     gWindow = [[UIWindow alloc] initWithFrame:screen];
     [gWindow setWindowLevel:1999.0];
     [gWindow setBackgroundColor:[UIColor clearColor]];
-    [gWindow setUserInteractionEnabled:NO];
+    [gWindow setUserInteractionEnabled:YES];
     UIViewController *vc = [[UIViewController alloc] init];
-    [[vc view] setBackgroundColor:[UIColor clearColor]];
-    [[vc view] setUserInteractionEnabled:NO];
+    ZIslandRootView *root = [[ZIslandRootView alloc] initWithFrame:screen];
+    [root setBackgroundColor:[UIColor clearColor]];
+    [vc setView:root];
     [gWindow setRootViewController:vc];
 
     gPill = [[UIView alloc] initWithFrame:CGRectMake(0, 11, 126, 34)];
     [gPill setBackgroundColor:[UIColor blackColor]];
-    [gPill setUserInteractionEnabled:NO];
+    [gPill setUserInteractionEnabled:YES];
     [[gPill layer] setMasksToBounds:YES];
     [[gPill layer] setCornerRadius:17];
 
@@ -314,6 +367,16 @@ static void ZICreateOverlayInner(void) {
     [gRightLabel setTextAlignment:2];
     [gPill addSubview:gRightLabel];
 
+    gSubLabel = [[UILabel alloc] initWithFrame:CGRectMake(82, 42, 200, 18)];
+    [gSubLabel setText:[NSString stringWithUTF8String:"Now Playing"]];
+    [gSubLabel setTextColor:[UIColor colorWithRed:0.62 green:0.62 blue:0.66 alpha:1]];
+    [gSubLabel setFont:[UIFont systemFontOfSize:12 weight:0.2]];
+    [gPill addSubview:gSubLabel];
+    gControlsLabel = [[UILabel alloc] initWithFrame:CGRectMake(82, 70, 200, 26)];
+    [gControlsLabel setText:[NSString stringWithUTF8String:"⏮    ⏸    ⏭"]];
+    [gControlsLabel setTextColor:[UIColor whiteColor]];
+    [gControlsLabel setFont:[UIFont systemFontOfSize:20 weight:0.3]];
+    [gPill addSubview:gControlsLabel];
     gArt = [[UIView alloc] initWithFrame:CGRectMake(11, 4, 22, 22)];
     [[gArt layer] setMasksToBounds:YES];
     [gPill addSubview:gArt];
@@ -333,6 +396,8 @@ static void ZICreateOverlayInner(void) {
     ZIUpdate();
     static ZIslandTicker *ticker = nil;
     ticker = [[ZIslandTicker alloc] init];
+    UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:ticker action:sel_registerName("tap:")];
+    [gPill addGestureRecognizer:tap];
     [NSTimer scheduledTimerWithTimeInterval:0.016 target:ticker
                                    selector:sel_registerName("tick:")
                                    userInfo:nil repeats:YES];

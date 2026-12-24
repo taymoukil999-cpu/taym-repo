@@ -1,30 +1,30 @@
 Package: com.ztr.zisland
-Version: 1.1.0
+Version: 1.2.0
 Architecture: iphoneos-arm64
 Maintainer: taym
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
 Conflicts: com.ztr.znotch
-Filename: debs/com.ztr.zisland_1.1.0_iphoneos-arm64.deb
-Size: 7844
-MD5sum: 88b2d4aebf09322a17f5658f92503503
-SHA1: 66b66e8b408e2d9a04a3a65ee402d06c5f491326
-SHA256: f9aa552ccd789c83f73ffc4df66b0ce3c44771e8c4288a0d9a462690a3729be8
+Filename: debs/com.ztr.zisland_1.2.0_iphoneos-arm64.deb
+Size: 9108
+MD5sum: f63258c764946d4f665069496d0927ca
+SHA1: e27f2d07a7c7b657631bc456a6b088641e954ab1
+SHA256: 85fdb4319cb17b5ae9c9c70a10c908dabd16b989993511dcbc99b56e9050251b
 Section: Tweaks
 Description: Free Dynamic Island for home-button iPhones. Pill expands for music, charging and low battery, with time and battery %. Settings > ZIsland. By taym / ZTR.
 Author: taym
 Name: ZIsland
 
 Package: com.ztr.zisland
-Version: 1.1.0
+Version: 1.2.0
 Architecture: iphoneos-arm
 Maintainer: taym
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
 Conflicts: com.ztr.znotch
-Filename: debs/com.ztr.zisland_1.1.0_iphoneos-arm.deb
-Size: 7800
-MD5sum: 58a904c07b19d32c43b5208100c64f98
-SHA1: 6b7d8fafb596e8ead6a875458ddef0db85df8e3e
-SHA256: 11d672833c49606eefa3862c07a0707fd58ab1fc7f0a7f419ac71112eef77417
+Filename: debs/com.ztr.zisland_1.2.0_iphoneos-arm.deb
+Size: 9092
+MD5sum: de946bb3264d0c68eabb5e45c9082982
+SHA1: 13d9737ef336379293247579498060c94545bf28
+SHA256: 4a24519c1feeaa22c8c68a75d1c675dafbdad3941db9cf222d8dc5004c04cdef
 Section: Tweaks
 Description: Free Dynamic Island for home-button iPhones. Pill expands for music, charging and low battery, with time and battery %. Settings > ZIsland. By taym / ZTR.
 Author: taym
@@ -37,10 +37,10 @@ Maintainer: taym
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
 Conflicts: com.ztr.zisland
 Filename: debs/com.ztr.znotch_1.0.1_iphoneos-arm64.deb
-Size: 6672
-MD5sum: 2e765ee4aeef1e33a6133bef25805867
-SHA1: 7bc48f8702551245291a3f7bd946d89eed6d68ba
-SHA256: b38f521e00c05fa52ae4865bdccb08e33d820dd4c65da608f5e069c4013b980b
+Size: 6676
+MD5sum: a0b6211804aae7a22411d4ddff9ac908
+SHA1: 116a22fd59a227eb2b46370eca877ad68ba3b2c1
+SHA256: 079f6fc0a2ab67bb202f0eb15986d96c94bf5e9f901bb07fe8c7378d91379ba4
 Section: Tweaks
 Description: Free fake notch for home-button iPhones. Black notch overlay with camera dot, speaker slit and time inside. Settings > ZNotch. By taym / ZTR.
 Author: taym
@@ -53,10 +53,10 @@ Maintainer: taym
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
 Conflicts: com.ztr.zisland
 Filename: debs/com.ztr.znotch_1.0.1_iphoneos-arm.deb
-Size: 6644
-MD5sum: 146f2f28d8c1d24f4ab4306c415c2495
-SHA1: b9701beb0713d46ecb91fca83d9c205f75b621eb
-SHA256: 24d23ec2b0aaee706bfa4e592fb0b3f9e214a06d9a909b19b1319f8f0d6cf9a7
+Size: 6640
+MD5sum: 9ad499244147445802d909999f2d6a05
+SHA1: e0ea47814963ba927e3b0cfcc47d618b3189112a
+SHA256: 7f25bc729f888e36868bde59e149749f6ac2a55f2e8d137358f84aadd8bd400b
 Section: Tweaks
 Description: Free fake notch for home-button iPhones. Black notch overlay with camera dot, speaker slit and time inside. Settings > ZNotch. By taym / ZTR.
 Author: taym
