@@ -1,8 +1,8 @@
 Package: com.ztr.zstandby
 Name: ZStandBy
-Version: 4.0.0
+Version: 5.0.0
 Architecture: iphoneos-arm
-Description: Forced-landscape StandBy clock, battery + seconds rings, time-to-full estimate, red night mode. By taym / ZTR.
+Description: ZStandBy 5.0 by taym / ZTR. Forced-landscape StandBy, battery + seconds rings, time-to-full, deep Settings customization.
 Maintainer: taym
 Author: taym
 Section: Tweaks

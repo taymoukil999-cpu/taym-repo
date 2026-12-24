@@ -4,55 +4,256 @@
 <dict>
 	<key>entry</key>
 	<dict>
-		<key>cell</key><string>PSLinkCell</string>
-		<key>label</key><string>ZStandBy</string>
+		<key>cell</key>
+		<string>PSLinkCell</string>
+		<key>label</key>
+		<string>ZStandBy</string>
 	</dict>
-	<key>title</key><string>ZStandBy</string>
+	<key>title</key>
+	<string>ZStandBy</string>
 	<key>items</key>
 	<array>
 		<dict>
-			<key>cell</key><string>PSGroupCell</string>
-			<key>label</key><string>ZStandBy by taym / ZTR</string>
-			<key>footerText</key><string>Free Dynamic Island. Expands for music, charging and low battery. Changes apply live.</string>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>ZStandBy by taym / ZTR</string>
+			<key>footerText</key>
+			<string>StandBy while charging + locked. All changes apply live, no respring needed.</string>
 		</dict>
 		<dict>
-			<key>cell</key><string>PSSwitchCell</string>
-			<key>label</key><string>Enabled</string>
-			<key>default</key><true/>
-			<key>defaults</key><string>com.ztr.zstandby</string>
-			<key>key</key><string>enabled</string>
-			<key>PostNotification</key><string>com.ztr.zstandby/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Enabled</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zstandby</string>
+			<key>key</key>
+			<string>enabled</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zstandby/prefsChanged</string>
 		</dict>
 		<dict>
-			<key>cell</key><string>PSSwitchCell</string>
-			<key>label</key><string>Expand for music</string>
-			<key>default</key><true/>
-			<key>defaults</key><string>com.ztr.zstandby</string>
-			<key>key</key><string>showMusic</string>
-			<key>PostNotification</key><string>com.ztr.zstandby/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Only while charging</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zstandby</string>
+			<key>key</key>
+			<string>chargingOnly</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zstandby/prefsChanged</string>
 		</dict>
 		<dict>
-			<key>cell</key><string>PSSwitchCell</string>
-			<key>label</key><string>Show battery %</string>
-			<key>default</key><true/>
-			<key>defaults</key><string>com.ztr.zstandby</string>
-			<key>key</key><string>showBattery</string>
-			<key>PostNotification</key><string>com.ztr.zstandby/prefsChanged</string>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Clock</string>
 		</dict>
 		<dict>
-			<key>cell</key><string>PSGroupCell</string>
-			<key>label</key><string>Size</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>label</key>
+			<string>Clock size</string>
+			<key>default</key>
+			<real>1.0</real>
+			<key>min</key>
+			<real>0.7</real>
+			<key>max</key>
+			<real>1.25</real>
+			<key>showValue</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zstandby</string>
+			<key>key</key>
+			<string>clockSize</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zstandby/prefsChanged</string>
 		</dict>
 		<dict>
-			<key>cell</key><string>PSSliderCell</string>
-			<key>label</key><string>Pill width</string>
-			<key>default</key><real>126</real>
-			<key>min</key><real>90</real>
-			<key>max</key><real>200</real>
-			<key>showValue</key><true/>
-			<key>defaults</key><string>com.ztr.zstandby</string>
-			<key>key</key><string>pillWidth</string>
-			<key>PostNotification</key><string>com.ztr.zstandby/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Week day dots</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zstandby</string>
+			<key>key</key>
+			<string>weekDots</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zstandby/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Battery</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>label</key>
+			<string>Ring color</string>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+				<integer>3</integer>
+				<integer>4</integer>
+			</array>
+			<key>validTitles</key>
+			<array>
+				<string>Green</string>
+				<string>Blue</string>
+				<string>Gold</string>
+				<string>Pink</string>
+				<string>White</string>
+			</array>
+			<key>defaults</key>
+			<string>com.ztr.zstandby</string>
+			<key>key</key>
+			<string>ringColor</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zstandby/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Seconds ring</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zstandby</string>
+			<key>key</key>
+			<string>secondsRing</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zstandby/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Time to full charge</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zstandby</string>
+			<key>key</key>
+			<string>timeToFull</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zstandby/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Night Mode</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Red night mode</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zstandby</string>
+			<key>key</key>
+			<string>nightMode</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zstandby/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>label</key>
+			<string>Night starts (hour)</string>
+			<key>default</key>
+			<real>22.0</real>
+			<key>min</key>
+			<real>18.0</real>
+			<key>max</key>
+			<real>23.0</real>
+			<key>showValue</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zstandby</string>
+			<key>key</key>
+			<string>nightStart</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zstandby/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>label</key>
+			<string>Night ends (hour)</string>
+			<key>default</key>
+			<real>7.0</real>
+			<key>min</key>
+			<real>4.0</real>
+			<key>max</key>
+			<real>10.0</real>
+			<key>showValue</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zstandby</string>
+			<key>key</key>
+			<string>nightEnd</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zstandby/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Burn-in Protection</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Slow drift</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zstandby</string>
+			<key>key</key>
+			<string>drift</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zstandby/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>label</key>
+			<string>Drift amount</string>
+			<key>default</key>
+			<real>4.0</real>
+			<key>min</key>
+			<real>0.0</real>
+			<key>max</key>
+			<real>10.0</real>
+			<key>showValue</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.zstandby</string>
+			<key>key</key>
+			<string>driftAmount</string>
+			<key>PostNotification</key>
+			<string>com.ztr.zstandby/prefsChanged</string>
 		</dict>
 	</array>
 </dict>

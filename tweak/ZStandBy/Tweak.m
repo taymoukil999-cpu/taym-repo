@@ -58,6 +58,7 @@ int snprintf(char *, unsigned long, const char *, ...);
 @end
 @interface NSNumber : NSObject
 - (BOOL)boolValue;
+- (double)doubleValue;
 @end
 @interface UIColor : NSObject
 + (id)blackColor;
@@ -80,6 +81,7 @@ int snprintf(char *, unsigned long, const char *, ...);
 - (void)setLineWidth:(CGFloat)w;
 - (void)setLineCap:(id)c;
 - (void)setStrokeEnd:(CGFloat)e;
+- (void)setOpacity:(float)o;
 - (void)setShadowColor:(void *)c;
 - (void)setShadowOpacity:(float)o;
 - (void)setShadowRadius:(CGFloat)r;
@@ -163,13 +165,30 @@ void dispatch_after_f(long long when, void *queue, void *context, dispatch_funct
 #define kCFStringEncodingUTF8 0x08000100U
 static CFStringRef ZIStr(const char *s) { return CFStringCreateWithCString(0, s, kCFStringEncodingUTF8); }
 
-static BOOL gEnabled = YES;
-static void ZLoadPrefs(void) {
-    CFStringRef d = ZIStr("com.ztr.zstandby");
-    CFStringRef k = ZIStr("enabled");
-    CFTypeRef v = CFPreferencesCopyAppValue(k, d);
-    if (v) { gEnabled = [(__bridge NSNumber *)v boolValue]; CFRelease(v); }
+static BOOL gEnabled = YES, gNightMode = YES, gDrift = YES, gSecRing = YES;
+static BOOL gTimeToFull = YES, gWeekDots = YES, gChargingOnly = YES;
+static double gClockScale = 1, gDriftAmt = 4, gNightStart = 22, gNightEnd = 7;
+static int gRingColor = 0;
+static double ZPrefD(const char *key, double def, double lo, double hi) {
+    CFStringRef d = ZIStr("com.ztr.zstandby"), k = ZIStr(key);
+    CFTypeRef v = CFPreferencesCopyAppValue(k, d); double r = def;
+    if (v) { r = [(__bridge NSNumber *)v doubleValue]; CFRelease(v); }
     CFRelease(k); CFRelease(d);
+    return r < lo ? lo : (r > hi ? hi : r);
+}
+static void ZLoadPrefs(void) {
+    gEnabled = ZPrefD("enabled", 1, 0, 1) > 0.5;
+    gNightMode = ZPrefD("nightMode", 1, 0, 1) > 0.5;
+    gDrift = ZPrefD("drift", 1, 0, 1) > 0.5;
+    gSecRing = ZPrefD("secondsRing", 1, 0, 1) > 0.5;
+    gTimeToFull = ZPrefD("timeToFull", 1, 0, 1) > 0.5;
+    gWeekDots = ZPrefD("weekDots", 1, 0, 1) > 0.5;
+    gChargingOnly = ZPrefD("chargingOnly", 1, 0, 1) > 0.5;
+    gClockScale = ZPrefD("clockSize", 1, 0.7, 1.25);
+    gDriftAmt = ZPrefD("driftAmount", 4, 0, 10);
+    gNightStart = ZPrefD("nightStart", 22, 18, 23);
+    gNightEnd = ZPrefD("nightEnd", 7, 4, 10);
+    gRingColor = (int)ZPrefD("ringColor", 0, 0, 4);
 }
 static void ZPrefsChanged(const void *c, void *o, CFStringRef n, const void *ob, const void *u) {
     (void)c;(void)o;(void)n;(void)ob;(void)u; ZLoadPrefs();
@@ -196,7 +215,16 @@ static id ZColor(CGFloat r, CGFloat g, CGFloat b, CGFloat a) {
     return [UIColor colorWithRed:r green:g blue:b alpha:a];
 }
 static id ZPrimary(void) { return gNight ? ZColor(1, 0.23, 0.19, 1) : [UIColor whiteColor]; }
-static id ZAccent(void) { return gNight ? ZColor(1, 0.35, 0.25, 1) : ZColor(0.2, 0.82, 0.4, 1); }
+static id ZAccent(void) {
+    if (gNight) return ZColor(1, 0.35, 0.25, 1);
+    switch (gRingColor) {
+        case 1: return ZColor(0.04, 0.52, 1, 1);
+        case 2: return ZColor(1, 0.8, 0.25, 1);
+        case 3: return ZColor(1, 0.45, 0.75, 1);
+        case 4: return [UIColor whiteColor];
+        default: return ZColor(0.2, 0.82, 0.4, 1);
+    }
+}
 
 static CAShapeLayer *ZRing(CGPoint c, CGFloat radius, CGFloat width, id color, CGFloat alpha) {
     CAShapeLayer *l = [CAShapeLayer layer];
@@ -307,7 +335,7 @@ static void ZUpdate(void) {
     [dev setBatteryMonitoringEnabled:YES];
     NSInteger bst = [dev batteryState];
     BOOL charging = (bst == 2 || bst == 3);
-    BOOL visible = gEnabled && charging && gLocked;
+    BOOL visible = gEnabled && (charging || !gChargingOnly) && gLocked;
     [gWindow setHidden:!visible];
     if (!visible) { gWasVisible = NO; return; }
     if (!gWasVisible) { gWasVisible = YES; gAppear = 0; gRingShown = 0; }
@@ -331,14 +359,16 @@ static void ZUpdate(void) {
     time_t now = (time_t)tv.tv_sec;
     struct tm *lt = localtime(&now);
     double frac = lt->tm_sec + tv.tv_usec / 1000000.0;
-    BOOL night = (lt->tm_hour >= 22 || lt->tm_hour < 7);
-    if (night != gNight) { gNight = night; ZApplyColors(); }
+    BOOL night = gNightMode && (lt->tm_hour >= (int)gNightStart || lt->tm_hour < (int)gNightEnd);
+    static int lastRingColor = -1;
+    if (night != gNight || gRingColor != lastRingColor) { gNight = night; lastRingColor = gRingColor; ZApplyColors(); }
 
     if (lt->tm_sec != gLastSec) {
         gLastSec = lt->tm_sec;
         char buf[96];
         snprintf(buf, sizeof(buf), "%d:%02d", lt->tm_hour % 12 ? lt->tm_hour % 12 : 12, lt->tm_min);
         [gTime setText:[NSString stringWithUTF8String:buf]];
+        [gTime setFont:[UIFont monospacedDigitSystemFontOfSize:138 * gClockScale weight:0.62]];
         const char *days[7] = {"Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"};
         const char *mons[12] = {"January","February","March","April","May","June","July","August","September","October","November","December"};
         snprintf(buf, sizeof(buf), "%s, %s %d", days[lt->tm_wday], mons[lt->tm_mon], lt->tm_mday);
@@ -349,6 +379,8 @@ static void ZUpdate(void) {
         const char *letters[7] = {"M","T","W","T","F","S","S"};
         int today = (lt->tm_wday + 6) % 7;
         for (int i = 0; i < 7; i++) {
+            [gDots[i] setHidden:!gWeekDots];
+            [gDotLabels[i] setHidden:!gWeekDots];
             BOOL isToday = (i == today);
             [gDots[i] setBackgroundColor:isToday ? ZPrimary()
                 : (gNight ? ZColor(1,0.2,0.15,0.16) : ZColor(1,1,1,0.12))];
@@ -363,6 +395,7 @@ static void ZUpdate(void) {
             snprintf(buf, sizeof(buf), "%d%%", pct);
             [gPct setText:[NSString stringWithUTF8String:buf]];
             [gCharge setText:[NSString stringWithUTF8String:(bst == 3 ? "Fully Charged" : "Charging")]];
+            [gFull setHidden:!gTimeToFull];
             if (bst == 3 || pct >= 100) {
                 [gFull setText:[NSString stringWithUTF8String:"Battery full"]];
                 gChgStartLvl = -1;
@@ -385,8 +418,8 @@ static void ZUpdate(void) {
     // ---- animations (10 fps, battery friendly) ----
     gAppear += (1 - gAppear) * 0.10;                    // springy appear
     double ease = 1 - (1 - gAppear) * (1 - gAppear);
-    double driftX = sin(tv.tv_sec / 47.0) * 4;          // burn-in drift
-    double driftY = cos(tv.tv_sec / 61.0) * 3;
+    double driftX = gDrift ? sin(tv.tv_sec / 47.0) * gDriftAmt : 0;
+    double driftY = gDrift ? cos(tv.tv_sec / 61.0) * gDriftAmt * 0.75 : 0;
     [gInner setAlpha:ease];
     [gInner setCenter:CGPointMake(LW/2 + driftX, LH/2 + driftY)];
     CGFloat scale = 0.94 + 0.06 * ease;
@@ -402,6 +435,8 @@ static void ZUpdate(void) {
     double target = lvl >= 0 ? lvl : 0;
     gRingShown += (target - gRingShown) * 0.07;          // smooth battery ring
     [gRingBatt setStrokeEnd:gRingShown];
+    [gRingSec setOpacity:gSecRing ? 1 : 0];
+    [gRingSecTrack setOpacity:gSecRing ? 1 : 0];
     [gRingSec setStrokeEnd:frac / 60.0];                 // smooth seconds sweep
     [gRingBatt setShadowOpacity:(float)(0.45 + 0.3 * sin(frac * 3.14159265))]; // glow pulse
 }
