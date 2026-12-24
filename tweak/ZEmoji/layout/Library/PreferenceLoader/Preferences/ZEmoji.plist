@@ -15,9 +15,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>40 original drawn faces. Tap = copy unicode emoji (shows in any chat). Long-press = copy the drawn face as image. Honest: not a system emoji-font replacement; apps render unicode with Apple emoji.</string>
+			<string>Safe Mode fix: nothing is created at startup. Open the panel with the toggle below; floating button is off by default. 40 original drawn faces, tap = copy unicode, long-press = copy drawn image. Noto emoji replacement: NOT included and no fake toggle — Google Noto Color Emoji is CBDT format while iOS uses sbix, so the raw font will not render on iOS; a converted sbix font plus EmojiFontManager is the real route (see repo README).</string>
 			<key>label</key>
-			<string>ZEmoji 1.0 by taym / ZTR</string>
+			<string>ZEmoji 1.1 by taym / ZTR</string>
 		</dict>
 		<dict>
 			<key>PostNotification</key>
@@ -53,13 +53,13 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>default</key>
-			<true/>
+			<false/>
 			<key>defaults</key>
 			<string>com.ztr.zemoji</string>
 			<key>key</key>
 			<string>floatingButton</string>
 			<key>label</key>
-			<string>Floating button</string>
+			<string>Floating button (off = safest)</string>
 		</dict>
 		<dict>
 			<key>PostNotification</key>
@@ -135,7 +135,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Green floating button opens the panel anywhere. Categories: Faces, Love, Cool, ZTR, Recent.</string>
+			<string>Panel opens from Settings toggle above. Floating button only if you enable it (appears after ~10s). Categories: Faces, Love, Cool, ZTR, Recent.</string>
 			<key>label</key>
 			<string></string>
 		</dict>

@@ -1,8 +1,8 @@
 Package: com.ztr.zcallrecord
 Name: ZCallRecord
-Version: 1.0.0
+Version: 1.1.0
 Architecture: iphoneos-arm
-Description: Call notes + microphone voice recorder panel: record/stop, timer, notes, recordings list, tap to play. Records your mic only; iOS blocks the other caller.
+Description: DEPRECATED safe no-op: 1.0 caused Safe Mode and was removed. Updating removes the crashing code. By taym / ZTR.
 Maintainer: taym
 Author: taym
 Section: Tweaks

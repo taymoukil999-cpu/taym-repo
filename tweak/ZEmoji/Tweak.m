@@ -5,7 +5,8 @@ void *memcpy(void *, const void *, unsigned long);
 // in any chat; long-press = copies the drawn face as an image.
 // Categories + Recent. NOT a system emoji-font replacement (honest
 // limit): other apps still render unicode with Apple's emoji font.
-// SpringBoard only, panel window touchable only while open, floating
+// SpringBoard only. 1.1: lazy startup (no window at launch, floating
+// button default off, panel only from Settings). Panel touchable while open, floating
 // button optional, crash-guarded, no launch hook, 6s delayed creation.
 // Plain Objective-C, no Logos, no blocks.
 
@@ -209,7 +210,7 @@ static id RNewFrame(const char *cls, CGRect f) {
 }
 
 // ---- preferences ----
-static BOOL pEnabled = YES, pFloating = YES, pCopyImageTap = NO;
+static BOOL pEnabled = YES, pFloating = NO, pCopyImageTap = NO;
 static long pPanelColor = 0;      // 0 Dark 1 Green 2 Blue 3 Pink 4 White
 static double pPanelSize = 1.0;   // 0.8..1.15
 static double ZEClamp(double v, double lo, double hi) { return v < lo ? lo : (v > hi ? hi : v); }
@@ -230,7 +231,7 @@ static double ZEPrefNum(const char *key, double def, double lo, double hi) {
 static BOOL pOpenPanel = NO;
 static void ZELoadPrefs(void) {
     pEnabled = ZEPrefBool("enabled", YES);
-    pFloating = ZEPrefBool("floatingButton", YES);
+    pFloating = ZEPrefBool("floatingButton", NO);
     pCopyImageTap = ZEPrefBool("copyImageOnTap", NO);
     pOpenPanel = ZEPrefBool("openPanel", NO);
     pPanelColor = (long)ZEPrefNum("panelColor", 0, 0, 4);
@@ -266,6 +267,7 @@ static UIWindow *gPanelWin = nil, *gFloatWin = nil;
 static UIView *gPanel = nil, *gScroll = nil, *gFloatBtn = nil;
 static UILabel *gStatus = nil;
 static BOOL gPanelOpen = NO;
+static BOOL gWantPanel = NO, gWantFloat = NO;
 static id gHandler = nil;
 
 static id ZEC(CGFloat r, CGFloat g, CGFloat b, CGFloat a) {
@@ -604,7 +606,7 @@ static void ZECreate(void *unused) {
         if (!gHandler) gHandler = [[ZEmojiHandler alloc] init];
         CGRect b = [[UIScreen mainScreen] bounds];
         double W = b.size.width, H = b.size.height;
-        if (!gPanelWin) {
+        if (gWantPanel && !gPanelWin) {
             double pw = (W - 24) * pPanelSize; if (pw > W - 16) pw = W - 16;
             double ph = 430 * pPanelSize; if (ph > H - 120) ph = H - 120;
             gPanelWin = ZEMakeWindow(CGRectMake((W - pw) / 2, H - ph - 28, pw, ph));
@@ -656,9 +658,8 @@ static void ZECreate(void *unused) {
             gStatus = ZELabel(gPanel, CGRectMake(18, ph - 38, pw - 36, 22),
                               "Original drawn faces by taym / ZTR", 12, 0.45, 1);
         }
-        [gPanel setBackgroundColor:ZEPanelColor()];
-        ZEBuildGrid();
-        if (!gFloatWin) {
+        if (gPanel) { [gPanel setBackgroundColor:ZEPanelColor()]; ZEBuildGrid(); }
+        if (gWantFloat && !gFloatWin) {
             gFloatWin = ZEMakeWindow(CGRectMake(W - 68, H * 0.62, 54, 54));
             gFloatBtn = [[UIView alloc] initWithFrame:CGRectMake(1, 1, 52, 52)];
             [gFloatBtn setBackgroundColor:ZEC(0.19,0.82,0.35,0.96)];
@@ -677,27 +678,42 @@ static void ZECreate(void *unused) {
                 initWithTarget:gHandler action:sel_registerName("floatTap:")]];
             [[[gFloatWin rootViewController] view] addSubview:gFloatBtn];
         }
-        [gFloatWin setHidden:!(pEnabled && pFloating)];
+        if (gFloatWin) [gFloatWin setHidden:!(pEnabled && pFloating)];
         if (!pEnabled) ZEShowPanel(NO);
         else if (pOpenPanel) ZEShowPanel(YES);
     } @catch (id e) {}
 }
 static void ZEShowPanel(BOOL show) {
     gPanelOpen = show;
+    if (show && !gPanelWin) { gWantPanel = YES; ZECreate(0); }
     if (gPanelWin) [gPanelWin setHidden:!show];
 }
+static void ZELazyOpen(void *u) { (void)u; @try { ZELoadPrefs(); if (pEnabled && pOpenPanel) ZEShowPanel(YES); } @catch (id e) {} }
+static void ZELazyFloat(void *u) { (void)u; @try { ZELoadPrefs(); if (pEnabled && pFloating) { gWantFloat = YES; ZECreate(0); } } @catch (id e) {} }
 static void ZEPrefsChanged(const void *center, void *observer, CFStringRef name,
                            const void *object, const void *userInfo) {
     (void)center; (void)observer; (void)name; (void)object; (void)userInfo;
-    ZELoadPrefs();
-    dispatch_async_f(&_dispatch_main_q, 0, ZECreate);
+    @try {
+        ZELoadPrefs();
+        if (!pEnabled) { dispatch_async_f(&_dispatch_main_q, 0, ZECreate); return; }
+        if (pOpenPanel) dispatch_async_f(&_dispatch_main_q, 0, ZELazyOpen);
+        if (pFloating && !gFloatWin)
+            dispatch_after_f(dispatch_time(0, 10000LL * 1000000LL), &_dispatch_main_q, 0, ZELazyFloat);
+        else if (gFloatWin) dispatch_async_f(&_dispatch_main_q, 0, ZECreate);
+    } @catch (id e) {}
 }
 __attribute__((constructor))
 static void ZEmojiInit(void) {
-    ZELoadPrefs();
-    CFStringRef name = ZEStr("com.ztr.zemoji/prefsChanged");
-    CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(),
-                                    0, ZEPrefsChanged, name, 0, 4);
-    CFRelease(name);
-    dispatch_after_f(dispatch_time(0, 6000LL * 1000000LL), &_dispatch_main_q, 0, ZECreate);
+    // 1.1 Safe Mode fix: constructor creates NO window/UI. Only a prefs
+    // observer; floating button (default OFF) is created after a 10s
+    // delay only if the user enabled it; panel only via Settings toggle.
+    @try {
+        ZELoadPrefs();
+        CFStringRef name = ZEStr("com.ztr.zemoji/prefsChanged");
+        CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(),
+                                        0, ZEPrefsChanged, name, 0, 4);
+        CFRelease(name);
+        if (pEnabled && pFloating)
+            dispatch_after_f(dispatch_time(0, 10000LL * 1000000LL), &_dispatch_main_q, 0, ZELazyFloat);
+    } @catch (id e) {}
 }

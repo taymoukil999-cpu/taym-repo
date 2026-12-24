@@ -15,9 +15,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>HONEST: iOS blocks recording the other caller. This records YOUR microphone / your voice only. Get consent before recording anyone; laws vary.</string>
+			<string>DEPRECATED safe no-op: 1.0 caused Safe Mode and was removed. Updating removes the crashing code. This package does nothing now; you can uninstall it.</string>
 			<key>label</key>
-			<string>ZCallRecord 1.0 by taym / ZTR</string>
+			<string>ZCallRecord 1.1 — removed</string>
 		</dict>
 		<dict>
 			<key>PostNotification</key>
@@ -64,8 +64,10 @@
 		<dict>
 			<key>cell</key>
 			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>DEPRECATED safe no-op: 1.0 caused Safe Mode and was removed. Updating removes the crashing code. This package does nothing now; you can uninstall it.</string>
 			<key>label</key>
-			<string>Panel</string>
+			<string>ZCallRecord 1.1 — removed</string>
 		</dict>
 		<dict>
 			<key>PostNotification</key>
@@ -101,9 +103,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Red floating button opens the panel. Recordings + notes saved in Library/ZCallRecord. If recording fails, microphone access may be blocked for SpringBoard.</string>
+			<string>DEPRECATED safe no-op: 1.0 caused Safe Mode and was removed. Updating removes the crashing code. This package does nothing now; you can uninstall it.</string>
 			<key>label</key>
-			<string></string>
+			<string>ZCallRecord 1.1 — removed</string>
 		</dict>
 	</array>
 </dict>

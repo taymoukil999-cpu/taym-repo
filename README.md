@@ -55,3 +55,10 @@ After changing anything in `debs/`, run `./scripts/update-repo.sh`
 before pushing, so `Packages` and `Release` match the packages.
 
 Made with love by taym and Muse 💚
+
+## Noto emoji replacement (not included)
+Replacing Apple emoji with Google Android Noto emoji is not shipped in ZEmoji.
+Blocker: Noto Color Emoji is CBDT/CBLC format; iOS `AppleColorEmoji` is sbix.
+The raw Noto font will not render on iOS. Real route: convert Noto to an
+sbix `.ttc` and install it via EmojiFontManager (font overlay tweak), then
+select it there. No fake toggle is included until that is built and tested.

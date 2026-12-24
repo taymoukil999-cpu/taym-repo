@@ -1,8 +1,8 @@
 Package: com.ztr.zemoji
 Name: ZEmoji
-Version: 1.0.0
+Version: 1.1.0
 Architecture: iphoneos-arm
-Description: Original drawn ZTR emoji panel: 40 vector faces by taym/ZTR, tap copies unicode emoji, long-press copies drawn image. Categories + Recent. Not a system emoji font replacement.
+Description: Original drawn ZTR emoji panel, Safe Mode fix: nothing created at startup, floating button off by default, panel opens only from Settings. Tap copies unicode, long-press copies drawn image. Noto system replacement not included (see depiction). By taym / ZTR.
 Maintainer: taym
 Author: taym
 Section: Tweaks
