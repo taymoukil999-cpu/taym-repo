@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>entry</key>
+	<dict>
+		<key>cell</key><string>PSLinkCell</string>
+		<key>label</key><string>ZGlass</string>
+	</dict>
+	<key>title</key><string>ZGlass</string>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key><string>PSGroupCell</string>
+			<key>label</key><string>ZGlass by taym / ZTR</string>
+			<key>footerText</key><string>Liquid Glass dock and top bar. Changes apply live.</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSwitchCell</string>
+			<key>label</key><string>Enabled</string>
+			<key>default</key><true/>
+			<key>defaults</key><string>com.ztr.zglass</string>
+			<key>key</key><string>enabled</string>
+			<key>PostNotification</key><string>com.ztr.zglass/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSwitchCell</string>
+			<key>label</key><string>Show dock</string>
+			<key>default</key><true/>
+			<key>defaults</key><string>com.ztr.zglass</string>
+			<key>key</key><string>showDock</string>
+			<key>PostNotification</key><string>com.ztr.zglass/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSwitchCell</string>
+			<key>label</key><string>Show top bar</string>
+			<key>default</key><true/>
+			<key>defaults</key><string>com.ztr.zglass</string>
+			<key>key</key><string>showTop</string>
+			<key>PostNotification</key><string>com.ztr.zglass/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSGroupCell</string>
+			<key>label</key><string>Size</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSliderCell</string>
+			<key>label</key><string>Glass opacity</string>
+			<key>default</key><real>0.55</real>
+			<key>min</key><real>0.1</real>
+			<key>max</key><real>1</real>
+			<key>showValue</key><true/>
+			<key>defaults</key><string>com.ztr.zglass</string>
+			<key>key</key><string>opacity</string>
+			<key>PostNotification</key><string>com.ztr.zglass/prefsChanged</string>
+		</dict>
+	</array>
+</dict>
+</plist>
