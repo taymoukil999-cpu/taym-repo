@@ -240,8 +240,8 @@ static void ZLayout(CGFloat LW, CGFloat LH) {
     }
 
     // rings inside card
-    CGPoint c = CGPointMake(cardW/2, cardH * 0.42);
-    CGFloat rBatt = cardH * 0.27, rSec = rBatt + 17;
+    CGPoint c = CGPointMake(cardW/2, cardH * 0.45);
+    CGFloat rBatt = cardH * 0.245, rSec = rBatt + 16;
     CAShapeLayer *rings[4] = {gRingSecTrack, gRingSec, gRingTrack, gRingBatt};
     CGFloat radii[4] = {rSec, rSec, rBatt, rBatt};
     for (int i = 0; i < 4; i++) {
