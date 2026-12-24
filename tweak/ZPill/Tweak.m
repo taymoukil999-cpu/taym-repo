@@ -37,6 +37,7 @@ static inline CGSize CGSizeMake(CGFloat w, CGFloat h) { CGSize s; s.width = w; s
 #define YES ((BOOL)1)
 #define NO ((BOOL)0)
 #define nil ((id)0)
+#define NULL ((void *)0)
 typedef struct objc_class *Class;
 typedef struct objc_selector *SEL;
 SEL sel_registerName(const char *str);
@@ -97,6 +98,9 @@ int strcmp(const char *, const char *);
 - (void)setShadowRadius:(CGFloat)r;
 - (void)setShadowOffset:(CGSize)s;
 @end
+@interface CALayer (ZExtra)
+- (void)setCornerCurve:(id)c;
+@end
 @interface CAShapeLayer : CALayer
 @end
 @interface UIBezierPath : NSObject
@@ -106,6 +110,7 @@ int strcmp(const char *, const char *);
 - (void)moveToPoint:(CGPoint)p;
 - (void)addLineToPoint:(CGPoint)p;
 - (void)addQuadCurveToPoint:(CGPoint)p controlPoint:(CGPoint)c;
+- (void)addCurveToPoint:(CGPoint)p controlPoint1:(CGPoint)c1 controlPoint2:(CGPoint)c2;
 - (void)closePath;
 - (void *)CGPath;
 @end
@@ -120,6 +125,7 @@ int strcmp(const char *, const char *);
 - (void)setUserInteractionEnabled:(BOOL)e;
 - (void)setHidden:(BOOL)h;
 - (void)setAlpha:(CGFloat)a;
+- (CGFloat)alpha;
 - (void)addSubview:(id)v;
 - (void)addGestureRecognizer:(id)g;
 - (id)layer;
@@ -197,6 +203,9 @@ void CFNotificationCenterAddObserver(const void *center, const void *observer, C
 extern void *_dispatch_main_q;
 typedef void (*dispatch_function_t)(void *);
 long long dispatch_time(long long when, long long delta);
+void *dlopen(const char *, int);
+void *dlsym(void *, const char *);
+void dispatch_async_f(void *queue, void *context, dispatch_function_t work);
 void dispatch_after_f(long long when, void *queue, void *context, dispatch_function_t work);
 #define kCFStringEncodingUTF8 0x08000100U
 static CFStringRef ZIStr(const char *s) { return CFStringCreateWithCString(0, s, kCFStringEncodingUTF8); }
@@ -224,6 +233,9 @@ static double pAlertPulse = 1.0, pPillOpacity = 0.98, pGlassBlur = 32;
 static BOOL pScanLine = YES, pBlinkPulse = YES, pUnlockCeleb = YES;
 static BOOL pEqOn = YES, pAutoExpand = YES, pSpecular = YES, pNightRed = NO;
 static double pTimerMinutes = 5;
+static BOOL pCallEnabled = YES, pTestCall = NO, pCallDetect = NO, pCallPulse = YES, pCallShake = YES;
+static BOOL gTestCallWasOn = NO;
+static void ZStartTestCall(void);
 static double ZClamp(double v, double lo, double hi) { return v < lo ? lo : (v > hi ? hi : v); }
 static double ZPrefNum(const char *key, double def) {
     CFStringRef d = ZIStr("com.ztr.zpill"), k = ZIStr(key);
@@ -298,6 +310,13 @@ static void ZLoadPrefs(void) {
     pNightRed = ZPrefNum("nightRed", 0) != 0;
     pTimerMinutes = ZClamp(ZPrefNum("timerMinutes", 5), 1, 120);
     pShowDot = ZPrefNum("showDot", 1) != 0;
+    pCallEnabled = ZPrefNum("callEnabled", 1) != 0;
+    pTestCall = ZPrefNum("testCall", 0) != 0;
+    pCallDetect = ZPrefNum("realDetection", 0) != 0;
+    pCallPulse = ZPrefNum("callPulse", 1) != 0;
+    pCallShake = ZPrefNum("callShake", 1) != 0;
+    if (pTestCall && !gTestCallWasOn) ZStartTestCall();
+    gTestCallWasOn = pTestCall;
     pExpandH = ZClamp(ZPrefNum("expandedHeight", 148), 110, 190);
 }
 static void ZPrefsChanged(const void *c, void *o, CFStringRef n, const void *ob, const void *u) {
@@ -452,6 +471,246 @@ static double ZStorageFreeGB(void) {
     return gb;
 }
 
+// ---- ZCall merged into ZPill 3.0: call island states ----
+// 0 none, 1 incoming, 2 ongoing compact, 3 ongoing expanded, 4 ended
+static int gCallState = 0;
+static double gCallStateAt = 0, gCallConnectedAt = 0, gCallExpandAt = 0;
+static BOOL gCallMuted = NO, gCallSpeaker = NO, gCallIsTest = NO;
+static char gCaller[96] = "Unknown";
+static void *gCTCall = NULL;
+static UIView *gCallAvatar = nil, *gCallRing = nil;
+static UILabel *gCallInitials = nil, *gCallName = nil, *gCallSub = nil;
+static UIView *gBtnDecline = nil, *gBtnAccept = nil, *gBtnMute = nil, *gBtnSpeaker = nil, *gBtnEnd = nil;
+static CAShapeLayer *gHandDecline = nil, *gHandAccept = nil, *gHandEnd = nil, *gHandCompact = nil;
+static void ZSetCallState(int s) {
+    gCallState = s; gCallStateAt = ZNow(); gCallActive = s != 0;
+    if (s == 2 && !gCallConnectedAt) gCallConnectedAt = ZNow();
+    if (s == 3) gCallExpandAt = ZNow();
+    if (s == 0) { gCallConnectedAt = 0; gCallMuted = NO; gCallSpeaker = NO; gCallIsTest = NO; }
+}
+static void ZStartTestCall(void) {
+    if (!gWindow || !pCallEnabled) return;
+    snprintf(gCaller, sizeof(gCaller), "taym");
+    gCallIsTest = YES; gCallConnectedAt = 0; ZSetCallState(1); ZHaptic();
+}
+static BOOL ZCallAction(const char *sym) {
+    if (!pCallDetect || !gCTCall) return NO;
+    @try {
+        void *h = dlopen("/System/Library/Frameworks/CoreTelephony.framework/CoreTelephony", 2);
+        if (!h) return NO;
+        void (*fn)(void *) = (void (*)(void *))dlsym(h, sym);
+        if (!fn) return NO;
+        fn(gCTCall); return YES;
+    } @catch (id e) { return NO; }
+}
+static void ZCTHandle(void *ctx) {
+    (void)ctx; if (!pCallDetect || !pCallEnabled) return;
+    @try {
+        void *h = dlopen("/System/Library/Frameworks/CoreTelephony.framework/CoreTelephony", 2);
+        if (!h) return;
+        void *(*getCenter)(void) = (void *(*)(void))dlsym(h, "CTTelephonyCenterGetDefault");
+        void *(*copyCalls)(void *) = (void *(*)(void *))dlsym(h, "CTTelephonyCenterCopyCurrentCalls");
+        if (!getCenter || !copyCalls) return;
+        void *calls = copyCalls(getCenter());
+        if (!calls) { if (gCallState && !gCallIsTest) ZSetCallState(4); gCTCall = NULL; return; }
+        void *cf = dlopen("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation", 2);
+        long (*countFn)(void *) = cf ? (long (*)(void *))dlsym(cf, "CFArrayGetCount") : 0;
+        void *(*atFn)(void *, long) = cf ? (void *(*)(void *, long))dlsym(cf, "CFArrayGetValueAtIndex") : 0;
+        if (countFn && atFn && countFn(calls) > 0) {
+            gCTCall = atFn(calls, 0);
+            void *(*copyAddr)(void *, void *) = (void *(*)(void *, void *))dlsym(h, "CTCallCopyAddress");
+            if (copyAddr && gCTCall) {
+                void *addr = copyAddr(NULL, gCTCall);
+                if (addr) {
+                    id a = (__bridge id)addr;
+                    if ([a respondsToSelector:sel_registerName("UTF8String")]) {
+                        const char *s = [a UTF8String];
+                        if (s && s[0]) snprintf(gCaller, sizeof(gCaller), "%s", s);
+                    }
+                    CFRelease(addr);
+                }
+            }
+            if (!gCallState) { ZSetCallState(1); ZHaptic(); }
+        } else if (gCallState && !gCallIsTest) ZSetCallState(4);
+        CFRelease(calls); gCTCall = NULL;
+    } @catch (id e) {}
+}
+static void ZCTCallback(const void *c, void *o, CFStringRef n, const void *ob, const void *u) {
+    (void)c;(void)o;(void)n;(void)ob;(void)u;
+    if (pCallDetect) dispatch_async_f(&_dispatch_main_q, 0, ZCTHandle);
+}
+static void ZDrawHandset(CAShapeLayer *layer, CGFloat x, CGFloat y, CGFloat s, BOOL flip, id color) {
+    double u = s / 24.0, cx = x + s/2, cy = y + s/2;
+    UIBezierPath *p = [UIBezierPath bezierPath];
+    #define PX(v) (cx + ((v)-12)*u)
+    #define PY(v) (cy + ((flip ? 24-(v) : (v))-12)*u)
+    [p moveToPoint:CGPointMake(PX(6.6), PY(3.2))];
+    [p addCurveToPoint:CGPointMake(PX(9.4), PY(8.2)) controlPoint1:CGPointMake(PX(8.6), PY(3.6)) controlPoint2:CGPointMake(PX(9.8), PY(6.2))];
+    [p addCurveToPoint:CGPointMake(PX(8.2), PY(10.6)) controlPoint1:CGPointMake(PX(8.8), PY(9.4)) controlPoint2:CGPointMake(PX(8.4), PY(10.0))];
+    [p addCurveToPoint:CGPointMake(PX(13.4), PY(15.8)) controlPoint1:CGPointMake(PX(9.6), PY(12.8)) controlPoint2:CGPointMake(PX(11.4), PY(14.6))];
+    [p addCurveToPoint:CGPointMake(PX(15.8), PY(14.6)) controlPoint1:CGPointMake(PX(14.2), PY(15.4)) controlPoint2:CGPointMake(PX(15.0), PY(15.0))];
+    [p addCurveToPoint:CGPointMake(PX(20.8), PY(17.4)) controlPoint1:CGPointMake(PX(17.8), PY(15.6)) controlPoint2:CGPointMake(PX(19.8), PY(16.2))];
+    [p addCurveToPoint:CGPointMake(PX(17.6), PY(20.8)) controlPoint1:CGPointMake(PX(20.6), PY(19.6)) controlPoint2:CGPointMake(PX(19.2), PY(20.8))];
+    [p addCurveToPoint:CGPointMake(PX(5.2), PY(9.2)) controlPoint1:CGPointMake(PX(12.4), PY(19.4)) controlPoint2:CGPointMake(PX(6.6), PY(14.6))];
+    [p addCurveToPoint:CGPointMake(PX(6.6), PY(3.2)) controlPoint1:CGPointMake(PX(4.2), PY(6.6)) controlPoint2:CGPointMake(PX(4.8), PY(3.8))];
+    [p closePath];
+    [layer setPath:[p CGPath]];
+    [layer setFillColor:[color CGColor]];
+    #undef PX
+    #undef PY
+}
+static void ZLayoutCallButton(UIView *btn, CAShapeLayer *hand, CGFloat cx, CGFloat cy, CGFloat d, BOOL flip, id bg) {
+    [btn setFrame:CGRectMake(cx - d/2, cy - d/2, d, d)];
+    [[btn layer] setCornerRadius:d/2];
+    [btn setBackgroundColor:bg];
+    if (hand) ZDrawHandset(hand, d*0.26, d*0.26, d*0.48, flip, [UIColor whiteColor]);
+}
+static void ZLayoutCall(double t) {
+    BOOL incoming = gCallState == 1, compact = gCallState == 2;
+    BOOL expanded = gCallState == 3, ended = gCallState == 4;
+    double ex = ZClamp((gH - 37) / 55.0, 0, 1);
+    if (!gCallState) {
+        [gCallAvatar setAlpha:0]; [gCallInitials setAlpha:0]; [gCallName setAlpha:0];
+        [gCallSub setAlpha:0]; [gCallRing setAlpha:0];
+        [gBtnDecline setAlpha:0]; [gBtnAccept setAlpha:0]; [gBtnMute setAlpha:0];
+        [gBtnSpeaker setAlpha:0]; [gBtnEnd setAlpha:0]; [gHandCompact setOpacity:0];
+        return;
+    }
+    // hide normal pill content during call
+    [gTitle setAlpha:0]; [gSub setAlpha:0]; [gDot setAlpha:0]; [gTrail setAlpha:0];
+    [gIcon setOpacity:0]; [gIcon2 setOpacity:0]; [gRing setOpacity:0]; [gRingTrack setOpacity:0];
+    for (int i = 0; i < 4; i++) [gBars[i] setAlpha:0];
+    CGFloat avD = 44, avX = 16, avY = expanded ? 14 : gH/2 - avD/2;
+    [gCallAvatar setFrame:CGRectMake(avX, avY, avD, avD)];
+    [[gCallAvatar layer] setCornerRadius:avD/2];
+    [gCallAvatar setBackgroundColor:ZPalette(2)];
+    [gCallAvatar setAlpha:(incoming || expanded) ? ex : 0];
+    [gCallInitials setFrame:CGRectMake(avX, avY, avD, avD)];
+    char ini[2] = {gCaller[0] ? gCaller[0] : '?', 0};
+    if (ini[0] >= 'a' && ini[0] <= 'z') ini[0] -= 32;
+    [gCallInitials setText:[NSString stringWithUTF8String:ini]];
+    [gCallInitials setAlpha:[gCallAvatar alpha]];
+    double ph = t * 0.8; ph = ph - (int)ph;
+    CGFloat rd = avD + ph * 26;
+    [gCallRing setFrame:CGRectMake(avX + avD/2 - rd/2, avY + avD/2 - rd/2, rd, rd)];
+    [[gCallRing layer] setCornerRadius:rd/2];
+    [[gCallRing layer] setBorderColor:[ZC(1,1,1,0.5) CGColor]];
+    [gCallRing setAlpha:(incoming && pCallPulse) ? (1 - ph) * 0.32 : 0];
+    int secs = gCallConnectedAt ? (int)(t - gCallConnectedAt) : 0;
+    char tbuf[32]; snprintf(tbuf, sizeof(tbuf), "%d:%02d", secs / 60, secs % 60);
+    CGFloat nameX = avX + avD + 12;
+    [gCallName setFrame:ended ? CGRectMake(16, 0, gW - 32, gH)
+                               : CGRectMake(nameX, expanded ? 18 : gH/2 - 22, gW - nameX - 126, 26)];
+    [gCallName setText:[NSString stringWithUTF8String:ended ? "Call ended" : gCaller]];
+    [gCallName setTextAlignment:ended ? 1 : 0];
+    [gCallName setAlpha:(incoming || expanded || ended) ? 1 : 0];
+    [gCallSub setFrame:CGRectMake(nameX, expanded ? 44 : gH/2 + 3, gW - nameX - 126, 20)];
+    [gCallSub setText:[NSString stringWithUTF8String:incoming ? "mobile" : tbuf]];
+    [gCallSub setAlpha:(incoming || expanded) ? ex : 0];
+    ZLayoutCallButton(gBtnDecline, gHandDecline, gW - 112, gH/2, 52, YES, ZC(1, 0.231, 0.188, 1));
+    double pulse = incoming && pCallPulse ? 1 + 0.025 * sin(t * 6) : 1;
+    ZLayoutCallButton(gBtnAccept, gHandAccept, gW - 42, gH/2, 52 * pulse, NO, ZC(0.188, 0.82, 0.345, 1));
+    [gBtnDecline setAlpha:incoming ? ex : 0];
+    [gBtnAccept setAlpha:incoming ? ex : 0];
+    [gBtnDecline setUserInteractionEnabled:incoming];
+    [gBtnAccept setUserInteractionEnabled:incoming];
+    // ongoing compact: green handset + timer + waveform (reuse title/bars)
+    ZDrawHandset(gHandCompact, 14, gH/2 - 11, 22, NO, ZC(0.188, 0.82, 0.345, 1));
+    [gHandCompact setOpacity:compact ? 1 : 0];
+    if (compact) {
+        [gTitle setFrame:CGRectMake(44, 0, 74, gH)];
+        [gTitle setText:[NSString stringWithUTF8String:tbuf]];
+        [gTitle setTextColor:ZC(0.188, 0.82, 0.345, 1)];
+        [gTitle setFont:[UIFont monospacedDigitSystemFontOfSize:16 weight:0.6]];
+        [gTitle setAlpha:1];
+        for (int i = 0; i < 4; i++) {
+            double bh = gCallMuted ? 4 : 5 + 11 * (0.5 + 0.5 * sin(t * (7 + i * 1.9) + i * 1.4));
+            [gBars[i] setFrame:CGRectMake(gW - 52 + i * 10, gH/2 - bh/2, 4, bh)];
+            [[gBars[i] layer] setCornerRadius:2];
+            [gBars[i] setBackgroundColor:gCallMuted ? ZC(1,0.4,0.35,1) : ZC(0.188,0.82,0.345,1)];
+            [gBars[i] setAlpha:1];
+        }
+    }
+    CGFloat cy = gH - 42;
+    ZLayoutCallButton(gBtnMute, NULL, gW/2 - 84, cy, 54, NO, gCallMuted ? [UIColor whiteColor] : ZC(1,1,1,0.18));
+    ZLayoutCallButton(gBtnSpeaker, NULL, gW/2, cy, 54, NO, gCallSpeaker ? [UIColor whiteColor] : ZC(1,1,1,0.18));
+    ZLayoutCallButton(gBtnEnd, gHandEnd, gW/2 + 84, cy, 54, YES, ZC(1, 0.231, 0.188, 1));
+    [gBtnMute setAlpha:expanded ? ex : 0];
+    [gBtnSpeaker setAlpha:expanded ? ex : 0];
+    [gBtnEnd setAlpha:expanded ? ex : 0];
+    [gBtnMute setUserInteractionEnabled:expanded];
+    [gBtnSpeaker setUserInteractionEnabled:expanded];
+    [gBtnEnd setUserInteractionEnabled:expanded];
+}
+static UIView *ZMakeCallButton(id handler, SEL action, int handKind) {
+    UIView *b = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 52, 52)];
+    [[b layer] setMasksToBounds:YES];
+    [b setAlpha:0];
+    [b addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:handler action:action]];
+    if (handKind) {
+        CAShapeLayer *hand = [CAShapeLayer layer];
+        [[b layer] addSublayer:hand];
+        if (handKind == 1) gHandDecline = hand;
+        else if (handKind == 2) gHandAccept = hand;
+        else gHandEnd = hand;
+    }
+    [gPill addSubview:b];
+    return b;
+}
+static void ZCreateCallUI(id handler) {
+    gCallRing = [[UIView alloc] initWithFrame:CGRectMake(0,0,44,44)];
+    [[gCallRing layer] setBorderWidth:2];
+    [gCallRing setUserInteractionEnabled:NO]; [gCallRing setAlpha:0];
+    [gPill addSubview:gCallRing];
+    gCallAvatar = [[UIView alloc] initWithFrame:CGRectMake(16,20,44,44)];
+    [gCallAvatar setUserInteractionEnabled:NO]; [gCallAvatar setAlpha:0];
+    [gPill addSubview:gCallAvatar];
+    gCallInitials = [[UILabel alloc] initWithFrame:CGRectMake(16,20,44,44)];
+    [gCallInitials setTextAlignment:1];
+    [gCallInitials setTextColor:[UIColor whiteColor]];
+    [gCallInitials setFont:[UIFont systemFontOfSize:19 weight:0.6]];
+    [gCallInitials setUserInteractionEnabled:NO]; [gCallInitials setAlpha:0];
+    [gPill addSubview:gCallInitials];
+    gCallName = [[UILabel alloc] initWithFrame:CGRectMake(72,20,120,26)];
+    [gCallName setTextColor:[UIColor whiteColor]];
+    [gCallName setFont:[UIFont systemFontOfSize:17 weight:0.6]];
+    [gCallName setAdjustsFontSizeToFitWidth:YES];
+    [gCallName setMinimumScaleFactor:0.6];
+    [gCallName setUserInteractionEnabled:NO]; [gCallName setAlpha:0];
+    [gPill addSubview:gCallName];
+    gCallSub = [[UILabel alloc] initWithFrame:CGRectMake(72,46,120,20)];
+    [gCallSub setTextColor:ZC(1,1,1,0.6)];
+    [gCallSub setFont:[UIFont systemFontOfSize:13 weight:0.4]];
+    [gCallSub setUserInteractionEnabled:NO]; [gCallSub setAlpha:0];
+    [gPill addSubview:gCallSub];
+    gHandCompact = [CAShapeLayer layer];
+    [gHandCompact setOpacity:0];
+    [[gPill layer] addSublayer:gHandCompact];
+    gBtnDecline = ZMakeCallButton(handler, sel_registerName("tapDecline:"), 1);
+    gBtnAccept = ZMakeCallButton(handler, sel_registerName("tapAccept:"), 2);
+    gBtnMute = ZMakeCallButton(handler, sel_registerName("tapMute:"), 0);
+    gBtnSpeaker = ZMakeCallButton(handler, sel_registerName("tapSpeaker:"), 0);
+    gBtnEnd = ZMakeCallButton(handler, sel_registerName("tapEnd:"), 3);
+    if (pCallDetect && pCallEnabled) @try {
+        void *h = dlopen("/System/Library/Frameworks/CoreTelephony.framework/CoreTelephony", 2);
+        if (h) {
+            void *(*getCenter)(void) = (void *(*)(void))dlsym(h, "CTTelephonyCenterGetDefault");
+            void (*addObs)(void *, void *, CFNotificationCallback, CFStringRef, void *, int) =
+                (void (*)(void *, void *, CFNotificationCallback, CFStringRef, void *, int))
+                dlsym(h, "CTTelephonyCenterAddObserver");
+            if (getCenter && addObs) {
+                const char *names[2] = {"kCTCallIdentificationChangeNotification", "kCTCallStatusChangeNotification"};
+                for (int i = 0; i < 2; i++) {
+                    CFStringRef n = ZIStr(names[i]);
+                    addObs(getCenter(), NULL, ZCTCallback, n, NULL, 4);
+                    CFRelease(n);
+                }
+            }
+        }
+    } @catch (id e) {}
+    if (pTestCall) ZStartTestCall();
+}
+
 @interface ZPillWindow : UIWindow
 @end
 @implementation ZPillWindow
@@ -471,10 +730,23 @@ static double ZStorageFreeGB(void) {
 - (void)screenshotTaken:(id)n;
 - (void)routeChanged:(id)n;
 - (void)tick:(id)t;
+- (void)tapDecline:(id)g;
+- (void)tapAccept:(id)g;
+- (void)tapMute:(id)g;
+- (void)tapSpeaker:(id)g;
+- (void)tapEnd:(id)g;
 @end
 @implementation ZPillHandler
+- (void)tapDecline:(id)g { ZHaptic(); ZCallAction("CTCallDisconnect"); ZSetCallState(4); }
+- (void)tapAccept:(id)g { ZHaptic(); if (ZCallAction("CTCallAnswer") || gCallIsTest) { gCallConnectedAt = ZNow(); ZSetCallState(2); } }
+- (void)tapMute:(id)g { ZHaptic(); gCallMuted = !gCallMuted; gCallExpandAt = ZNow(); }
+- (void)tapSpeaker:(id)g { ZHaptic(); gCallSpeaker = !gCallSpeaker; gCallExpandAt = ZNow(); }
+- (void)tapEnd:(id)g { ZHaptic(); ZCallAction("CTCallDisconnect"); ZSetCallState(4); }
 - (void)tap:(id)g {
     ZHaptic();
+    if (gCallState == 2) { ZSetCallState(3); return; }
+    if (gCallState == 3) { ZSetCallState(2); return; }
+    if (gCallState) return;
     if (gExpanded && gMode == 3) {  // tap expanded music card opens Music app
         @try {
             Class uc = objc_getClass("NSURL");
@@ -492,6 +764,9 @@ static double ZStorageFreeGB(void) {
 - (void)longPress:(id)g {
     if ([g state] != 1) return;  // began
     ZHaptic();
+    if (gCallState == 2) { ZSetCallState(3); return; }
+    if (gCallState == 3) { ZSetCallState(2); return; }
+    if (gCallState) return;
     gMode = (gMode + 1) % 8;
     if (gMode == 7) { gTimerEnd = ZNow() + pTimerMinutes * 60; }  // start timer Live Activity
     ZSaveNum("defaultMode", gMode);
@@ -626,6 +901,14 @@ static BOOL pActMusicCheck(void) {
 void ZUpdate(void) {
     if (!gWindow) return;
     if (!pEnabled) { [gWindow setHidden:YES]; return; }
+    if (gCallIsTest && gCallState) {
+        double el = ZNow() - gCallStateAt;
+        if (gCallState == 1 && el > 4) { gCallConnectedAt = ZNow(); ZSetCallState(2); }
+        else if (gCallState == 2 && el > 3) ZSetCallState(3);
+        else if (gCallState == 3 && el > 6) ZSetCallState(4);
+    }
+    if (gCallState == 4 && ZNow() - gCallStateAt > 1.8) ZSetCallState(0);
+    if (gCallState == 3 && !gCallIsTest && ZNow() - gCallExpandAt > pAutoCollapse) ZSetCallState(2);
     [gWindow setHidden:NO];
     gTick++;
     double t = ZNow();
@@ -716,7 +999,11 @@ void ZUpdate(void) {
         targetH = pHeight + 8;
     }
     if (pIdle == 1 && !inAction && !expanded) { targetW = 46; targetH = pHeight; }
-    if (gCallActive) { expanded = NO; targetW = 46; targetH = 34; }
+    if (gCallState == 1) { expanded = YES; targetW = scr.size.width - 24 > 340 ? 340 : scr.size.width - 24; targetH = 84; }
+    else if (gCallState == 2) { expanded = NO; targetW = 196; targetH = 37; }
+    else if (gCallState == 3) { expanded = YES; targetW = scr.size.width - 24 > 340 ? 340 : scr.size.width - 24; targetH = 144; }
+    else if (gCallState == 4) { expanded = NO; targetW = 210; targetH = 42; }
+    else if (gCallActive) { expanded = NO; targetW = 46; targetH = 34; }
     if (inAction && pAlertPulse > 0 && !pReduceMotion) {
         double pulse = 1 + 0.018 * pAlertPulse * sin(t * 9);
         targetW *= pulse; targetH *= (2 - pulse);
@@ -960,6 +1247,7 @@ void ZUpdate(void) {
     [gTitle setTextColor:(pBgStyle == 2 && pTextColor == 0) ? ZC(0.05,0.05,0.07,1) : ZPalette(pTextColor)];
     [gSub setText:[NSString stringWithUTF8String:sub]];
     [gSub setTextColor:ZC(1,1,1,0.6)];
+    ZLayoutCall(t);
 }
 
 static void ZCreateInner(void);
@@ -1098,6 +1386,8 @@ static void ZCreateInner(void) {
     [gLevelFill setAlpha:0];
     [gPill addSubview:gLevelFill];
 
+    ZCreateCallUI(handler);
+    @try { [[gPill layer] setCornerCurve:[NSString stringWithUTF8String:"continuous"]]; } @catch (id e) {}
     [NSTimer scheduledTimerWithTimeInterval:1.0/30.0 target:handler
         selector:sel_registerName("tick:") userInfo:nil repeats:YES];
 }

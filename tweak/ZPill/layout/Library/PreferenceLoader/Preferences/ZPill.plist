@@ -58,7 +58,13 @@
 				<string>Unlocks</string>
 				<string>Storage</string>
 				<string>Timer</string>
-			</array>
+				<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>Call Island (merged ZCall)</string><key>footerText</key><string>Real call detection is beta and OFF by default for safety. Test call animation always works. Answering stays in system call UI unless detection is on.</string></dict>
+		<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>Call island</string><key>default</key><true/><key>defaults</key><string>com.ztr.zpill</string><key>key</key><string>callEnabled</string><key>PostNotification</key><string>com.ztr.zpill/prefsChanged</string></dict>
+		<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>Test call animation</string><key>default</key><false/><key>defaults</key><string>com.ztr.zpill</string><key>key</key><string>testCall</string><key>PostNotification</key><string>com.ztr.zpill/prefsChanged</string></dict>
+		<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>Real call detection (beta)</string><key>default</key><false/><key>defaults</key><string>com.ztr.zpill</string><key>key</key><string>realDetection</string><key>PostNotification</key><string>com.ztr.zpill/prefsChanged</string></dict>
+		<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>Ringing pulse</string><key>default</key><true/><key>defaults</key><string>com.ztr.zpill</string><key>key</key><string>callPulse</string><key>PostNotification</key><string>com.ztr.zpill/prefsChanged</string></dict>
+		<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>Ringing shake</string><key>default</key><true/><key>defaults</key><string>com.ztr.zpill</string><key>key</key><string>callShake</string><key>PostNotification</key><string>com.ztr.zpill/prefsChanged</string></dict>
+	</array>
 			<key>validValues</key>
 			<array>
 				<integer>0</integer>

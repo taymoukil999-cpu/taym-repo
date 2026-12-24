@@ -1,8 +1,8 @@
 Package: com.ztr.zcall
 Name: ZCall
-Version: 1.1.0
+Version: 1.2.0
 Architecture: iphoneos-arm
-Description: Dynamic Island call animations: incoming avatar + decline/accept, ongoing timer + waveform, expanded controls. Coexists with ZPill. Deep Settings, test mode; real call detection beta off by default (Safe Mode fix). By taym / ZTR.
+Description: DEPRECATED safe no-op: call island merged into ZPill 3.0. Updating removes old crashing code. Install ZPill. By taym / ZTR.
 Maintainer: taym
 Author: taym
 Section: Tweaks
