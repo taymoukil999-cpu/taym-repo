@@ -1,0 +1,80 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZChat Real</title><style>
+*{box-sizing:border-box;font-family:system-ui,Roboto,sans-serif}body{margin:0;background:#0e1512;color:#e6f2ea}
+.wrap{max-width:520px;margin:auto;min-height:100dvh;display:flex;flex-direction:column}
+header{padding:20px;font-size:34px;font-weight:900;letter-spacing:-1px}header span{color:#37e08b}
+.card{background:#18241d;border-radius:28px 28px 28px 8px;padding:20px;margin:12px;box-shadow:0 10px 30px #0006}
+input{width:100%;padding:15px;margin:7px 0;border:0;border-radius:18px;background:#24352b;color:#fff;font-size:16px}
+button{border:0;border-radius:999px;padding:14px 20px;background:#37e08b;color:#062015;font-weight:900;font-size:16px;cursor:pointer;transition:transform .35s cubic-bezier(.2,1.6,.3,1)}
+button:active{transform:scale(.92)}button.ghost{background:#24352b;color:#e6f2ea}
+.row{display:flex;gap:9px;align-items:center}.grow{flex:1}.hidden{display:none!important}
+.chat{padding:16px;margin:8px 12px;background:#18241d;border-radius:24px;cursor:pointer}
+.av{width:48px;height:48px;border-radius:38% 62% 55% 45%;background:linear-gradient(135deg,#37e08b,#1a9e6b);display:grid;place-items:center;font-weight:900;color:#062015;font-size:20px}
+#msgs{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.m{max-width:78%;padding:12px 16px;border-radius:24px 24px 24px 6px;background:#24352b;animation:pop .4s cubic-bezier(.2,1.6,.3,1);cursor:pointer}
+.m.me{align-self:flex-end;background:#37e08b;color:#062015;border-radius:24px 24px 6px 24px}
+@keyframes pop{from{transform:scale(.7) translateY(14px);opacity:0}}
+.react{font-size:13px}.small{opacity:.7;font-size:13px}.err{color:#ff8a8a;min-height:20px}
+#composer{display:flex;gap:8px;padding:12px}#composer input{margin:0}
+.qr{font-size:22px;font-weight:900;background:#fff;color:#111;border-radius:20px;padding:18px;text-align:center;word-break:break-all}
+</style></head><body><div class="wrap">
+<header>Z<span>Chat</span> <span style="font-size:15px">REAL</span></header>
+
+<section id="auth" class="card">
+ <h2 id="authTitle">Create account</h2>
+ <input id="server" placeholder="Server URL (empty = this site)">
+ <input id="display" placeholder="Display name">
+ <input id="username" placeholder="Username" autocomplete="username">
+ <input id="password" type="password" placeholder="Password" autocomplete="current-password">
+ <div class="err" id="err"></div>
+ <div class="row"><button class="grow" id="go">Create account</button><button class="ghost" id="toggle">Login instead</button></div>
+ <p class="small">Real account on the server. Password hashed, never plain.</p>
+</section>
+
+<section id="home" class="hidden">
+ <div class="card"><div class="row"><div class="av" id="myAv">Z</div><div class="grow"><b id="myName"></b><div class="small" id="myUser"></div></div>
+ <button class="ghost" id="logout">Logout</button></div>
+ <p class="small">Your QR / add code:</p><div class="qr" id="myQr"></div>
+ <div class="row" style="margin-top:10px"><button class="grow ghost" id="shareBtn">Share invite</button><button class="grow ghost" id="scanBtn">Scan QR</button></div>
+ <video id="cam" class="hidden" style="width:100%;border-radius:20px;margin-top:10px" playsinline></video></div>
+ <div class="card"><h3>Find people</h3><div class="row"><input id="search" class="grow" placeholder="Search username or paste zchat:code"><button id="searchBtn">Search</button></div><div id="results"></div></div>
+ <h3 style="margin:12px">Chats</h3><div id="chats"></div>
+</section>
+
+<section id="room" class="hidden" style="display:flex;flex-direction:column;flex:1">
+ <div class="row" style="padding:0 12px"><button class="ghost" id="back">←</button><div class="grow"><b id="roomName"></b></div>
+ <button class="ghost" id="callBtn">📞 Call</button><button class="ghost" id="videoBtn">🎥</button></div>
+ <div id="msgs"></div>
+ <div id="composer"><input id="text" class="grow" placeholder="Message…"><button id="send">Send</button></div>
+ <p class="small" style="padding:0 14px">Tap a message to react ❤️ · Calls send a real ring signal; voice/video media needs WebRTC TURN (not faked).</p>
+</section>
+</div><script>
+let mode='signup',token=localStorage.zc_token||'',me=null,conv=null,lastTs=0,poll=null,sigTs=Date.now();
+const $=i=>document.getElementById(i);
+const base=()=> (localStorage.zc_server||'').replace(/\/$/,'');
+async function api(p,m='GET',b){const r=await fetch(base()+p,{method:m,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:b?JSON.stringify(b):undefined});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.status);return j}
+$('server').value=localStorage.zc_server||'';
+$('toggle').onclick=()=>{mode=mode==='signup'?'login':'signup';$('authTitle').textContent=mode==='signup'?'Create account':'Login';$('go').textContent=mode==='signup'?'Create account':'Login';$('toggle').textContent=mode==='signup'?'Login instead':'Create instead';$('display').style.display=mode==='signup'?'':'none'};
+$('go').onclick=async()=>{try{localStorage.zc_server=$('server').value.trim();const j=await api('/api/'+mode,'POST',{username:$('username').value,password:$('password').value,displayName:$('display').value});token=j.token;localStorage.zc_token=token;me=j.user;enter()}catch(e){$('err').textContent=e.message}};
+function enter(){$('auth').classList.add('hidden');$('home').classList.remove('hidden');$('myName').textContent=me.displayName;$('myUser').textContent='@'+me.username;$('myAv').textContent=me.displayName[0].toUpperCase();$('myQr').textContent=me.qr;loadChats();setInterval(loadChats,4000);setInterval(checkSignals,3000)}
+$('logout').onclick=()=>{localStorage.removeItem('zc_token');location.reload()};
+async function loadChats(){if(!$('room').classList.contains('hidden'))return;try{const j=await api('/api/conversations');$('chats').innerHTML=j.conversations.map(c=>`<div class="chat row" onclick="openRoom('${c.id}','${c.other.displayName}','${c.other.username}')"><div class="av">${c.other.displayName[0].toUpperCase()}</div><div class="grow"><b>${c.other.displayName}</b><div class="small">${c.last?c.last.text:'Say hi 👋'}</div></div></div>`).join('')||'<p class="small" style="margin:12px">No chats yet — search a username above.</p>'}catch(e){}}
+$('searchBtn').onclick=async()=>{const q=$('search').value.trim().replace('zchat:','');try{const j=await api('/api/users?q='+encodeURIComponent(q));$('results').innerHTML=j.users.map(u=>`<div class="chat row"><div class="av">${u.displayName[0].toUpperCase()}</div><div class="grow"><b>${u.displayName}</b><div class="small">@${u.username}</div></div><button onclick="startChat('${u.username}')">Chat</button></div>`).join('')||'<p class="small">No user found. They must create an account first.</p>'}catch(e){alert(e.message)}};
+async function startChat(un){await api('/api/friends','POST',{username:un}).catch(()=>{});const j=await api('/api/conversations','POST',{username:un});openRoom(j.id,j.other.displayName,j.other.username)}
+let otherUser='';
+function openRoom(id,name,un){conv=id;otherUser=un;lastTs=0;$('msgs').innerHTML='';$('home').classList.add('hidden');$('room').classList.remove('hidden');$('roomName').textContent=name;loadMsgs();clearInterval(poll);poll=setInterval(loadMsgs,2000)}
+$('back').onclick=()=>{clearInterval(poll);$('room').classList.add('hidden');$('home').classList.remove('hidden');loadChats()};
+async function loadMsgs(){try{const j=await api('/api/messages?conv='+conv+'&after=0');$('msgs').innerHTML=j.messages.map(m=>`<div class="m ${m.from===me.username?'me':''}" onclick="react('${m.id}')">${m.text.replace(/</g,'&lt;')}<div class="react">${Object.values(m.reactions||{}).join(' ')}</div></div>`).join('');$('msgs').scrollTop=1e9}catch(e){}}
+async function react(id){await api('/api/react','POST',{msgId:id,emoji:'❤️'});loadMsgs()}
+$('send').onclick=send;$('text').onkeydown=e=>{if(e.key==='Enter')send()};
+async function send(){const t=$('text').value.trim();if(!t)return;$('text').value='';await api('/api/messages','POST',{conv,text:t});loadMsgs()}
+$('callBtn').onclick=()=>ring('call');$('videoBtn').onclick=()=>ring('video');
+async function ring(type){await api('/api/signal','POST',{to:otherUser,type});alert('📞 Ringing '+otherUser+'… (real signal sent; voice/video media needs WebRTC TURN server)')}
+async function checkSignals(){try{const j=await api('/api/signal?after='+sigTs);for(const s of j.signals){sigTs=Math.max(sigTs,s.ts);if(Notification&&Notification.permission==='granted')new Notification('ZChat '+(s.type==='video'?'video call':'call'),{body:s.from+' is calling'});alert('📞 Incoming '+(s.type==='video'?'video ':'')+'call from '+s.from)}}catch(e){}}
+$('shareBtn').onclick=()=>{const t='Chat with me on ZChat Real: '+me.qr;if(navigator.share)navigator.share({text:t});else{navigator.clipboard&&navigator.clipboard.writeText(t);alert('Copied: '+t)}};
+$('scanBtn').onclick=async()=>{try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});const v=$('cam');v.classList.remove('hidden');v.srcObject=s;await v.play();
+ if('BarcodeDetector' in window){const d=new BarcodeDetector({formats:['qr_code']});const iv=setInterval(async()=>{const codes=await d.detect(v).catch(()=>[]);if(codes[0]){clearInterval(iv);s.getTracks().forEach(t=>t.stop());v.classList.add('hidden');$('search').value=codes[0].rawValue;$('searchBtn').click()}},600)}
+ else alert('Camera on, but this browser has no QR detector — type the zchat:code instead.')}catch(e){alert('Camera blocked — type the zchat:code instead.')}};
+if(token)api('/api/me').then(j=>{me=j.user;enter()}).catch(()=>{});
+if('Notification' in window&&Notification.permission==='default')Notification.requestPermission();
+</script></body></html>

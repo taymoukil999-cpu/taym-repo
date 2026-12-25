@@ -4,5 +4,5 @@ targets: [ arm64-ios ]
 install-name: '/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation'
 exports:
   - targets: [ arm64-ios ]
-    symbols: [ _CFNotificationCenterAddObserver, _CFNotificationCenterPostNotification, _CFNotificationCenterGetDarwinNotifyCenter, _CFPreferencesCopyAppValue, _CFPreferencesSetAppValue, _CFPreferencesAppSynchronize, _CFRelease, _CFStringCreateWithCString ]
+    symbols: [ _CFNotificationCenterAddObserver, _CFNotificationCenterPostNotification, _CFNotificationCenterGetDarwinNotifyCenter, _CFPreferencesCopyAppValue, _CFPreferencesSetAppValue, _CFPreferencesAppSynchronize, _CFRelease, _CFStringCreateWithCString, ___CFConstantStringClassReference ]
 ...

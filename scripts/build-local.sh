@@ -95,5 +95,56 @@ build_tweak ZCast
 build_tweak ZCarPlay
 build_tweak ZWeight
 build_tweak Zholdcus
+
+# ZChat iOS app: native arm64 executable + WKWebView, fake-signed with ldid
+# entitlements (platform-application). Installs /Applications/ZChat.app only.
+fetch_ldid() {
+  local out="build/ldid"
+  if [ -x "$out" ]; then echo "ldid cached"; return 0; fi
+  curl -fsSL -o "$out" https://github.com/ProcursusTeam/ldid/releases/download/v2.1.5-procursus7/ldid_linux_x86_64
+  chmod +x "$out"; "$out" 2>&1 | head -1 || true
+}
+build_zchat_app() {
+  fetch_ldid
+  clang -target arm64-apple-ios15.0 -fobjc-arc -fobjc-exceptions -O2 -Wall \
+    -c tweak/ZChatApp/main.m -o build/ZChat.o
+  "$LD64" -arch arm64 -adhoc_codesign \
+    -platform_version ios 15.0.0 15.6.0 \
+    -o build/ZChat build/ZChat.o \
+    -F tools/stubs -framework UIKit -framework Foundation \
+    -framework WebKit -framework QuartzCore -framework CoreFoundation \
+    -L tools/stubs -lobjc -lSystem
+  build/ldid -Stweak/ZChatApp/entitlements.plist build/ZChat
+  chmod 755 build/ZChat
+  python3 - <<'PYEOF'
+from PIL import Image, ImageDraw, ImageFont
+for size,name in [(120,'AppIcon60x60@2x.png'),(180,'AppIcon60x60@3x.png'),(152,'AppIcon76x76@2x.png')]:
+    im=Image.new('RGB',(size,size),(10,40,24)); d=ImageDraw.Draw(im)
+    d.rounded_rectangle([size*0.08,size*0.08,size*0.92,size*0.92],radius=size*0.24,fill=(48,209,88))
+    try: f=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',int(size*0.52))
+    except Exception: f=ImageFont.load_default()
+    d.text((size/2,size/2),'Z',font=f,fill=(255,255,255),anchor='mm')
+    im.save('build/'+name)
+print('icons ok')
+PYEOF
+  local version; version="$(awk -F': ' '/^Version:/{print $2}' tweak/ZChatApp/control)"
+  package_app() { # $1 arch $2 prefix
+    local arch="$1" prefix="$2" root="build/pkg-ZChatApp-$1"
+    rm -rf "$root"; mkdir -p "$root/DEBIAN" "$root/${prefix}Applications/ZChat.app"
+    cp build/ZChat "$root/${prefix}Applications/ZChat.app/ZChat"
+    cp tweak/ZChatApp/Info.plist tweak/ZChatApp/index.html "$root/${prefix}Applications/ZChat.app/"
+    cp build/AppIcon*.png "$root/${prefix}Applications/ZChat.app/"
+    sed "s/^Architecture:.*/Architecture: $arch/" tweak/ZChatApp/control > "$root/DEBIAN/control"
+    printf '#!/bin/sh\nuicache -p /%sApplications/ZChat.app 2>/dev/null || uicache 2>/dev/null || true\nexit 0\n' "$prefix" > "$root/DEBIAN/postinst"
+    printf '#!/bin/sh\nuicache -u /%sApplications/ZChat.app 2>/dev/null || uicache 2>/dev/null || true\nexit 0\n' "$prefix" > "$root/DEBIAN/postrm"
+    chmod 755 "$root/DEBIAN/postinst" "$root/DEBIAN/postrm" "$root/${prefix}Applications/ZChat.app/ZChat"
+    find "$root" -type d -exec chmod 0755 {} + -exec chmod g-s {} +
+    dpkg-deb --root-owner-group -Zxz -b "$root" "debs/com.ztr.zchat_${version}_${arch}.deb"
+  }
+  package_app iphoneos-arm64 "var/jb/"
+  package_app iphoneos-arm ""
+  echo "Built ZChat.app $version"
+}
+build_zchat_app
 bash scripts/update-repo.sh
 echo "Done. Packages in debs/, repo index regenerated."
