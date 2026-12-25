@@ -1,8 +1,8 @@
 Package: com.ztr.zchat
 Name: ZChat
-Version: 1.0.9
+Version: 1.1.0
 Architecture: iphoneos-arm
-Description: ZChat 1.0.9 REAL NATIVE UIKit app: UINavigationBar/UITabBar/UITableView cell reuse, async network, no animations, fast, remembered login/contacts/chats by taym / ZTR. Real iOS app (installs ZChat.app only, no tweak): create your own account, real peer messages, reactions, QR add, call ring signals. Server URL prefilled with the live ZChat backend (https://zchat-real.taym-ztr.workers.dev); editable on the signup screen. Honest limits: no APNs push or CallKit incoming-call screen (needs Apple developer signing a Sileo app cannot have), notifications only while app open, voice/video media needs WebRTC TURN server. Remove anytime: Sileo > Installed > ZChat > Remove > Respring.
+Description: ZChat 1.1.0 REAL NATIVE UIKit app by taym / ZTR (installs ZChat.app only, no tweak): create your own account, real peer messages, reactions, QR add. NEW: keyboard-safe composer (Send stays above the keyboard), live polling every ~3s while the app is open (new chats/messages arrive by themselves, incoming calls ring with Accept/Decline), real voice/video calls via an in-app WebRTC call screen. Server URL prefilled with the live ZChat backend (https://zchat-real.taym-ztr.workers.dev); editable on the signup screen. Honest limits: no APNs push or CallKit (needs Apple developer signing a Sileo app cannot have) so incoming calls/messages only arrive while ZChat is open; calls use STUN/public TURN and may fail on strict NAT. Remove anytime: Sileo > Installed > ZChat > Remove > Respring.
 Maintainer: taym
 Author: taym
 Section: Applications
