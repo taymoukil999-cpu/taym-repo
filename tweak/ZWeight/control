@@ -1,0 +1,10 @@
+Package: com.ztr.zweight
+Name: ZWeight
+Version: 1.0.0
+Architecture: iphoneos-arm
+Description: ZWeight 1.0 by taym / ZTR. Real 3D Touch pressure scale panel: reads UITouch force / maximumPossibleForce on the pressure pad, grams estimate with calibration (known coin/object), tare, hold/lock reading, peak, history, g/oz, deep settings. Honest limits: 3D Touch measures finger pressure, not true weight; not an accurate scale, object alone may not register, calibration is approximate. Needs 3D Touch (iPhone 6s Plus has it). Nothing created at startup; panel only from Settings, close chip and auto-close.
+Maintainer: taym
+Author: taym
+Section: Tweaks
+Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
+Depiction: https://taymoukil999-cpu.github.io/taym-repo/depictions/com.ztr.zweight.json
