@@ -1,4 +1,4 @@
-// ZNotch 3.1.0 — free fake-notch tweak by taym (ZTR)
+// ZNotch 4.0.0 — free fake-notch tweak by taym (ZTR)
 // SpringBoard only. Real Apple notch proportions (209x30 default,
 // attached to the top edge, continuous bottom corners) scaled for
 // home-button iPhones (6s Plus):
@@ -8,6 +8,11 @@
 //   tap to morph-expand into a clock / battery / music card (spring,
 //   vector transport controls), long-press for Settings shortcut
 // Deep live Settings customization. All glyphs vector-drawn, no emoji.
+// 4.0: 10x real — top-edge merge fillets, ultra lens (aperture, glass
+// arc, dual glints), 11-dot speaker mesh, 6-bar EQ, swipe down/up,
+// timer in the expanded card + compact countdown, lockscreen option,
+// black-level match, card radius, haptic style, dual-layer shadow,
+// 10-substep spring, 52 Settings.
 // 3.1 fixes (device feedback): STRICT hit-test (exact notch/card rect
 // only, tap point verified in the handler), NO breathing/pulsing at
 // idle (activity dot static, EQ only while music plays), NO random
@@ -176,6 +181,9 @@ int snprintf(char *, unsigned long, const char *, ...);
 @interface UILongPressGestureRecognizer : UIGestureRecognizer
 - (void)setMinimumPressDuration:(double)d;
 @end
+@interface UISwipeGestureRecognizer : UIGestureRecognizer
+- (void)setDirection:(NSUInteger)d;
+@end
 @interface UIApplication : NSObject
 + (id)sharedApplication;
 - (id)keyWindow;
@@ -211,6 +219,10 @@ static BOOL pSpeaker = YES, pSpeakerMesh = YES, p24h = YES;
 static BOOL pBolt = YES, pEQ = YES, pDot = YES, pChargeAlert = YES;
 static BOOL pTapExpand = YES, pShadow = YES, pHaptic = YES, pHideLandscape = YES;
 static BOOL pFadeFullscreen = YES;
+static BOOL pSwipe = YES, pTimer = YES, pLockShow = YES, pEdgeBlend = YES;
+static double pBlackLevel = 0, pCardRadius = 36, pTextWeight = 0.4;
+static double pDotSize = 6;
+static long pHapticStyle = 1, pEQBarCount = 6;
 static double pWidth = 209, pHeight = 30, pRadius = 20, pOpacity = 1;
 static double pCameraSize = 12, pSpeakerWidth = 44, pTimeSize = 13;
 static double pExpandW = 330, pExpandH = 118, pExpandDur = 5;
@@ -263,6 +275,16 @@ static void ZNLoadPrefs(void) {
     pHaptic        = ZNPrefBool("haptic", YES);
     pHideLandscape = ZNPrefBool("hideLandscape", YES);
     pFadeFullscreen = ZNPrefBool("fadeFullscreen", YES);
+    pSwipe         = ZNPrefBool("swipeGestures", YES);
+    pTimer         = ZNPrefBool("timerCard", YES);
+    pLockShow      = ZNPrefBool("lockscreenShow", YES);
+    pEdgeBlend     = ZNPrefBool("edgeBlend", YES);
+    pBlackLevel    = ZNPrefNum("blackLevel", 0, 0, 1);
+    pCardRadius    = ZNPrefNum("cardRadius", 36, 16, 48);
+    pTextWeight    = ZNPrefNum("textWeight", 0.4, 0, 0.8);
+    pDotSize       = ZNPrefNum("dotSize", 6, 3, 10);
+    pHapticStyle   = (long)ZNPrefNum("hapticStyle", 1, 0, 2);
+    pEQBarCount    = (long)ZNPrefNum("eqBars", 6, 3, 6);
     pWidth         = ZNPrefNum("width", 209, 120, 340);
     pHeight        = ZNPrefNum("height", 30, 20, 56);
     pRadius        = ZNPrefNum("radius", 20, 0, 32);
@@ -292,16 +314,20 @@ static void ZNLoadPrefs(void) {
 static UIWindow *gWindow = nil;
 static UIView *gRoot = nil, *gNotch = nil;
 static CAShapeLayer *gShape = nil, *gBolt = nil, *gNote = nil;
+static CAShapeLayer *gShadow2 = nil, *gEdgeLine = nil, *gLensArc = nil;
+static CAShapeLayer *gTimerRing = nil;
 static CAShapeLayer *gPrev = nil, *gPlay = nil, *gNext = nil;
 static UIView *gCamOuter = nil, *gCamRing = nil, *gCamLens = nil, *gCamGlint = nil, *gCamTint = nil;
+static UIView *gCamAperture = nil, *gCamGlint2 = nil;
 static UIView *gSpeakerSlit = nil;
-static UIView *gMesh[7] = {0,0,0,0,0,0,0};
+static UIView *gMesh[11] = {0,0,0,0,0,0,0,0,0,0,0};
 static UIView *gDot = nil;
-static UIView *gBars[4] = {0,0,0,0};
+static UIView *gBars[6] = {0,0,0,0,0,0};
 static UIView *gArt = nil, *gBattTrack = nil, *gBattFill = nil;
 static UIView *gProgTrack = nil, *gProgFill = nil;
 static UILabel *gLeft = nil, *gRight = nil;
 static UILabel *gSub = nil, *gTitle = nil, *gBattPct = nil;
+static UILabel *gTimerLabel = nil;
 static double gW = 209, gH = 30, gVW = 0, gVH = 0;
 static double gPad = 10;                 // small shadow padding only
 static double gExpandUntil = 0, gAlertUntil = 0;
@@ -317,6 +343,8 @@ static NSInteger gBattState = 0;
 static char gMusicTitle[128] = "";
 static char gMusicArtist[128] = "";
 static double gElapsed = 0, gDuration = 0;
+static double gTimerEnd = 0, gTimerTotal = 0; // 0 = no timer
+static BOOL gLocked = NO, gTimerDone = NO;
 
 static double ZNNow(void) {
     struct timeval tv; gettimeofday(&tv, 0);
@@ -331,7 +359,7 @@ static id ZNNotchColor(void) {
         case 2: return ZNC(0.02, 0.10, 0.20, pOpacity);
         case 3: return ZNC(0.05, 0.16, 0.08, pOpacity);
         case 4: return ZNC(0.16, 0.05, 0.05, pOpacity);
-        default: return ZNC(0, 0, 0, pOpacity);
+        default: { double bl = pBlackLevel * 0.09; return ZNC(bl, bl, bl * 1.05, pOpacity); }
     }
 }
 static id ZNAccent(void) {
@@ -350,7 +378,7 @@ static void ZNHaptic(void) {
         Class c = objc_getClass("UIImpactFeedbackGenerator");
         if (!c) return;
         id gen = objc_msgSend(objc_msgSend((id)c, sel_registerName("alloc")),
-                              sel_registerName("initWithStyle:"), (NSInteger)1);
+                              sel_registerName("initWithStyle:"), (NSInteger)pHapticStyle);
         if (gen) objc_msgSend(gen, sel_registerName("impactOccurred"));
     } @catch (id e) {}
 }
@@ -492,9 +520,16 @@ static UIBezierPath *ZNNotchPath(CGFloat w, CGFloat h, CGFloat r) {
     if (r > h) r = h;
     if (r > w / 2) r = w / 2;
     CGFloat c = r * 0.62; // control offset approximating continuous curve
+    // top-edge merge: tiny outward fillets so the notch melts into the
+    // screen bezel like real hardware (compact only, fades on expand)
+    CGFloat flare = pEdgeBlend ? 7.0 * ZClamp(1.0 - (h - pHeight) / 40.0, 0, 1) : 0;
     UIBezierPath *p = [UIBezierPath bezierPath];
-    [p moveToPoint:CGPointMake(0, 0)];
-    [p addLineToPoint:CGPointMake(w, 0)];
+    [p moveToPoint:CGPointMake(-flare, 0)];
+    [p addLineToPoint:CGPointMake(w + flare, 0)];
+    if (flare > 0.1)
+        [p addCurveToPoint:CGPointMake(w, flare * 1.4)
+             controlPoint1:CGPointMake(w + flare * 0.25, flare * 0.1)
+             controlPoint2:CGPointMake(w, flare * 0.55)];
     [p addLineToPoint:CGPointMake(w, h - r)];
     [p addCurveToPoint:CGPointMake(w - r, h)
          controlPoint1:CGPointMake(w, h - r + c)
@@ -503,6 +538,12 @@ static UIBezierPath *ZNNotchPath(CGFloat w, CGFloat h, CGFloat r) {
     [p addCurveToPoint:CGPointMake(0, h - r)
          controlPoint1:CGPointMake(r - c, h)
          controlPoint2:CGPointMake(0, h - r + c)];
+    if (flare > 0.1) {
+        [p addLineToPoint:CGPointMake(0, flare * 1.4)];
+        [p addCurveToPoint:CGPointMake(-flare, 0)
+             controlPoint1:CGPointMake(0, flare * 0.55)
+             controlPoint2:CGPointMake(-flare * 0.25, flare * 0.1)];
+    }
     [p closePath];
     return p;
 }
@@ -549,6 +590,18 @@ static BOOL ZNStatusBarHidden(void) {
     return NO;
 }
 
+static BOOL ZNIsLocked(void) {
+    @try {
+        Class c = objc_getClass("SBLockScreenManager");
+        if (c && [c respondsToSelector:sel_registerName("sharedInstance")]) {
+            id mgr = objc_msgSend((id)c, sel_registerName("sharedInstance"));
+            if (ZNBoolSel(mgr, "isUILocked")) return YES;
+            if (ZNBoolSel(mgr, "isLockScreenVisible")) return YES;
+        }
+    } @catch (id e) {}
+    return NO;
+}
+
 // ---- main update (30 Hz, layout skipped when settled + idle) ----
 static void ZNUpdate(void) {
     if (!gWindow) return;
@@ -571,19 +624,25 @@ static void ZNUpdate(void) {
     if (gBattState == 1) gUnplugTicks++; else gUnplugTicks = 0;
     if (pChargeAlert && plugEdge && now - gLastChargeAlert > 90 &&
         now >= gExpandUntil) {
-        gAlertUntil = now + 4; gExpandUntil = 0;
+        gAlertUntil = now + 4; gExpandUntil = 0; gTimerDone = NO;
         gLastChargeAlert = now;
     }
     gWasCharging = gCharging;
 
-    if (gTick % 15 == 1) gSBHidden = ZNStatusBarHidden();
+    if (gTick % 15 == 1) { gSBHidden = ZNStatusBarHidden(); gLocked = ZNIsLocked(); }
+    // timer finished: one expand alert (user-started only, never random)
+    if (gTimerEnd > 0 && now >= gTimerEnd) {
+        gTimerEnd = 0; gTimerTotal = 0; gTimerDone = YES;
+        gAlertUntil = now + 4; ZNHaptic();
+    }
     CGRect scr = [[UIScreen mainScreen] bounds];
     BOOL landscape = scr.size.width > scr.size.height;
     if (!pEnabled) { [gWindow setHidden:YES]; return; }
     // Fullscreen fade: games / YouTube fullscreen (status bar hidden)
     // and landscape fade out; portrait with status bar fades back in.
     double fadeTarget = ((landscape && pHideLandscape) ||
-                         (pFadeFullscreen && gSBHidden)) ? 0 : 1;
+                         (pFadeFullscreen && gSBHidden) ||
+                         (!pLockShow && gLocked)) ? 0 : 1;
     if (fadeTarget == 0) { gExpandUntil = 0; gAlertUntil = 0; }
     if (gFade < fadeTarget) gFade = ZClamp(gFade + dt * 5, 0, fadeTarget);
     else if (gFade > fadeTarget) gFade = ZClamp(gFade - dt * 5, fadeTarget, 1);
@@ -601,8 +660,8 @@ static void ZNUpdate(void) {
     // spring morph with overshoot (substepped)
     double k = 200 * pMorphSpeed * pMorphSpeed;
     double damp = (27 - 17 * pBounce) * pMorphSpeed;
-    for (int i = 0; i < 6; i++) {
-        double h = dt / 6;
+    for (int i = 0; i < 10; i++) {
+        double h = dt / 10;
         gVW += ((targetW - gW) * k - gVW * damp) * h;
         gVH += ((targetH - gH) * k - gVH * damp) * h;
         gW += gVW * h; gH += gVH * h;
@@ -616,7 +675,7 @@ static void ZNUpdate(void) {
     struct tm *lt = localtime(&tnow);
     BOOL settled = (gW == targetW && gH == targetH);
     // battery-friendly: idle + settled + no music -> relayout 1x/sec only
-    if (settled && !expanded && !gPlaying && gFade == fadeTarget && lt->tm_sec == gLastSec) return;
+    if (settled && !expanded && !gPlaying && gTimerEnd == 0 && gFade == fadeTarget && lt->tm_sec == gLastSec) return;
     gLastSec = lt->tm_sec;
 
     double expandP = ZNSmooth((gH - pHeight) / ZClamp(pExpandH - pHeight, 20, 200));
@@ -630,7 +689,7 @@ static void ZNUpdate(void) {
     [gRoot setFrame:CGRectMake(0, 0, winW, winH + gPad)];
     [gNotch setFrame:CGRectMake(gPad, gPad, gW, gH)];
 
-    double radius = pRadius + (36 - pRadius) * expandP;
+    double radius = pRadius + (pCardRadius - pRadius) * expandP;
     UIBezierPath *path = ZNNotchPath(gW, gH, radius);
     [gShape setFrame:CGRectMake(0, 0, gW, gH)];
     [gShape setPath:[path CGPath]];
@@ -643,6 +702,36 @@ static void ZNUpdate(void) {
         [gShape setShadowPath:[path CGPath]];
     } else {
         [gShape setShadowOpacity:0];
+    }
+    // second, wider ambient shadow layer for realism
+    [gShadow2 setFrame:CGRectMake(0, 0, gW, gH)];
+    [gShadow2 setPath:[path CGPath]];
+    [gShadow2 setFillColor:[ZNNotchColor() CGColor]];
+    if (pShadow) {
+        [gShadow2 setShadowColor:[[UIColor blackColor] CGColor]];
+        [gShadow2 setShadowOpacity:(float)(pShadowStrength * 0.35)];
+        [gShadow2 setShadowRadius:16 + 14 * expandP];
+        [gShadow2 setShadowOffset:CGSizeMake(0, 8 + 6 * expandP)];
+        [gShadow2 setShadowPath:[path CGPath]];
+    } else [gShadow2 setShadowOpacity:0];
+    // hairline light along the bottom curve (glass edge catching light)
+    {
+        UIBezierPath *ep = [UIBezierPath bezierPath];
+        CGFloat er = radius, ec = er * 0.62;
+        [ep moveToPoint:CGPointMake(0, gH - er)];
+        [ep addCurveToPoint:CGPointMake(er, gH)
+              controlPoint1:CGPointMake(0, gH - er + ec)
+              controlPoint2:CGPointMake(er - ec, gH)];
+        [ep addLineToPoint:CGPointMake(gW - er, gH)];
+        [ep addCurveToPoint:CGPointMake(gW, gH - er)
+              controlPoint1:CGPointMake(gW - er + ec, gH)
+              controlPoint2:CGPointMake(gW, gH - er + ec)];
+        [gEdgeLine setFrame:CGRectMake(0, 0, gW, gH)];
+        [gEdgeLine setPath:[ep CGPath]];
+        [gEdgeLine setStrokeColor:[ZNC(1, 1, 1, 1) CGColor]];
+        [gEdgeLine setFillColor:[[UIColor clearColor] CGColor]];
+        [gEdgeLine setLineWidth:0.7];
+        [gEdgeLine setOpacity:pEdgeBlend ? (float)(0.14 + 0.1 * expandP) : 0];
     }
 
     int pct = gBattLevel >= 0 ? (int)(gBattLevel * 100 + 0.5f) : -1;
@@ -659,12 +748,12 @@ static void ZNUpdate(void) {
     [gSpeakerSlit setHidden:!pSpeaker || compactA < 0.02];
     [gSpeakerSlit setFrame:CGRectMake(spkX, cy - 2.75, spkW, 5.5)];
     [[gSpeakerSlit layer] setCornerRadius:2.75];
-    for (int i = 0; i < 7; i++) {
-        double mx = spkX + 4 + i * (spkW - 8) / 6.0;
+    for (int i = 0; i < 11; i++) {
+        double mx = spkX + 4 + i * (spkW - 8) / 10.0;
         [gMesh[i] setAlpha:(pSpeaker && pSpeakerMesh) ? compactA * 0.9 : 0];
         [gMesh[i] setHidden:!pSpeaker || !pSpeakerMesh || compactA < 0.02];
-        [gMesh[i] setFrame:CGRectMake(mx - 1.1, cy - 1.1, 2.2, 2.2)];
-        [[gMesh[i] layer] setCornerRadius:1.1];
+        [gMesh[i] setFrame:CGRectMake(mx - 0.9, cy - 0.9, 1.8, 1.8)];
+        [[gMesh[i] layer] setCornerRadius:0.9];
     }
 
     // camera lens: outer glass, ring, blue-tint inner lens, glint
@@ -698,6 +787,34 @@ static void ZNUpdate(void) {
     [gCamGlint setHidden:!pLensReflect || camA < 0.02];
     [gCamGlint setFrame:CGRectMake(camX + camD * 0.24, camY + camD * 0.18, glintD, glintD)];
     [[gCamGlint layer] setCornerRadius:glintD / 2];
+    // aperture: near-black pupil at lens centre
+    double apD = camD * 0.22;
+    [gCamAperture setAlpha:camA]; [gCamAperture setHidden:camA < 0.02];
+    [gCamAperture setFrame:CGRectMake(camX + (camD - apD) / 2, camY + (camD - apD) / 2, apD, apD)];
+    [[gCamAperture layer] setCornerRadius:apD / 2];
+    // second smaller glint, lower-right (multi-element glass)
+    double glint2D = camD * 0.11;
+    [gCamGlint2 setAlpha:pLensReflect ? camA * 0.7 : 0];
+    [gCamGlint2 setHidden:!pLensReflect || camA < 0.02];
+    [gCamGlint2 setFrame:CGRectMake(camX + camD * 0.66, camY + camD * 0.68, glint2D, glint2D)];
+    [[gCamGlint2 layer] setCornerRadius:glint2D / 2];
+    // crescent glass arc along upper-left of the outer element
+    {
+        UIBezierPath *ap = [UIBezierPath bezierPath];
+        double acx = camX + camD / 2, acy = camY + camD / 2, ar = camD * 0.44;
+        for (int i = 0; i <= 10; i++) {
+            double ang = 3.6 + i * 0.14; // upper-left arc segment
+            double px = acx + ar * sin(ang), py = acy - ar * sin(ang + 1.5708);
+            if (i == 0) [ap moveToPoint:CGPointMake(px, py)];
+            else [ap addLineToPoint:CGPointMake(px, py)];
+        }
+        [gLensArc setFrame:CGRectMake(0, 0, gW, gH)];
+        [gLensArc setPath:[ap CGPath]];
+        [gLensArc setStrokeColor:[ZNC(0.75, 0.85, 1, 1) CGColor]];
+        [gLensArc setFillColor:[[UIColor clearColor] CGColor]];
+        [gLensArc setLineWidth:0.9];
+        [gLensArc setOpacity:pLensReflect ? (float)(camA * 0.55) : 0];
+    }
 
     // left / right content inside notch
     // content kinds: left 0 time 1 date 2 battery 3 none;
@@ -709,7 +826,12 @@ static void ZNUpdate(void) {
     if (leftKind[0] == 't') ZNTimeStr(leftBuf, sizeof(leftBuf), lt);
     else if (leftKind[0] == 'd') ZNDateStr(leftBuf, sizeof(leftBuf), lt, NO);
     else if (leftKind[0] == 'b') snprintf(leftBuf, sizeof(leftBuf), "%d%%", pct >= 0 ? pct : 0);
-    if (rightKind[0] == 't') ZNTimeStr(rightBuf, sizeof(rightBuf), lt);
+    if (pTimer && gTimerEnd > 0) {
+        int remain = (int)(gTimerEnd - now + 0.999);
+        if (remain < 0) remain = 0;
+        snprintf(rightBuf, sizeof(rightBuf), "%d:%02d", remain / 60, remain % 60);
+    }
+    else if (rightKind[0] == 't') ZNTimeStr(rightBuf, sizeof(rightBuf), lt);
     else if (rightKind[0] == 'd') ZNDateStr(rightBuf, sizeof(rightBuf), lt, NO);
     else if (rightKind[0] == 'b') snprintf(rightBuf, sizeof(rightBuf), "%d%%", pct >= 0 ? pct : 0);
 
@@ -718,18 +840,18 @@ static void ZNUpdate(void) {
     [gLeft setAlpha:leftKind[0] ? compactA : 0];
     [gLeft setHidden:!leftKind[0] || compactA < 0.02];
     [gLeft setFrame:CGRectMake(13, cy - 10, leftW, 20)];
-    [gLeft setFont:[UIFont monospacedDigitSystemFontOfSize:pTimeSize weight:0.4]];
+    [gLeft setFont:[UIFont monospacedDigitSystemFontOfSize:pTimeSize weight:pTextWeight]];
     [gLeft setTextColor:[UIColor whiteColor]];
 
     double rightX = camX + camD + 7;
     double rightW = ZClamp(gW - rightX - 11, 26, 70);
     BOOL lowBatt = pct >= 0 && pct <= 20 && !gCharging;
     [gRight setText:[NSString stringWithUTF8String:rightBuf]];
-    double rightA = (rightKind[0] && !eqOn) ? compactA : 0;
+    double rightA = ((rightKind[0] || (pTimer && gTimerEnd > 0)) && !eqOn) ? compactA : 0;
     [gRight setAlpha:rightA];
     [gRight setHidden:rightA < 0.02];
     [gRight setFrame:CGRectMake(rightX, cy - 10, rightW, 20)];
-    [gRight setFont:[UIFont monospacedDigitSystemFontOfSize:pTimeSize weight:0.4]];
+    [gRight setFont:[UIFont monospacedDigitSystemFontOfSize:pTimeSize weight:pTextWeight]];
     [gRight setTextColor:lowBatt ? ZNC(1, 0.35, 0.32, 1)
                         : gCharging ? ZNC(0.3, 0.9, 0.45, 1) : ZNAccent()];
 
@@ -743,9 +865,10 @@ static void ZNUpdate(void) {
     } else [gBolt setOpacity:0];
 
     // mini music EQ (right zone while playing)
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 6; i++) {
         double bh = 4 + 11 * (0.5 + 0.5 * sin(now * (5.5 + i * 1.9) + i * 1.35));
-        double bx = rightX + 2 + i * 6.5;
+        double bx = rightX + 2 + i * 5.6;
+        if (i >= pEQBarCount) { [gBars[i] setAlpha:0]; [gBars[i] setHidden:YES]; continue; }
         [gBars[i] setBackgroundColor:ZNAccent()];
         [gBars[i] setAlpha:eqOn ? compactA : 0];
         [gBars[i] setHidden:!eqOn || compactA < 0.02];
@@ -760,8 +883,8 @@ static void ZNUpdate(void) {
     [gDot setBackgroundColor:lowBatt ? ZNC(1, 0.3, 0.28, 1) : ZNAccent()];
     [gDot setAlpha:dotOn ? compactA : 0];
     [gDot setHidden:!dotOn || compactA < 0.02];
-    [gDot setFrame:CGRectMake(gW - 13, 5, 6, 6)];
-    [[gDot layer] setCornerRadius:3];
+    [gDot setFrame:CGRectMake(gW - 7 - pDotSize, 5, pDotSize, pDotSize)];
+    [[gDot layer] setCornerRadius:pDotSize / 2];
 
     // ---- expanded card ----
     BOOL showCard = cardA > 0.02;
@@ -781,7 +904,8 @@ static void ZNUpdate(void) {
     if (alert) ZNDrawBolt(gBolt, artR, ZNC(0.45, 1, 0.6, 1), artA);
 
     double textX = artX + artSize + 12;
-    if (alert) snprintf(buf, sizeof(buf), "%s", gBattState == 3 ? "Fully Charged" : "Charging");
+    if (alert && gTimerDone) snprintf(buf, sizeof(buf), "%s", "Timer Done");
+    else if (alert) snprintf(buf, sizeof(buf), "%s", gBattState == 3 ? "Fully Charged" : "Charging");
     else if (expMusic) snprintf(buf, sizeof(buf), "%s", gMusicTitle[0] ? gMusicTitle : "Now Playing");
     else ZNTimeStr(buf, sizeof(buf), lt);
     [gTitle setText:[NSString stringWithUTF8String:buf]];
@@ -790,13 +914,14 @@ static void ZNUpdate(void) {
     [gTitle setFont:expMusic || alert ? [UIFont systemFontOfSize:17 weight:0.45]
                                       : [UIFont monospacedDigitSystemFontOfSize:34 weight:0.35]];
 
-    if (alert) snprintf(buf, sizeof(buf), "%d%%", pct >= 0 ? pct : 0);
+    if (alert && gTimerDone) snprintf(buf, sizeof(buf), "%s", "Time is up");
+    else if (alert) snprintf(buf, sizeof(buf), "%d%%", pct >= 0 ? pct : 0);
     else if (expMusic) snprintf(buf, sizeof(buf), "%s", gMusicArtist[0] ? gMusicArtist : "Now Playing");
     else ZNDateStr(buf, sizeof(buf), lt, YES);
     [gSub setText:[NSString stringWithUTF8String:buf]];
     [gSub setTextColor:alert ? ZNC(0.45, 0.95, 0.58, 1) : ZNC(0.62, 0.62, 0.66, 1)];
     [gSub setAlpha:artA]; [gSub setHidden:!showCard];
-    [gSub setFrame:CGRectMake(textX, expMusic || alert ? 44 : 58, gW - textX - 16, 20)];
+    [gSub setFrame:CGRectMake(textX, expMusic || alert ? 44 : 58, (expMusic || alert || !pTimer) ? gW - textX - 16 : gW - textX - 176, 20)];
     [gSub setFont:[UIFont systemFontOfSize:alert ? 15 : 13.5 weight:0.3]];
 
     // battery % + bar (idle/alert card)
@@ -819,6 +944,41 @@ static void ZNUpdate(void) {
     [gBattFill setHidden:!showBatt];
     [gBattFill setFrame:CGRectMake(bbX, bbY, bbW * ZClamp(gBattLevel, 0, 1), 5)];
     [[gBattFill layer] setCornerRadius:2.5];
+
+    // timer row (idle card): tap cycles 1/5/10/15 min, tap again cancels
+    BOOL showTimer = showCard && !expMusic && !alert && pTimer;
+    if (showTimer) {
+        if (gTimerEnd > 0) {
+            int remain = (int)(gTimerEnd - now + 0.999);
+            if (remain < 0) remain = 0;
+            snprintf(buf, sizeof(buf), "Timer %d:%02d", remain / 60, remain % 60);
+        } else snprintf(buf, sizeof(buf), "Timer — tap to start");
+    }
+    [gTimerLabel setText:[NSString stringWithUTF8String:showTimer ? buf : ""]];
+    [gTimerLabel setAlpha:showTimer ? cardA : 0];
+    [gTimerLabel setHidden:!showTimer];
+    [gTimerLabel setFrame:CGRectMake(gW - 150, 48, 134, 18)];
+    [gTimerLabel setFont:[UIFont monospacedDigitSystemFontOfSize:12.5 weight:0.35]];
+    [gTimerLabel setTextColor:gTimerEnd > 0 ? ZNAccent() : ZNC(0.62, 0.62, 0.66, 1)];
+    if (showTimer && gTimerEnd > 0 && gTimerTotal > 0) {
+        // countdown ring around the timer label's left dot
+        UIBezierPath *rp = [UIBezierPath bezierPath];
+        double rcx = gW - 158, rcy = 57, rr = 7;
+        double frac2 = ZClamp((gTimerEnd - now) / gTimerTotal, 0, 1);
+        int steps = 24;
+        for (int i = 0; i <= steps; i++) {
+            double ang = -1.5708 + (i / (double)steps) * 6.2832 * frac2;
+            double px = rcx + rr * sin(ang + 1.5708), py = rcy + rr * sin(ang);
+            if (i == 0) [rp moveToPoint:CGPointMake(px, py)];
+            else [rp addLineToPoint:CGPointMake(px, py)];
+        }
+        [gTimerRing setFrame:CGRectMake(0, 0, gW, gH)];
+        [gTimerRing setPath:[rp CGPath]];
+        [gTimerRing setStrokeColor:[ZNAccent() CGColor]];
+        [gTimerRing setFillColor:[[UIColor clearColor] CGColor]];
+        [gTimerRing setLineWidth:2];
+        [gTimerRing setOpacity:(float)cardA];
+    } else [gTimerRing setOpacity:0];
 
     // music progress + transport
     double ctrlA = (showCard && expMusic) ? cardA : 0;
@@ -855,6 +1015,8 @@ static void ZNUpdate(void) {
 @interface ZNotchTicker : NSObject
 - (void)tap:(id)g;
 - (void)longPress:(id)g;
+- (void)swipeDown:(id)g;
+- (void)swipeUp:(id)g;
 - (void)tick:(id)t;
 @end
 @implementation ZNotchTicker
@@ -880,11 +1042,49 @@ static void ZNUpdate(void) {
                 return;
             }
         }
+        // expanded idle card: timer zone (right side) cycles durations
+        if (expanded && now >= gAlertUntil && pTimer &&
+            !(gPlaying || gMusicSession) &&
+            tp.x > gW - 170 && tp.y > 42 && tp.y < 72) {
+            ZNHaptic();
+            static const double durs[] = {60, 300, 600, 900};
+            if (gTimerEnd == 0) { gTimerTotal = durs[0]; }
+            else {
+                int idx = -1;
+                for (int i = 0; i < 4; i++) if (gTimerTotal == durs[i]) idx = i;
+                if (idx >= 3) { gTimerEnd = 0; gTimerTotal = 0; gExpandUntil = now + pExpandDur; gLastSec = -1; return; }
+                gTimerTotal = durs[idx + 1];
+            }
+            gTimerEnd = now + gTimerTotal;
+            gExpandUntil = now + pExpandDur;
+            gLastSec = -1;
+            return;
+        }
         if (!pTapExpand && now >= gAlertUntil) return;
         ZNHaptic();
         if (now < gAlertUntil) { gAlertUntil = 0; }
         else if (now < gExpandUntil) gExpandUntil = 0;
         else gExpandUntil = now + pExpandDur;
+        gLastSec = -1;
+    } @catch (id e) {}
+}
+- (void)swipeDown:(id)g {
+    @try {
+        if (!pSwipe || gFade < 0.5) return;
+        CGPoint tp = [(UISwipeGestureRecognizer *)g locationInView:gNotch];
+        if (tp.x < 0 || tp.x > gW || tp.y < 0 || tp.y > gH + 14) return;
+        ZNHaptic();
+        gExpandUntil = ZNNow() + pExpandDur;
+        gLastSec = -1;
+    } @catch (id e) {}
+}
+- (void)swipeUp:(id)g {
+    @try {
+        if (!pSwipe || gFade < 0.5) return;
+        CGPoint tp = [(UISwipeGestureRecognizer *)g locationInView:gNotch];
+        if (tp.x < 0 || tp.x > gW || tp.y < 0 || tp.y > gH) return;
+        ZNHaptic();
+        gExpandUntil = 0; gAlertUntil = 0;
         gLastSec = -1;
     } @catch (id e) {}
 }
@@ -976,6 +1176,9 @@ static void ZNCreateInner(void) {
     [gNotch setUserInteractionEnabled:YES];
     [gRoot addSubview:gNotch];
 
+    gShadow2 = [CAShapeLayer layer];
+    [gShadow2 setFillColor:[[UIColor blackColor] CGColor]];
+    [[gNotch layer] addSublayer:gShadow2];
     gShape = [CAShapeLayer layer];
     [gShape setFillColor:[[UIColor blackColor] CGColor]];
     if ([gShape respondsToSelector:sel_registerName("setCornerCurve:")])
@@ -992,20 +1195,26 @@ static void ZNCreateInner(void) {
     gTitle = ZNLabel(gNotch, 17, 0.45, [UIColor whiteColor], 0);
     gSub = ZNLabel(gNotch, 13.5, 0.3, ZNC(0.62, 0.62, 0.66, 1), 0);
     gBattPct = ZNLabel(gNotch, 20, 0.4, ZNAccent(), 2);
+    gTimerLabel = ZNLabel(gNotch, 12.5, 0.35, ZNC(0.62, 0.62, 0.66, 1), 2);
 
     // compact details
     gLeft = ZNLabel(gNotch, 13, 0.4, [UIColor whiteColor], 0);
     gRight = ZNLabel(gNotch, 13, 0.4, ZNAccent(), 2);
     gSpeakerSlit = ZNBox(gNotch, ZNC(0.16, 0.16, 0.18, 1));
-    for (int i = 0; i < 7; i++) gMesh[i] = ZNBox(gNotch, ZNC(0.02, 0.02, 0.03, 1));
+    for (int i = 0; i < 11; i++) gMesh[i] = ZNBox(gNotch, ZNC(0.02, 0.02, 0.03, 1));
     gCamOuter = ZNBox(gNotch, ZNC(0.04, 0.05, 0.09, 1));
     gCamRing = ZNBox(gNotch, ZNC(0.05, 0.09, 0.18, 1));
     gCamLens = ZNBox(gNotch, ZNC(0.10, 0.20, 0.42, 1));
     gCamTint = ZNBox(gNotch, ZNC(0.35, 0.25, 0.75, 0.55));
     gCamGlint = ZNBox(gNotch, ZNC(1, 1, 1, 0.9));
+    gCamAperture = ZNBox(gNotch, ZNC(0.01, 0.01, 0.03, 1));
+    gCamGlint2 = ZNBox(gNotch, ZNC(1, 1, 1, 0.75));
     gDot = ZNBox(gNotch, ZNAccent());
-    for (int i = 0; i < 4; i++) gBars[i] = ZNBox(gNotch, ZNAccent());
+    for (int i = 0; i < 6; i++) gBars[i] = ZNBox(gNotch, ZNAccent());
 
+    gEdgeLine = ZNShape([gNotch layer]);
+    gLensArc = ZNShape([gNotch layer]);
+    gTimerRing = ZNShape([gNotch layer]);
     gBolt = ZNShape([gNotch layer]);
     gNote = ZNShape([gNotch layer]);
     gPrev = ZNShape([gNotch layer]);
@@ -1021,6 +1230,14 @@ static void ZNCreateInner(void) {
         initWithTarget:ticker action:sel_registerName("longPress:")];
     [lp setMinimumPressDuration:0.45];
     [gNotch addGestureRecognizer:lp];
+    UISwipeGestureRecognizer *sd = [[UISwipeGestureRecognizer alloc]
+        initWithTarget:ticker action:sel_registerName("swipeDown:")];
+    [sd setDirection:8]; // down
+    [gNotch addGestureRecognizer:sd];
+    UISwipeGestureRecognizer *su = [[UISwipeGestureRecognizer alloc]
+        initWithTarget:ticker action:sel_registerName("swipeUp:")];
+    [su setDirection:4]; // up
+    [gNotch addGestureRecognizer:su];
 
     [gWindow setHidden:NO];
     gLastSec = -1;
