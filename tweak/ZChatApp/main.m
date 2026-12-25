@@ -1,5 +1,5 @@
 
-// ZChat 1.0.4: NO UIViewController subclass at all (fake-header subclass
+// ZChat 1.0.5: NO UIViewController subclass at all (fake-header subclass
 // layout corrupted UIKit), plain UIViewController + delegate actions,
 // minimal hello screen first, no ARC, copied async blocks. Native UIKit
 // screens (auth, chats, room, tab bar) so launch cannot go black in
@@ -112,8 +112,8 @@ static id _window,_vc,_selfRef;
 }
 - (void)auth{ _screen=0; [self chrome:NS("ZChat")]; CGRect b=[self bounds]; CGFloat w=b.size.width-40;
  LABEL(_content,R(20,14,w,30),_login?NS("Login"):NS("Create account"),22,YES,COLOR(0,0,0,1));
- _server=FIELD(_content,R(20,54,w,50),NS("Server URL (empty = none yet)"),NO);
- id sv=DEF(NS("zc_server")); if(sv)SET(_server,"setText:",sv);
+ _server=FIELD(_content,R(20,54,w,50),NS("Server URL"),NO);
+ id sv=DEF(NS("zc_server")); SET(_server,"setText:",(sv&&((NSInteger(*)(id,SEL))objc_msgSend)(sv,S("length"))>0)?sv:NS("https://zchat-real.taym-ztr.workers.dev"));
  _display=FIELD(_content,R(20,114,w,50),NS("Display name"),NO);
  _user=FIELD(_content,R(20,174,w,50),NS("Username"),NO);
  _pass=FIELD(_content,R(20,234,w,50),NS("Password"),YES);
