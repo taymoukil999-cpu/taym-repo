@@ -1,4 +1,4 @@
-// ZNotch 3.0.0 — free fake-notch tweak by taym (ZTR)
+// ZNotch 3.1.0 — free fake-notch tweak by taym (ZTR)
 // SpringBoard only. Real Apple notch proportions (209x30 default,
 // attached to the top edge, continuous bottom corners) scaled for
 // home-button iPhones (6s Plus):
@@ -8,9 +8,16 @@
 //   tap to morph-expand into a clock / battery / music card (spring,
 //   vector transport controls), long-press for Settings shortcut
 // Deep live Settings customization. All glyphs vector-drawn, no emoji.
-// SAFETY: window is only ever notch-sized (+ shadow padding, grows to
-// card size only while expanded) and hit-tests ONLY the notch/card, so
-// touches elsewhere always pass through. Never full-screen. No
+// 3.1 fixes (device feedback): STRICT hit-test (exact notch/card rect
+// only, tap point verified in the handler), NO breathing/pulsing at
+// idle (activity dot static, EQ only while music plays), NO random
+// expand (charging card only on a stable unplug->plug edge, 90s
+// cooldown), fullscreen fade (status-bar-hidden polling: games /
+// YouTube fullscreen fade the notch out, portrait fades it back).
+// SAFETY: window is only ever notch-sized (+ small shadow padding,
+// grows to card size only while expanded) and hit-tests ONLY the
+// notch/card, so touches elsewhere always pass through. Never
+// full-screen. No
 // SpringBoard launch hook; overlay created 6s after load, guarded.
 // Plain Objective-C, no Logos: builds with Theos, GitHub Actions, or
 // plain clang + ld64.lld against .tbd stubs (no iOS SDK needed).
@@ -203,6 +210,7 @@ static BOOL pEnabled = YES, pCamera = YES, pLensReflect = YES;
 static BOOL pSpeaker = YES, pSpeakerMesh = YES, p24h = YES;
 static BOOL pBolt = YES, pEQ = YES, pDot = YES, pChargeAlert = YES;
 static BOOL pTapExpand = YES, pShadow = YES, pHaptic = YES, pHideLandscape = YES;
+static BOOL pFadeFullscreen = YES;
 static double pWidth = 209, pHeight = 30, pRadius = 20, pOpacity = 1;
 static double pCameraSize = 12, pSpeakerWidth = 44, pTimeSize = 13;
 static double pExpandW = 330, pExpandH = 118, pExpandDur = 5;
@@ -254,6 +262,7 @@ static void ZNLoadPrefs(void) {
     pShadow        = ZNPrefBool("shadow", YES);
     pHaptic        = ZNPrefBool("haptic", YES);
     pHideLandscape = ZNPrefBool("hideLandscape", YES);
+    pFadeFullscreen = ZNPrefBool("fadeFullscreen", YES);
     pWidth         = ZNPrefNum("width", 209, 120, 340);
     pHeight        = ZNPrefNum("height", 30, 20, 56);
     pRadius        = ZNPrefNum("radius", 20, 0, 32);
@@ -294,11 +303,15 @@ static UIView *gProgTrack = nil, *gProgFill = nil;
 static UILabel *gLeft = nil, *gRight = nil;
 static UILabel *gSub = nil, *gTitle = nil, *gBattPct = nil;
 static double gW = 209, gH = 30, gVW = 0, gVH = 0;
-static double gPad = 24;                 // shadow padding in window
+static double gPad = 10;                 // small shadow padding only
 static double gExpandUntil = 0, gAlertUntil = 0;
 static int gTick = 0, gLastSec = -1;
 static BOOL gPlaying = NO, gMusicSession = NO;
 static BOOL gCharging = NO, gWasCharging = NO, gBattInit = NO;
+static int gUnplugTicks = 0;             // stable-unplugged sample count
+static double gLastChargeAlert = -1000;  // charging-card cooldown
+static double gFade = 1;                 // fullscreen fade alpha
+static BOOL gSBHidden = NO;              // status bar hidden (fullscreen)
 static float gBattLevel = -1;
 static NSInteger gBattState = 0;
 static char gMusicTitle[128] = "";
@@ -511,6 +524,31 @@ static void ZNDateStr(char *buf, unsigned long cap, struct tm *lt, BOOL full) {
     else snprintf(buf, cap, "%s %d %s", days[wd], lt->tm_mday, mons[mo]);
 }
 
+// Fullscreen detection: status bar hidden in games / fullscreen video.
+// Guarded private + public selectors, polled (never hooked).
+static BOOL ZNBoolSel(id obj, const char *sel) {
+    if (!obj) return NO;
+    SEL s = sel_registerName(sel);
+    if (![obj respondsToSelector:s]) return NO;
+    BOOL (*fn)(id, SEL) = (BOOL (*)(id, SEL))objc_msgSend;
+    return fn(obj, s);
+}
+static BOOL ZNStatusBarHidden(void) {
+    @try {
+        Class c = objc_getClass("SBStatusBarManager");
+        if (c && [c respondsToSelector:sel_registerName("sharedInstance")]) {
+            id mgr = objc_msgSend((id)c, sel_registerName("sharedInstance"));
+            if (ZNBoolSel(mgr, "statusBarHidden")) return YES;
+            if (ZNBoolSel(mgr, "isStatusBarHidden")) return YES;
+            if (ZNBoolSel(mgr, "_statusBarHidden")) return YES;
+        }
+        id app = [UIApplication sharedApplication];
+        if (ZNBoolSel(app, "statusBarHidden")) return YES;
+        if (ZNBoolSel(app, "isStatusBarHidden")) return YES;
+    } @catch (id e) {}
+    return NO;
+}
+
 // ---- main update (30 Hz, layout skipped when settled + idle) ----
 static void ZNUpdate(void) {
     if (!gWindow) return;
@@ -526,14 +564,31 @@ static void ZNUpdate(void) {
     gBattState = [dev batteryState];
     gCharging = (gBattState == 2 || gBattState == 3);
     if (!gBattInit) { gBattInit = YES; gWasCharging = gCharging; }
-    if (pChargeAlert && gCharging && !gWasCharging) {
+    // Charging card ONLY on a real plug-in edge: unplugged stable for
+    // >=1s first, 90s cooldown, never while user-expanded. Battery
+    // state flapping can no longer expand the notch randomly.
+    BOOL plugEdge = gCharging && !gWasCharging && gUnplugTicks >= 30;
+    if (gBattState == 1) gUnplugTicks++; else gUnplugTicks = 0;
+    if (pChargeAlert && plugEdge && now - gLastChargeAlert > 90 &&
+        now >= gExpandUntil) {
         gAlertUntil = now + 4; gExpandUntil = 0;
+        gLastChargeAlert = now;
     }
     gWasCharging = gCharging;
 
+    if (gTick % 15 == 1) gSBHidden = ZNStatusBarHidden();
     CGRect scr = [[UIScreen mainScreen] bounds];
     BOOL landscape = scr.size.width > scr.size.height;
-    if (!pEnabled || (landscape && pHideLandscape)) { [gWindow setHidden:YES]; return; }
+    if (!pEnabled) { [gWindow setHidden:YES]; return; }
+    // Fullscreen fade: games / YouTube fullscreen (status bar hidden)
+    // and landscape fade out; portrait with status bar fades back in.
+    double fadeTarget = ((landscape && pHideLandscape) ||
+                         (pFadeFullscreen && gSBHidden)) ? 0 : 1;
+    if (fadeTarget == 0) { gExpandUntil = 0; gAlertUntil = 0; }
+    if (gFade < fadeTarget) gFade = ZClamp(gFade + dt * 5, 0, fadeTarget);
+    else if (gFade > fadeTarget) gFade = ZClamp(gFade - dt * 5, fadeTarget, 1);
+    [gWindow setAlpha:gFade];
+    if (gFade < 0.02) { [gWindow setHidden:YES]; return; }
     [gWindow setHidden:NO];
 
     BOOL alert = now < gAlertUntil;
@@ -546,8 +601,8 @@ static void ZNUpdate(void) {
     // spring morph with overshoot (substepped)
     double k = 200 * pMorphSpeed * pMorphSpeed;
     double damp = (27 - 17 * pBounce) * pMorphSpeed;
-    for (int i = 0; i < 3; i++) {
-        double h = dt / 3;
+    for (int i = 0; i < 6; i++) {
+        double h = dt / 6;
         gVW += ((targetW - gW) * k - gVW * damp) * h;
         gVH += ((targetH - gH) * k - gVH * damp) * h;
         gW += gVW * h; gH += gVH * h;
@@ -561,7 +616,7 @@ static void ZNUpdate(void) {
     struct tm *lt = localtime(&tnow);
     BOOL settled = (gW == targetW && gH == targetH);
     // battery-friendly: idle + settled + no music -> relayout 1x/sec only
-    if (settled && !expanded && !gPlaying && lt->tm_sec == gLastSec) return;
+    if (settled && !expanded && !gPlaying && gFade == fadeTarget && lt->tm_sec == gLastSec) return;
     gLastSec = lt->tm_sec;
 
     double expandP = ZNSmooth((gH - pHeight) / ZClamp(pExpandH - pHeight, 20, 200));
@@ -583,8 +638,8 @@ static void ZNUpdate(void) {
     if (pShadow) {
         [gShape setShadowColor:[[UIColor blackColor] CGColor]];
         [gShape setShadowOpacity:(float)(pShadowStrength * (0.55 + 0.45 * expandP))];
-        [gShape setShadowRadius:10 + 12 * expandP];
-        [gShape setShadowOffset:CGSizeMake(0, 4 + 4 * expandP)];
+        [gShape setShadowRadius:6 + 8 * expandP];
+        [gShape setShadowOffset:CGSizeMake(0, 3 + 3 * expandP)];
         [gShape setShadowPath:[path CGPath]];
     } else {
         [gShape setShadowOpacity:0];
@@ -701,9 +756,9 @@ static void ZNUpdate(void) {
     // activity dot: charging / music / low battery (honest: not a
     // notification hook, BBServer hooking is a Safe Mode risk)
     BOOL dotOn = pDot && !expanded && (gCharging || gPlaying || lowBatt);
-    double dotPulse = 0.75 + 0.25 * sin(now * 4.0);
+    // static dot: idle notch is perfectly still, no breathing/pulse
     [gDot setBackgroundColor:lowBatt ? ZNC(1, 0.3, 0.28, 1) : ZNAccent()];
-    [gDot setAlpha:dotOn ? compactA * dotPulse : 0];
+    [gDot setAlpha:dotOn ? compactA : 0];
     [gDot setHidden:!dotOn || compactA < 0.02];
     [gDot setFrame:CGRectMake(gW - 13, 5, 6, 6)];
     [[gDot layer] setCornerRadius:3];
@@ -789,10 +844,11 @@ static void ZNUpdate(void) {
 @end
 @implementation ZNotchWindow
 - (id)hitTest:(CGPoint)p withEvent:(id)e {
-    BOOL inNotch = p.x >= gPad && p.x <= gPad + gW &&
-                   p.y >= gPad && p.y <= gPad + gH;
-    if (inNotch) return [super hitTest:p withEvent:e];
-    return nil; // everything else passes through to the app below
+    if (gFade < 0.5) return nil; // faded out (fullscreen): no touches
+    // STRICT: exact notch/card rect only, nothing outside it
+    double lx = p.x - gPad, ly = p.y - gPad;
+    if (lx < 0 || lx > gW || ly < 0 || ly > gH) return nil;
+    return [super hitTest:p withEvent:e];
 }
 @end
 
@@ -805,6 +861,10 @@ static void ZNUpdate(void) {
 - (void)tick:(id)t { @try { ZNUpdate(); } @catch (id e) {} }
 - (void)tap:(id)g {
     @try {
+        if (gFade < 0.5) return;
+        // verify the touch really landed on the notch/card rect
+        CGPoint tp = [(UITapGestureRecognizer *)g locationInView:gNotch];
+        if (tp.x < 0 || tp.x > gW || tp.y < 0 || tp.y > gH) return;
         double now = ZNNow();
         BOOL expanded = now < gExpandUntil || now < gAlertUntil;
         // expanded music: transport zones act instead of collapsing
@@ -830,6 +890,9 @@ static void ZNUpdate(void) {
 }
 - (void)longPress:(id)g {
     @try {
+        if (gFade < 0.5) return;
+        CGPoint lp2 = [(UILongPressGestureRecognizer *)g locationInView:gNotch];
+        if (lp2.x < 0 || lp2.x > gW || lp2.y < 0 || lp2.y > gH) return;
         if ([(UILongPressGestureRecognizer *)g state] != 1) return; // began only
         if (pLongPress == 2) return;
         ZNHaptic();
