@@ -1,5 +1,7 @@
 
-// ZChat 1.0.2 native UIKit app by taym / ZTR. No WKWebView: native
+// ZChat 1.0.3 launch-crash fix: no recursive -view/-viewDidLoad, no ivars
+// in UIViewController subclass (would overwrite UIKit internals), no NULL
+// NSString in main. Minimal native UIKit. native UIKit app by taym / ZTR. No WKWebView: native
 // screens (auth, chats, room, tab bar) so launch cannot go black in
 // WebKit. Classes resolved at runtime; only UIApplicationMain linked.
 typedef signed char BOOL; typedef long NSInteger; typedef unsigned long NSUInteger; typedef double CGFloat;
@@ -11,6 +13,8 @@ typedef struct { CGPoint origin; CGSize size; } CGRect;
 typedef struct objc_class *Class; typedef struct objc_selector *SEL;
 SEL sel_registerName(const char*); Class objc_getClass(const char*);
 id objc_msgSend(id, SEL, ...);
+struct objc_super { id receiver; Class super_class; };
+id objc_msgSendSuper2(struct objc_super*, SEL, ...);
 int UIApplicationMain(int,char**,id,id);
 @protocol UIApplicationDelegate @end
 @interface NSObject { Class isa; } + (id)alloc; + (Class)class; - (id)init; @end
@@ -27,7 +31,7 @@ static void SETI(id o,const char*n,NSInteger v){((void(*)(id,SEL,NSInteger))objc
 static void SETB(id o,const char*n,BOOL v){((void(*)(id,SEL,BOOL))objc_msgSend)(o,S(n),v);}
 static void SETF(id o,const char*n,CGFloat v){((void(*)(id,SEL,CGFloat))objc_msgSend)(o,S(n),v);}
 static id COLOR(CGFloat r,CGFloat g,CGFloat b,CGFloat a){return ((id(*)(id,SEL,CGFloat,CGFloat,CGFloat,CGFloat))objc_msgSend)(C("UIColor"),S("colorWithRed:green:blue:alpha:"),r,g,b,a);}
-static id FONT(CGFloat s,BOOL bold){return ((id(*)(id,SEL,CGFloat,CGFloat))objc_msgSend)(C("UIFont"),S(bold?"boldSystemFontOfSize:":"systemFontOfSize:"),s,0);}
+static id FONT(CGFloat s,BOOL bold){return ((id(*)(id,SEL,CGFloat))objc_msgSend)(C("UIFont"),S(bold?"boldSystemFontOfSize:":"systemFontOfSize:"),s);}
 static void ROUND(id v,CGFloat r){id layer=M(v,"layer");SETF(layer,"setCornerRadius:",r);SETB(layer,"setMasksToBounds:",YES);}
 static id LABEL(id parent,CGRect f,id text,CGFloat size,BOOL bold,id color){
  id l=NEW("UILabel",f);SET(l,"setText:",text);SET(l,"setFont:",FONT(size,bold));SET(l,"setTextColor:",color);
@@ -51,34 +55,36 @@ static id AT(id a,NSInteger i){return ((id(*)(id,SEL,NSUInteger))objc_msgSend)(a
 static id DEF(id k){id d=M(C("NSUserDefaults"),"standardUserDefaults");return M1(d,"objectForKey:",k);}
 static void SETDEF(id k,id v){id d=M(C("NSUserDefaults"),"standardUserDefaults");if(v)((void(*)(id,SEL,id,id))objc_msgSend)(d,S("setObject:forKey:"),v,k);else M1(d,"removeObjectForKey:",k);M(d,"synchronize");}
 
-@interface ZVC : UIViewController {
- id _server,_display,_user,_pass,_search,_text,_status,_content,_tabbar;
- id _token,_me,_conv,_other; BOOL _login; NSInteger _screen;
-}
+// NO ivars here: declared UIViewController size != real UIKit size, ivars
+// would land on top of UIViewController internal state and crash launch.
+static id _server,_display,_user,_pass,_search,_text,_status,_content,_tabbar;
+static id _token,_me,_conv,_other; static BOOL _login; static NSInteger _screen;
+@interface ZVC : UIViewController
 @end
 @implementation ZVC
-- (id)view{return M((id)self,"view");}
-- (CGRect)bounds{return ((CGRect(*)(id,SEL))objc_msgSend)([self view],S("bounds"));}
-- (void)clear{ id subs=M([self view],"subviews"); NSInteger n=((NSInteger(*)(id,SEL))objc_msgSend)(subs,S("count"));
+- (id)zcView{ struct objc_super sup={(id)self,objc_getClass("ZVC")};
+ return ((id(*)(struct objc_super*,SEL))objc_msgSendSuper2)(&sup,S("view")); }
+- (CGRect)bounds{return ((CGRect(*)(id,SEL))objc_msgSend)([self zcView],S("bounds"));}
+- (void)clear{ id subs=M([self zcView],"subviews"); NSInteger n=((NSInteger(*)(id,SEL))objc_msgSend)(subs,S("count"));
  for(NSInteger i=n-1;i>=0;i--) M(AT(subs,i),"removeFromSuperview"); }
 - (void)chrome:(id)title{
  CGRect b=[self bounds]; [self clear];
- SET([self view],"setBackgroundColor:",COLOR(.95,.95,.97,1));
+ SET([self zcView],"setBackgroundColor:",COLOR(.95,.95,.97,1));
  id bar=NEW("UIVisualEffectView",R(0,0,b.size.width,96));
  id eff=((id(*)(id,SEL,NSInteger))objc_msgSend)(C("UIBlurEffect"),S("effectWithStyle:"),8);
- SET(bar,"setEffect:",eff); M1([self view],"addSubview:",bar);
- LABEL([self view],R(20,44,b.size.width-40,40),title,30,YES,COLOR(0,0,0,1));
+ SET(bar,"setEffect:",eff); M1([self zcView],"addSubview:",bar);
+ LABEL([self zcView],R(20,44,b.size.width-40,40),title,30,YES,COLOR(0,0,0,1));
  _content=NEW("UIScrollView",R(0,96,b.size.width,b.size.height-96-70));
- M1([self view],"addSubview:",_content);
- _status=LABEL([self view],R(20,b.size.height-104,b.size.width-40,28),NS(""),13,NO,COLOR(1,.23,.19,1));
+ M1([self zcView],"addSubview:",_content);
+ _status=LABEL([self zcView],R(20,b.size.height-104,b.size.width-40,28),NS(""),13,NO,COLOR(1,.23,.19,1));
  // bottom tab bar, translucent
  id tab=NEW("UIVisualEffectView",R(0,b.size.height-70,b.size.width,70));SET(tab,"setEffect:",eff);
- M1([self view],"addSubview:",tab);_tabbar=tab;
+ M1([self zcView],"addSubview:",tab);_tabbar=tab;
  CGFloat w=b.size.width/4;
- BUTTON([self view],R(0,b.size.height-62,w,44),NS("Chats"),self,S("tabChats"),NO);
- BUTTON([self view],R(w,b.size.height-62,w,44),NS("Calls"),self,S("tabCalls"),NO);
- BUTTON([self view],R(w*2,b.size.height-62,w,44),NS("QR"),self,S("tabQR"),NO);
- BUTTON([self view],R(w*3,b.size.height-62,w,44),NS("You"),self,S("tabYou"),NO);
+ BUTTON([self zcView],R(0,b.size.height-62,w,44),NS("Chats"),self,S("tabChats"),NO);
+ BUTTON([self zcView],R(w,b.size.height-62,w,44),NS("Calls"),self,S("tabCalls"),NO);
+ BUTTON([self zcView],R(w*2,b.size.height-62,w,44),NS("QR"),self,S("tabQR"),NO);
+ BUTTON([self zcView],R(w*3,b.size.height-62,w,44),NS("You"),self,S("tabYou"),NO);
 }
 - (void)say:(id)t{ if(_status)SET(_status,"setText:",t); }
 - (void)alert:(id)t{ id a=((id(*)(id,SEL,id,id,NSInteger))objc_msgSend)(C("UIAlertController"),S("alertControllerWithTitle:message:preferredStyle:"),NS("ZChat"),t,1);
@@ -88,7 +94,8 @@ static void SETDEF(id k,id v){id d=M(C("NSUserDefaults"),"standardUserDefaults")
 - (void)tabCalls{ [self alert:NS("Open a chat, then Call or Video. Real ring signal; voice/video media needs WebRTC TURN.")]; }
 - (void)tabQR{ if(_token)[self home]; else [self auth]; }
 - (void)tabYou{ if(_token)[self home]; else [self auth]; }
-- (void)viewDidLoad{ M((id)self,"viewDidLoad"); _token=DEF(NS("zc_token")); [self auth];
+- (void)viewDidLoad{ struct objc_super sup={(id)self,objc_getClass("ZVC")};
+ ((void(*)(struct objc_super*,SEL))objc_msgSendSuper2)(&sup,S("viewDidLoad")); _token=DEF(NS("zc_token")); [self auth];
  if(_token){ [self api:NS("/api/me") method:NS("GET") body:nil done:^(id j,id e){ if(j){_me=M1(j,"objectForKey:",NS("user"));[self home];} }]; } }
 - (void)auth{ _screen=0; [self chrome:NS("ZChat")]; CGRect b=[self bounds]; CGFloat w=b.size.width-40;
  LABEL(_content,R(20,14,w,30),_login?NS("Login"):NS("Create account"),22,YES,COLOR(0,0,0,1));
@@ -178,9 +185,9 @@ static void SETDEF(id k,id v){id d=M(C("NSUserDefaults"),"standardUserDefaults")
  BUTTON(_content,R(20,8,70,40),NS("Back"),self,S("tabChats"),NO);
  BUTTON(_content,R(b.size.width-190,8,80,40),NS("Call"),self,S("ringCall"),NO);
  BUTTON(_content,R(b.size.width-100,8,80,40),NS("Video"),self,S("ringVideo"),NO);
- _text=FIELD([self view],R(12,b.size.height-128,b.size.width-84,48),NS("Message"),NO);
+ _text=FIELD([self zcView],R(12,b.size.height-128,b.size.width-84,48),NS("Message"),NO);
  ROUND(_text,24);
- BUTTON([self view],R(b.size.width-64,b.size.height-128,52,48),NS("↑"),self,S("doSend"),YES);
+ BUTTON([self zcView],R(b.size.width-64,b.size.height-128,52,48),NS("↑"),self,S("doSend"),YES);
  [self loadMsgs];
 }
 - (void)loadMsgs{ id path=((id(*)(id,SEL,id,...))objc_msgSend)(C("NSString"),S("stringWithFormat:"),NS("/api/messages?conv=%@&after=0"),_conv);
@@ -210,7 +217,8 @@ static void SETDEF(id k,id v){id d=M(C("NSUserDefaults"),"standardUserDefaults")
 - (void)ringVideo{ [self ring:NS("video")]; }
 @end
 
-@interface ZDelegate : NSObject <UIApplicationDelegate> { id _window; }
+static id _window;
+@interface ZDelegate : NSObject <UIApplicationDelegate>
 @end
 @implementation ZDelegate
 - (BOOL)application:(id)app didFinishLaunchingWithOptions:(id)opts{
@@ -224,8 +232,5 @@ static void SETDEF(id k,id v){id d=M(C("NSUserDefaults"),"standardUserDefaults")
 }
 @end
 int main(int argc,char*argv[]){
- id pool=M(M(C("NSAutoreleasePool"),"alloc"),"init"); (void)pool;
- id name=((id(*)(id,SEL,Class))objc_msgSend)(C("NSString"),S("stringWithUTF8String:"),(Class)0);
- (void)name;
  return UIApplicationMain(argc,argv,nil,NS("ZDelegate"));
 }
