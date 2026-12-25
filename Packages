@@ -4,10 +4,10 @@ Architecture: iphoneos-arm64
 Maintainer: taym
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
 Filename: debs/com.ztr.zbox_3.0.0_iphoneos-arm64.deb
-Size: 17960
-MD5sum: 975b4501548bf8c394b4932280c7cd80
-SHA1: 2cba895e299b640067a99fa1148a9d574d48fb24
-SHA256: fb2ce0a93830ced49b3983d6ac04da87d151a50e5715af27828d6d225dfca2c5
+Size: 17968
+MD5sum: 7a1f9605e960000a986471b6189eafeb
+SHA1: bfb8a80c11f126327ebfaa37a70d0367c627dfae
+SHA256: bfb4ed7d24bbf37be779fd817d6b1c2a1027e3e93a1b3ee7b704ac1a8a37665a
 Section: Tweaks
 Description: Free original all-in-one customization 3.0: deep Home/Lock/Status Bar/Control Center/Switcher/Keyboard/System options, colors, sliders, custom text, actions plus hide toggles. Neutral defaults, installing changes nothing. By taym / ZTR.
 Author: taym
@@ -20,10 +20,10 @@ Architecture: iphoneos-arm
 Maintainer: taym
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
 Filename: debs/com.ztr.zbox_3.0.0_iphoneos-arm.deb
-Size: 17944
-MD5sum: 427a15fe48665f7f306ec0a9c36a7d62
-SHA1: e4535b10b5937bbd806bb1bb3f16e169008eda40
-SHA256: 26b93ee37541c7ddf51639d739afad3b8500deee6c1d70dd5757b66419d44a7e
+Size: 17956
+MD5sum: 3d3480d7882a3572148c445554f35cd1
+SHA1: 8194a0fb9a710ea4b092355d2ab1cca5328ff26b
+SHA256: 9763ae8c3f16208ab39ef6d4817e0ef61a385cfb715bc5add60bbcbf6ed55006
 Section: Tweaks
 Description: Free original all-in-one customization 3.0: deep Home/Lock/Status Bar/Control Center/Switcher/Keyboard/System options, colors, sliders, custom text, actions plus hide toggles. Neutral defaults, installing changes nothing. By taym / ZTR.
 Author: taym
@@ -38,9 +38,9 @@ Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
 Conflicts: com.ztr.zisland, com.ztr.znotch
 Filename: debs/com.ztr.zcall_1.2.1_iphoneos-arm64.deb
 Size: 2852
-MD5sum: d626407745e0049db32959afe9aefe27
-SHA1: 2948d6dae0c4cc1e3ce55670c6009bbdcee4862a
-SHA256: 52b40c4085ffd19ffafffded47327ae6dbb937666d62db51668672acd8dafb63
+MD5sum: 4146d79165ddf6e2c53f8822027df3bc
+SHA1: 14df1feab79e7f4406bdf022bc5bc42aee4b233d
+SHA256: a3a671da9dd9cf268142d2f1e5a94c0e127208e7a2c222d6311cf3d52b0e7c5a
 Section: Tweaks
 Description: DEPRECATED safe no-op: call island merged into ZPill 3.0. Updating removes old crashing code. Install ZPill. By taym / ZTR.
 Author: taym
@@ -54,9 +54,9 @@ Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
 Conflicts: com.ztr.zisland, com.ztr.znotch
 Filename: debs/com.ztr.zcall_1.2.1_iphoneos-arm.deb
 Size: 2828
-MD5sum: 2e35185802550d648ef7e337498e606e
-SHA1: d645d9099fa46bcfd3286108b5ede08f2d36c88a
-SHA256: 533b712ed0176610be93bbfae0eb0ed849ce1abfe0c5e8111f9a18a852270649
+MD5sum: 5f0235c4ff398afea1b51dbd44b6bdc5
+SHA1: 33adee705fd84744946ca45059d5286070a9648c
+SHA256: c0d3014394cdfddefa3ac64d5b4cbfd2b8b234e672f1f0f4acf9fa051eaa35ab
 Section: Tweaks
 Description: DEPRECATED safe no-op: call island merged into ZPill 3.0. Updating removes old crashing code. Install ZPill. By taym / ZTR.
 Author: taym
@@ -69,9 +69,9 @@ Maintainer: taym
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
 Filename: debs/com.ztr.zcallrecord_1.1.0_iphoneos-arm64.deb
 Size: 2292
-MD5sum: c2993cd062f883108034a5aa4820371c
-SHA1: e1f2b0130e6d1ae65bf7c7088934033a6b5206b3
-SHA256: 636407b80c8dcc3f5c892d652dc2e1d5ea76a765274b0f90141f73a54b035ae0
+MD5sum: 967eb9fc82036997a53ed6c666a7ff27
+SHA1: 142e8468a3dc6e07a627c470c55fc81ab4ccf179
+SHA256: e8e6bb1ab5009a649ddaea76b04f5a3e38ada68356749b889ffccfcc90951cf9
 Section: Tweaks
 Description: DEPRECATED safe no-op: 1.0 caused Safe Mode and was removed. Updating removes the crashing code. By taym / ZTR.
 Author: taym
@@ -85,9 +85,9 @@ Maintainer: taym
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
 Filename: debs/com.ztr.zcallrecord_1.1.0_iphoneos-arm.deb
 Size: 2268
-MD5sum: 3ed0f5d6240d5ba1dfb0bc3c61f0faef
-SHA1: 9d1e63d4a670c7f8e771def199550e631520bcce
-SHA256: eecde6265335509a1d6d3fc304fc9b416578dbc1ab9e5d681ea23db15189d930
+MD5sum: 9f973a0cf787c3289e69a4779798ad59
+SHA1: 69b5a2bfb9f69284eca2a411d54caa6e3384e03c
+SHA256: 4aa53b18af6e2058ea5a373bf3b415781ac35ae18afeb7a17cc0a7b32b58de5e
 Section: Tweaks
 Description: DEPRECATED safe no-op: 1.0 caused Safe Mode and was removed. Updating removes the crashing code. By taym / ZTR.
 Author: taym
@@ -100,10 +100,10 @@ Architecture: iphoneos-arm64
 Maintainer: taym
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
 Filename: debs/com.ztr.zemoji_2.0.0_iphoneos-arm64.deb
-Size: 40458116
-MD5sum: e4b6c1d8f69cb46aa597e3ef2c7aef67
-SHA1: acda9b3e0a2c1e128419fbfbcbbaf07afffe89d6
-SHA256: cb8d404ec81b4c8991727b99ea04dde79f904ad679280ea13bfe99074432a214
+Size: 40457800
+MD5sum: 173fdf91cce85a12593cd2533e562e46
+SHA1: b03a56c38a8acdde9849280684a40b810319085d
+SHA256: 9cd272566bd7b352986e91fdefdd03cbb2c71b440814fe93cbf5a1cf0d0190a4
 Section: Tweaks
 Description: ZEmoji Noto 2.0 by taym / ZTR. Installs converted sbix Google Noto Color Emoji font for EmojiFontManager (beta, default OFF until selected there + respring) plus safe drawn emoji panel, Noto-style flat faces. Nothing created at startup.
 Author: taym
@@ -116,10 +116,10 @@ Architecture: iphoneos-arm
 Maintainer: taym
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
 Filename: debs/com.ztr.zemoji_2.0.0_iphoneos-arm.deb
-Size: 40457576
-MD5sum: 7afd0f5e3e25e2373a58f92d6ddf58f3
-SHA1: 20572f6f4cd3acbd4199f76d0d854e9a09ce962b
-SHA256: d77ad6907ed35dd07b36f7fbef5dd5827ef905bcb1d1d800b69aee76ac5b2c8c
+Size: 40458508
+MD5sum: db97c829c0dfac299591665b7b559659
+SHA1: cdcb7583de7b5e0417b9dc856ecf5a561b4e7a21
+SHA256: a3f0f89ea4b39197795d43eff1eb2ef76220b4256bb13ce6ef6bebb297af2b08
 Section: Tweaks
 Description: ZEmoji Noto 2.0 by taym / ZTR. Installs converted sbix Google Noto Color Emoji font for EmojiFontManager (beta, default OFF until selected there + respring) plus safe drawn emoji panel, Noto-style flat faces. Nothing created at startup.
 Author: taym
@@ -132,10 +132,10 @@ Architecture: iphoneos-arm64
 Maintainer: taym
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
 Filename: debs/com.ztr.zface_2.0.0_iphoneos-arm64.deb
-Size: 10120
-MD5sum: e07c288b52ed250759954b2fd2acddd6
-SHA1: 2aa1261ae67b37b72b411ccab1d97669920f480e
-SHA256: 41236d71d161ef71e439c92f035c14c064404b31e90cfe9928ccdaa6d5c163ce
+Size: 10124
+MD5sum: b2dff49121d3642ebc253af3db8a82fa
+SHA1: b1766c896b062b85e18fa694e17bdbc4a9579956
+SHA256: 57535d45915851271fde7974d4881440dd25c170a9fa245d7332cd115e071463
 Section: Tweaks
 Description: Morphy Face ID lock screen animation with deep Settings customization. Animation only, not real Face ID authentication. By taym / ZTR.
 Author: taym
@@ -147,14 +147,46 @@ Architecture: iphoneos-arm
 Maintainer: taym
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
 Filename: debs/com.ztr.zface_2.0.0_iphoneos-arm.deb
-Size: 10096
-MD5sum: 7840608e4fe0f364f372baed95666846
-SHA1: 6e7641cc8281a1e49c2ab1694a5735e99d2df619
-SHA256: ccf998905261ea4c2df318de0f9fc1169932e6230d8cd93deaff480b367cf064
+Size: 10104
+MD5sum: 4879dc4591b1283d662473981ea1afd2
+SHA1: 4c2b08aa8c2c8083a57a5254843b6b91a6ad7a4e
+SHA256: dd1891260f745203cfb4ae0292c51d545ab1b3b57dc83cb6e2d03ce1e48122ba
 Section: Tweaks
 Description: Morphy Face ID lock screen animation with deep Settings customization. Animation only, not real Face ID authentication. By taym / ZTR.
 Author: taym
 Name: ZFace
+
+Package: com.ztr.zflashtext
+Version: 1.0.0
+Architecture: iphoneos-arm64
+Maintainer: taym
+Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
+Filename: debs/com.ztr.zflashtext_1.0.0_iphoneos-arm64.deb
+Size: 11236
+MD5sum: 811e47fd2eebb373996103e03c43e052
+SHA1: 84cb540b835a3aed13807eec878803eb85ce9710
+SHA256: 7313586cd4fb013513a43ccf9ce89c6cc230e272f6f85625fc12dab5db78ef74
+Section: Tweaks
+Description: ZFlashText 1.0 by taym / ZTR. Real text and media projection stage: custom text, ZTR Z, Zeo face, star, heart, bolt, colors, flip 180 and mirror for magnifier/mirror projection, stencil mode to trace/cut and shine the flashlight through, flashlight sync pulse patterns (beta, default OFF). Honest physics: the LED alone is one point and cannot shape text; the screen, lens, mirror or stencil shapes it and the torch lights it. Nothing created at startup; stage only from Settings, close chip and auto-off.
+Author: taym
+Depiction: https://taymoukil999-cpu.github.io/taym-repo/depictions/com.ztr.zflashtext.json
+Name: ZFlashText
+
+Package: com.ztr.zflashtext
+Version: 1.0.0
+Architecture: iphoneos-arm
+Maintainer: taym
+Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
+Filename: debs/com.ztr.zflashtext_1.0.0_iphoneos-arm.deb
+Size: 11196
+MD5sum: bb228714d5e6182ce89de0ce23fec484
+SHA1: ed85e17e2a76947f5a5202ea7dee80e2720c6514
+SHA256: 494d93ea748f390278778ce9eceec1be86559b301fc58283aa0a9f2a087cdbaa
+Section: Tweaks
+Description: ZFlashText 1.0 by taym / ZTR. Real text and media projection stage: custom text, ZTR Z, Zeo face, star, heart, bolt, colors, flip 180 and mirror for magnifier/mirror projection, stencil mode to trace/cut and shine the flashlight through, flashlight sync pulse patterns (beta, default OFF). Honest physics: the LED alone is one point and cannot shape text; the screen, lens, mirror or stencil shapes it and the torch lights it. Nothing created at startup; stage only from Settings, close chip and auto-off.
+Author: taym
+Depiction: https://taymoukil999-cpu.github.io/taym-repo/depictions/com.ztr.zflashtext.json
+Name: ZFlashText
 
 Package: com.ztr.zglass
 Version: 4.0.0
@@ -163,9 +195,9 @@ Maintainer: taym
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
 Filename: debs/com.ztr.zglass_4.0.0_iphoneos-arm64.deb
 Size: 18360
-MD5sum: 1f53d5788c5265bdbf770f936b903286
-SHA1: d726b46425ba77767d5e40987d0456e737ec715d
-SHA256: 62f021f912a986c0847ca018b9d037b106ed3fc1c17c4dd88a6fac5962512b4d
+MD5sum: 7a7ac078515528edb367a52fa66421de
+SHA1: 588f38a43e0683bf8f4ad5e0341a29354767310a
+SHA256: 6aca347be5b7635366b8c14119bbd26ae443c7a89eeeb105a26d49152aee7216
 Section: Tweaks
 Description: Deep Liquid Glass system for iOS 15: glass dock + top bar, tall iOS 26-style lock clock, passcode glass dots, CC glass panel, widget glass cards, glass banner. Layered blur, specular, chromatic edge, continuous corners. Visual overlay, touches pass through. Deep live settings. By taym / ZTR.
 Author: taym
@@ -177,10 +209,10 @@ Architecture: iphoneos-arm
 Maintainer: taym
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
 Filename: debs/com.ztr.zglass_4.0.0_iphoneos-arm.deb
-Size: 18340
-MD5sum: 36671bd9187f4d3ea1cd3aab38a5cddf
-SHA1: e83dbe52ebab9ad7245b519874f3e747304d6873
-SHA256: bb4ad8eb38b113636f5a6aad2e2aa44c5a4e43ad0c4e64b8b231f816ccc4e6be
+Size: 18348
+MD5sum: 065ce8f97e8e74ea1d774c196eba1460
+SHA1: dcc423b7931b57caa07cca8c138d1f82f0d82a01
+SHA256: 3b6f471e6a0d062f8c6d1b98d7824470483b905e1d0d19fa7d4f9581ee0509c2
 Section: Tweaks
 Description: Deep Liquid Glass system for iOS 15: glass dock + top bar, tall iOS 26-style lock clock, passcode glass dots, CC glass panel, widget glass cards, glass banner. Layered blur, specular, chromatic edge, continuous corners. Visual overlay, touches pass through. Deep live settings. By taym / ZTR.
 Author: taym
@@ -193,10 +225,10 @@ Maintainer: taym
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
 Conflicts: com.ztr.znotch
 Filename: debs/com.ztr.zisland_3.0.0_iphoneos-arm64.deb
-Size: 18640
-MD5sum: 59309d6318043985bfc2249be5cddd91
-SHA1: 69ac5aabe1d48cee91dfc2d9d5ead756fda1ee93
-SHA256: f3e5e8ab5b19fc3aef4ece30b5574056c4ab3cf8a4890f53319866c89492d1bf
+Size: 18608
+MD5sum: 7b5bcbb9eca513bc6d9a42e08e1f1e1a
+SHA1: b860d3fae6b5cb836e4863948c3c3be111bf946c
+SHA256: f6d815630406d8d84790171fede546a0b468fa5609cb5fdf0bd0e72cc9087726
 Section: Tweaks
 Description: Free Dynamic Island for home-button iPhones. Idle pill with time and battery %, music compact with equalizer, minimal dot for a second activity, expanded card on tap with vector music controls, charging and low-battery alerts. Deep live settings in Settings > ZIsland. By taym / ZTR.
 Author: taym
@@ -210,9 +242,9 @@ Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
 Conflicts: com.ztr.znotch
 Filename: debs/com.ztr.zisland_3.0.0_iphoneos-arm.deb
 Size: 18592
-MD5sum: 64c0591485f6604863f398f177ce2604
-SHA1: 65e936970ed85cff07349a19825ba7a9013f092d
-SHA256: dca3c63116d8363ddf824027f6dde04ba39a698d1dedabb9d8eece7efa6334eb
+MD5sum: a3f3f19887590346afbf807c841a7bdb
+SHA1: 78da06f59b0743fccf3d28196a2260c43df54d4f
+SHA256: f06e250ad97ebc365bc30c4c088b138d67342a9153603849903c9d58ca3aff9f
 Section: Tweaks
 Description: Free Dynamic Island for home-button iPhones. Idle pill with time and battery %, music compact with equalizer, minimal dot for a second activity, expanded card on tap with vector music controls, charging and low-battery alerts. Deep live settings in Settings > ZIsland. By taym / ZTR.
 Author: taym
@@ -224,10 +256,10 @@ Architecture: iphoneos-arm64
 Maintainer: taym
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
 Filename: debs/com.ztr.zlock_2.0.0_iphoneos-arm64.deb
-Size: 8852
-MD5sum: b6fb4db28d6ebbe660bd889e392e5a55
-SHA1: ac8435226000af7881d87411c8410a13056de4a1
-SHA256: 1cdc8c4c7f5c9d3c89f281947fff8f68bdd94c646dfb3520bdda696ddd80c587
+Size: 8856
+MD5sum: a4da1407e583dcd694b95f663860a9c5
+SHA1: 912b88aa94aaa6e16f0b3f1e2f8152cefda12b0d
+SHA256: 1965c392766f7d80b248cc1b792a681670b918ee3634b883dce19cc72377565d
 Section: Tweaks
 Description: ZLock 2.0 by taym / ZTR. Apple-style lock clock, battery bar or ring, night tint, deep Settings customization.
 Author: taym
@@ -239,10 +271,10 @@ Architecture: iphoneos-arm
 Maintainer: taym
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
 Filename: debs/com.ztr.zlock_2.0.0_iphoneos-arm.deb
-Size: 8832
-MD5sum: 7042715bd2984049aee650183f44ff78
-SHA1: 1ded20e3c08ed8412c232dcf8e7441086602f125
-SHA256: ab189ec01165d157904c26aa4fc2f8573aa5f7344f1b140c975993d4896d83f8
+Size: 8820
+MD5sum: b83e462c2714dd634d01478845d4c87d
+SHA1: 5972ca6b9d344c6caccdab8682e028e6d58622ae
+SHA256: 31707e434ffbf580460c4ffeb79b7064866765237beb7f304b90577e32b8a7c6
 Section: Tweaks
 Description: ZLock 2.0 by taym / ZTR. Apple-style lock clock, battery bar or ring, night tint, deep Settings customization.
 Author: taym
@@ -255,10 +287,10 @@ Maintainer: taym
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
 Conflicts: com.ztr.zisland, com.ztr.zpill
 Filename: debs/com.ztr.znotch_4.0.0_iphoneos-arm64.deb
-Size: 23776
-MD5sum: 1b930dd90c45a898fa106e186d922398
-SHA1: 102b978803b018f4cd111c37110df632c7aff4a9
-SHA256: 27bd0c0694c2d4b2fa5309762473a45a197c95fbe0468f3dfb69e16337544d10
+Size: 23764
+MD5sum: 7af23c01d261ff1e30722bf1416615fd
+SHA1: 3341aacc2ca227d0086d3b5bc8caaabe08d73b88
+SHA256: abfe14b0633147723694f5e860fad6119c9fea1a46c955ca0d09637936f0a8a6
 Section: Tweaks
 Description: ZNotch 4.0 by taym / ZTR. Real Apple notch, camera lens, speaker mesh, time/date/battery inside, tap to expand clock/battery/music card. 4.0: top-edge merge, ultra lens, swipe gestures, timer card, lockscreen option, 52 Settings. Kept 3.1 fixes: strict notch-only taps, still idle (no breathing), no random expand, fades in fullscreen games/video. Deep live Settings.
 Author: taym
@@ -272,10 +304,10 @@ Maintainer: taym
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
 Conflicts: com.ztr.zisland, com.ztr.zpill
 Filename: debs/com.ztr.znotch_4.0.0_iphoneos-arm.deb
-Size: 23752
-MD5sum: c3748863524305b82d697ff097cf85ad
-SHA1: 63f056cf1318ef19f1b9d655956f5af453a9b183
-SHA256: 8242b7d1034b231cab4002e61351b98b4e768e9e7d7e45e27026641913a8a445
+Size: 23720
+MD5sum: f768cbd06b9773abc0d57c0319488cc5
+SHA1: b12fd99f737110aa55e6459ac0ac74b438a5f42a
+SHA256: 11382895b26a37f6915d4b3eeb8d7810c0a1e2e7e1de1ad0f3ff95faf11ea29d
 Section: Tweaks
 Description: ZNotch 4.0 by taym / ZTR. Real Apple notch, camera lens, speaker mesh, time/date/battery inside, tap to expand clock/battery/music card. 4.0: top-edge merge, ultra lens, swipe gestures, timer card, lockscreen option, 52 Settings. Kept 3.1 fixes: strict notch-only taps, still idle (no breathing), no random expand, fades in fullscreen games/video. Deep live Settings.
 Author: taym
@@ -289,10 +321,10 @@ Maintainer: taym
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
 Conflicts: com.ztr.zisland, com.ztr.znotch
 Filename: debs/com.ztr.zpill_5.0.0_iphoneos-arm64.deb
-Size: 33092
-MD5sum: 46015212cbcd783bda893484021b9857
-SHA1: 37f89b140136e6773e1e9e9f5fb8ae8c511dd83d
-SHA256: 0266505931a315409179454b6a96fccfea7d637f9d21aeb1a54bd8cbde2708bb
+Size: 33124
+MD5sum: d79824405819bb05cf126a39c81d6a90
+SHA1: e282b62488531cff5d34e0b27dd96e5e4758d371
+SHA256: 6940f7b1d1800812fc310fe6902703ddf2879096b9a572cac78a72ce4807d947
 Section: Tweaks
 Description: ZPill 5.0 Stable - deeper Apple Dynamic Island: HIG state machine minimal/compact/expanded/alert scaled to 6s Plus (compact 241, expanded 393x84-160, radius 44), detached mini-pill second activity gooey merge, artwork disc + EQ + expanded music controls, charging ring, volume, merged call island, timer ring, silent, Low Power, headphones, unlock morph, correct screenshot/copied. Stable: no idle motion, no random/false alerts, flat crash-proof Settings, beta detection off, idle-still ticker. Deep Settings, taym defaults, test reactions/call. No DRM. By taym / ZTR.
 Author: taym
@@ -305,10 +337,10 @@ Maintainer: taym
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
 Conflicts: com.ztr.zisland, com.ztr.znotch
 Filename: debs/com.ztr.zpill_5.0.0_iphoneos-arm.deb
-Size: 33100
-MD5sum: 9754a755912d73032521acf177bb5c6e
-SHA1: 4969ab6b18c07f091e3ac70f43f07bdd810adc04
-SHA256: 32c64490658913dad4b708fcfde4e2335bbb9dbe0778e4cb90ecac711ad66f9f
+Size: 33108
+MD5sum: f556913c34ce6c6da7e6b2cc5fc8ca44
+SHA1: 5e2f03981860fee74990311525a0b6302bc7f9dd
+SHA256: e0fe62f4ec20faa552c1469804784a1fc9cffc592ee602d8fa9d993afd221952
 Section: Tweaks
 Description: ZPill 5.0 Stable - deeper Apple Dynamic Island: HIG state machine minimal/compact/expanded/alert scaled to 6s Plus (compact 241, expanded 393x84-160, radius 44), detached mini-pill second activity gooey merge, artwork disc + EQ + expanded music controls, charging ring, volume, merged call island, timer ring, silent, Low Power, headphones, unlock morph, correct screenshot/copied. Stable: no idle motion, no random/false alerts, flat crash-proof Settings, beta detection off, idle-still ticker. Deep Settings, taym defaults, test reactions/call. No DRM. By taym / ZTR.
 Author: taym
@@ -320,10 +352,10 @@ Architecture: iphoneos-arm64
 Maintainer: taym
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
 Filename: debs/com.ztr.zstandby_7.0.0_iphoneos-arm64.deb
-Size: 21200
-MD5sum: 5b010441b1a85d7d516ad183410204f6
-SHA1: 190fb03a1055161e35e1f43d839c456160d559cd
-SHA256: 5da20cc1df741f73bec4e90a1e35f76bd23c6f5e9fc78a9aa854cfc2f97ad0b3
+Size: 21204
+MD5sum: b1507d19a58ed48c8e6c32b799075464
+SHA1: 5133c2db86de3299918b7c0fcd087ba1ba6a64d5
+SHA256: 981b45e5bf27fccc3c347884dde8fb6655b4de9daaffa7e0fe2c04de2950be02
 Section: Tweaks
 Description: ZStandBy Ultra 7.0 by taym / ZTR. Skipable StandBy, 6 swipeable styles Clock/Rings/Calendar/Photo/Music/Widgets, custom gradient themes, font weight, Live Activity card, forced landscape, rings, time-to-full, red night, burn-in drift.
 Author: taym
@@ -335,10 +367,10 @@ Architecture: iphoneos-arm
 Maintainer: taym
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
 Filename: debs/com.ztr.zstandby_7.0.0_iphoneos-arm.deb
-Size: 21188
-MD5sum: cf328a4e07610234cf6b6643731a2cea
-SHA1: b610e266cff61c5d8bf20d3608ce71f6ab56f19c
-SHA256: 80e3319e41aa63046b8ed1d8f64eed8999e871e5973d5ded21882f04088e3a96
+Size: 21172
+MD5sum: 6a28017ed3f59f39d54d6df35cd62189
+SHA1: 9e1c87fee945f87c5461113ee542bf6d698e454e
+SHA256: 5b39f2408bdc3973e92513d408f77c5b572373e8b50aa3e95c60ea6868222fbb
 Section: Tweaks
 Description: ZStandBy Ultra 7.0 by taym / ZTR. Skipable StandBy, 6 swipeable styles Clock/Rings/Calendar/Photo/Music/Widgets, custom gradient themes, font weight, Live Activity card, forced landscape, rings, time-to-full, red night, burn-in drift.
 Author: taym
@@ -350,10 +382,10 @@ Architecture: iphoneos-arm64
 Maintainer: taym
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
 Filename: debs/com.ztr.zversion_1.0.0_iphoneos-arm64.deb
-Size: 5132
-MD5sum: 2fbed6e1771f8f0eba0b98be714712b3
-SHA1: 7d4431f2c802de7f72fa33cc6f17eb56c79c18b1
-SHA256: 64402f1e817bc0c6e54b4109f5887dbed98a47274a59b8ffae2d90fa2e33afed
+Size: 5136
+MD5sum: ca108e71fb929eb03964effeff319f45
+SHA1: 5770aee37dc20b31bfa83679e7e8e5ec967dbec6
+SHA256: 30c589abc8e31d3c17c3398b26a2286aa124308e5138af4307a50d213f152fce
 Section: Tweaks
 Description: Shows iOS 27 in Settings > General > About (display only, real iOS unchanged). Settings-app only, no SpringBoard injection. By taym / ZTR.
 Author: taym
@@ -366,10 +398,10 @@ Architecture: iphoneos-arm
 Maintainer: taym
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
 Filename: debs/com.ztr.zversion_1.0.0_iphoneos-arm.deb
-Size: 5116
-MD5sum: 4906955341d6edfcd9328317017ceaf8
-SHA1: 44fd8110e866991fdada3d0778bd53e7e8ed0a0f
-SHA256: d36370c6e0b226eb45a5624f64529d9708366909e42d95fd2692ffffb89168cd
+Size: 5108
+MD5sum: bd0b9de5e1431f751b86c197c8cead19
+SHA1: a62945fcb1fdd81f9a7f517d65971d74e6073f01
+SHA256: f7f5593139ac0e43fb2aa5b4328e03269de36f9350ae08f323d39ba8b172cdc8
 Section: Tweaks
 Description: Shows iOS 27 in Settings > General > About (display only, real iOS unchanged). Settings-app only, no SpringBoard injection. By taym / ZTR.
 Author: taym
@@ -382,10 +414,10 @@ Architecture: iphoneos-arm64
 Maintainer: taym
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
 Filename: debs/com.ztr.zvolume_2.0.0_iphoneos-arm64.deb
-Size: 9120
-MD5sum: 00d45ceaf363f56bb2c9c89f8e855524
-SHA1: e595c89ee082e84b5f0dcd5c3bc024ab7d1d592d
-SHA256: 003968a8ae1fc9c00c9c3f0f8d8d7d4bf037342b388995b1443bb6867ab2a869
+Size: 9116
+MD5sum: b0972246ee6f7d5176779cac75814bcc
+SHA1: c5c8993537b4340220aff4186f587a579ac71260
+SHA256: 0bb98488f157f5ace2b049342a4003611b390c19e02f445f27a40ad20168bf71
 Section: Tweaks
 Description: ZVolume 2.0 by taym / ZTR. Apple-style volume pill, drawn speaker + sound waves, glass or black, deep Settings customization.
 Author: taym
@@ -397,10 +429,10 @@ Architecture: iphoneos-arm
 Maintainer: taym
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
 Filename: debs/com.ztr.zvolume_2.0.0_iphoneos-arm.deb
-Size: 9088
-MD5sum: e2942743db9264bbacb7f3f129cc91f8
-SHA1: 3b6044fbb3a680f59cda86971bc879494949ca7e
-SHA256: cac546885d53fccf2b7d0db91867f3328807c6536e8b9093e823fa6465bef7e3
+Size: 9096
+MD5sum: 9f6f9eecfa01bebf31a0dd6bfb15b5af
+SHA1: 040c49cc62f3005a307c4d0a09e9e892081967fb
+SHA256: 45f18ff5463378f80b50cb84b8fdd1548569e691b2614f2996b271ef05f629dc
 Section: Tweaks
 Description: ZVolume 2.0 by taym / ZTR. Apple-style volume pill, drawn speaker + sound waves, glass or black, deep Settings customization.
 Author: taym
