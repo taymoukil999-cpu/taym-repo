@@ -106,13 +106,12 @@ fetch_ldid() {
 }
 build_zchat_app() {
   fetch_ldid
-  clang -target arm64-apple-ios15.0 -fobjc-arc -fobjc-exceptions -O2 -Wall \
+  clang -target arm64-apple-ios15.0 -fno-objc-arc -fobjc-exceptions -O2 -Wall \
     -c tweak/ZChatApp/main.m -o build/ZChat.o
   "$LD64" -arch arm64 -adhoc_codesign \
     -platform_version ios 15.0.0 15.6.0 \
     -o build/ZChat build/ZChat.o \
     -F tools/stubs -framework UIKit -framework Foundation \
-    -framework QuartzCore -framework CoreFoundation \
     -L tools/stubs -lobjc -lSystem
   build/ldid -Stweak/ZChatApp/entitlements.plist build/ZChat
   chmod 755 build/ZChat

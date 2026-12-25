@@ -1,7 +1,7 @@
 
-// ZChat 1.0.3 launch-crash fix: no recursive -view/-viewDidLoad, no ivars
-// in UIViewController subclass (would overwrite UIKit internals), no NULL
-// NSString in main. Minimal native UIKit. native UIKit app by taym / ZTR. No WKWebView: native
+// ZChat 1.0.4: NO UIViewController subclass at all (fake-header subclass
+// layout corrupted UIKit), plain UIViewController + delegate actions,
+// minimal hello screen first, no ARC, copied async blocks. Native UIKit
 // screens (auth, chats, room, tab bar) so launch cannot go black in
 // WebKit. Classes resolved at runtime; only UIApplicationMain linked.
 typedef signed char BOOL; typedef long NSInteger; typedef unsigned long NSUInteger; typedef double CGFloat;
@@ -16,6 +16,7 @@ id objc_msgSend(id, SEL, ...);
 struct objc_super { id receiver; Class super_class; };
 id objc_msgSendSuper2(struct objc_super*, SEL, ...);
 int UIApplicationMain(int,char**,id,id);
+void *_Block_copy(const void*);
 @protocol UIApplicationDelegate @end
 @interface NSObject { Class isa; } + (id)alloc; + (Class)class; - (id)init; @end
 @interface UIViewController : NSObject @end
@@ -59,26 +60,25 @@ static void SETDEF(id k,id v){id d=M(C("NSUserDefaults"),"standardUserDefaults")
 // would land on top of UIViewController internal state and crash launch.
 static id _server,_display,_user,_pass,_search,_text,_status,_content,_tabbar;
 static id _token,_me,_conv,_other; static BOOL _login; static NSInteger _screen;
-@interface ZVC : UIViewController
+static id _window,_vc,_selfRef;
+@interface ZDelegate : NSObject <UIApplicationDelegate>
 @end
-@implementation ZVC
-- (id)zcView{ struct objc_super sup={(id)self,objc_getClass("ZVC")};
- return ((id(*)(struct objc_super*,SEL))objc_msgSendSuper2)(&sup,S("view")); }
+@implementation ZDelegate
+- (id)zcView{ return M(_vc,"view"); }
 - (CGRect)bounds{return ((CGRect(*)(id,SEL))objc_msgSend)([self zcView],S("bounds"));}
 - (void)clear{ id subs=M([self zcView],"subviews"); NSInteger n=((NSInteger(*)(id,SEL))objc_msgSend)(subs,S("count"));
  for(NSInteger i=n-1;i>=0;i--) M(AT(subs,i),"removeFromSuperview"); }
 - (void)chrome:(id)title{
  CGRect b=[self bounds]; [self clear];
  SET([self zcView],"setBackgroundColor:",COLOR(.95,.95,.97,1));
- id bar=NEW("UIVisualEffectView",R(0,0,b.size.width,96));
- id eff=((id(*)(id,SEL,NSInteger))objc_msgSend)(C("UIBlurEffect"),S("effectWithStyle:"),8);
- SET(bar,"setEffect:",eff); M1([self zcView],"addSubview:",bar);
+ id bar=NEW("UIView",R(0,0,b.size.width,96));
+ SET(bar,"setBackgroundColor:",COLOR(.98,.98,.99,.86)); M1([self zcView],"addSubview:",bar);
  LABEL([self zcView],R(20,44,b.size.width-40,40),title,30,YES,COLOR(0,0,0,1));
  _content=NEW("UIScrollView",R(0,96,b.size.width,b.size.height-96-70));
  M1([self zcView],"addSubview:",_content);
  _status=LABEL([self zcView],R(20,b.size.height-104,b.size.width-40,28),NS(""),13,NO,COLOR(1,.23,.19,1));
  // bottom tab bar, translucent
- id tab=NEW("UIVisualEffectView",R(0,b.size.height-70,b.size.width,70));SET(tab,"setEffect:",eff);
+ id tab=NEW("UIView",R(0,b.size.height-70,b.size.width,70));SET(tab,"setBackgroundColor:",COLOR(.98,.98,.99,.86));
  M1([self zcView],"addSubview:",tab);_tabbar=tab;
  CGFloat w=b.size.width/4;
  BUTTON([self zcView],R(0,b.size.height-62,w,44),NS("Chats"),self,S("tabChats"),NO);
@@ -89,14 +89,27 @@ static id _token,_me,_conv,_other; static BOOL _login; static NSInteger _screen;
 - (void)say:(id)t{ if(_status)SET(_status,"setText:",t); }
 - (void)alert:(id)t{ id a=((id(*)(id,SEL,id,id,NSInteger))objc_msgSend)(C("UIAlertController"),S("alertControllerWithTitle:message:preferredStyle:"),NS("ZChat"),t,1);
  id ok=((id(*)(id,SEL,id,NSInteger,id))objc_msgSend)(C("UIAlertAction"),S("actionWithTitle:style:handler:"),NS("OK"),0,nil);
- M1(a,"addAction:",ok); ((void(*)(id,SEL,id,BOOL,id))objc_msgSend)((id)self,S("presentViewController:animated:completion:"),a,YES,nil); }
+ M1(a,"addAction:",ok); ((void(*)(id,SEL,id,BOOL,id))objc_msgSend)(_vc,S("presentViewController:animated:completion:"),a,YES,nil); }
 - (void)tabChats{ if(_token)[self home]; else [self auth]; }
 - (void)tabCalls{ [self alert:NS("Open a chat, then Call or Video. Real ring signal; voice/video media needs WebRTC TURN.")]; }
 - (void)tabQR{ if(_token)[self home]; else [self auth]; }
 - (void)tabYou{ if(_token)[self home]; else [self auth]; }
-- (void)viewDidLoad{ struct objc_super sup={(id)self,objc_getClass("ZVC")};
- ((void(*)(struct objc_super*,SEL))objc_msgSendSuper2)(&sup,S("viewDidLoad")); _token=DEF(NS("zc_token")); [self auth];
+- (void)startApp{ _token=DEF(NS("zc_token")); [self auth];
  if(_token){ [self api:NS("/api/me") method:NS("GET") body:nil done:^(id j,id e){ if(j){_me=M1(j,"objectForKey:",NS("user"));[self home];} }]; } }
+- (BOOL)application:(id)app didFinishLaunchingWithOptions:(id)opts{
+ _selfRef=((id(*)(id,SEL))objc_msgSend)((id)self,S("retain"));
+ id screen=M(C("UIScreen"),"mainScreen"); CGRect b=((CGRect(*)(id,SEL))objc_msgSend)(screen,S("bounds"));
+ _window=NEW("UIWindow",b);
+ _vc=M(M(C("UIViewController"),"alloc"),"init");
+ SET(_window,"setRootViewController:",_vc);
+ SET(_window,"setBackgroundColor:",COLOR(1,1,1,1));
+ id v=[self zcView]; SET(v,"setBackgroundColor:",COLOR(1,1,1,1));
+ LABEL(v,R(20,b.size.height/2-90,b.size.width-40,60),NS("ZChat"),44,YES,COLOR(0,0,0,1));
+ LABEL(v,R(20,b.size.height/2-24,b.size.width-40,30),NS("Native iOS app by taym / ZTR"),16,NO,COLOR(.5,.5,.55,1));
+ BUTTON(v,R(40,b.size.height/2+30,b.size.width-80,54),NS("Open ZChat"),self,S("startApp"),YES);
+ M(_window,"makeKeyAndVisible");
+ return YES;
+}
 - (void)auth{ _screen=0; [self chrome:NS("ZChat")]; CGRect b=[self bounds]; CGFloat w=b.size.width-40;
  LABEL(_content,R(20,14,w,30),_login?NS("Login"):NS("Create account"),22,YES,COLOR(0,0,0,1));
  _server=FIELD(_content,R(20,54,w,50),NS("Server URL (empty = none yet)"),NO);
@@ -119,7 +132,7 @@ static id _token,_me,_conv,_other; static BOOL _login; static NSInteger _screen;
  [self api:_login?NS("/api/login"):NS("/api/signup") method:NS("POST") body:body done:^(id j,id e){
    if(e){[self say:e];return;} _token=M1(j,"objectForKey:",NS("token")); _me=M1(j,"objectForKey:",NS("user"));
    SETDEF(NS("zc_token"),_token); [self home]; }]; }
-- (void)api:(id)path method:(id)method body:(id)body done:(void(^)(id,id))done{
+- (void)api:(id)path method:(id)method body:(id)body done:(void(^)(id,id))doneIn{ void(^done)(id,id)=_Block_copy(doneIn);
  id server=DEF(NS("zc_server")); if(!server||((NSInteger(*)(id,SEL))objc_msgSend)(server,S("length"))==0){
    done(nil,NS("Set Server URL first (deployed ZChat backend).")); return; }
  id urlStr=((id(*)(id,SEL,id,...))objc_msgSend)(C("NSString"),S("stringWithFormat:"),NS("%@%@"),server,path);
@@ -133,7 +146,7 @@ static id _token,_me,_conv,_other; static BOOL _login; static NSInteger _screen;
    SET(req,"setHTTPBody:",data); }
  id session=M(C("NSURLSession"),"sharedSession");
  id task=((id(*)(id,SEL,id,id))objc_msgSend)(session,S("dataTaskWithRequest:completionHandler:"),req,
-   ^(id data,id resp,id err){
+   _Block_copy(^(id data,id resp,id err){
      id main=M(C("NSOperationQueue"),"mainQueue");
      ((void(*)(id,SEL,id))objc_msgSend)(main,S("addOperationWithBlock:"),^{
        if(err||!data){done(nil,NS("Network error. Check Server URL."));return;}
@@ -142,7 +155,7 @@ static id _token,_me,_conv,_other; static BOOL _login; static NSInteger _screen;
        id e=M1(j,"objectForKey:",NS("error")); if(e){done(nil,e);return;}
        done(j,nil);
      });
-   });
+   }));
  M(task,"resume");
 }
 - (void)home{ _screen=1; [self chrome:NS("Chats")]; CGRect b=[self bounds]; CGFloat w=b.size.width-40;
@@ -217,20 +230,6 @@ static id _token,_me,_conv,_other; static BOOL _login; static NSInteger _screen;
 - (void)ringVideo{ [self ring:NS("video")]; }
 @end
 
-static id _window;
-@interface ZDelegate : NSObject <UIApplicationDelegate>
-@end
-@implementation ZDelegate
-- (BOOL)application:(id)app didFinishLaunchingWithOptions:(id)opts{
- id screen=M(C("UIScreen"),"mainScreen"); CGRect b=((CGRect(*)(id,SEL))objc_msgSend)(screen,S("bounds"));
- _window=NEW("UIWindow",b);
- id vc=M(M(C("ZVC"),"alloc"),"init");
- SET(_window,"setRootViewController:",vc);
- SET(_window,"setBackgroundColor:",COLOR(.95,.95,.97,1));
- M(_window,"makeKeyAndVisible");
- return YES;
-}
-@end
 int main(int argc,char*argv[]){
  return UIApplicationMain(argc,argv,nil,NS("ZDelegate"));
 }
