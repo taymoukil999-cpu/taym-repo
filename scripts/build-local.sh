@@ -91,5 +91,7 @@ build_tweak ZEmoji
 build_tweak ZCallRecord
 build_tweak ZFlashText
 build_tweak ZBattery
+build_tweak ZCast
+build_tweak ZCarPlay
 bash scripts/update-repo.sh
 echo "Done. Packages in debs/, repo index regenerated."

@@ -1,0 +1,10 @@
+Package: com.ztr.zcarplay
+Name: ZCarPlay
+Version: 1.0.0
+Architecture: iphoneos-arm
+Description: ZCarPlay 1.0 by taym / ZTR. iPhone as a CarPlay-style tablet dashboard: forced-landscape split view, Maps route card opening real Maps, now-playing card with transport controls, clock/date, battery and charging state, brightness controls, and a 12-app grid launching real system apps (Maps, Phone, Messages, Music, Safari, Mail, Photos, Settings, Clock, Weather, WhatsApp, Spotify). Deep settings: layout, theme, accent, icon size, corner radius, card toggles, 24h clock, max brightness, auto-off. Honest limit: an iPhone cannot be a real CarPlay head-unit receiver without the CarPlay protocol and car hardware; this is the deepest on-device dashboard and launches real apps. Nothing created at startup; open from Settings, close chip and auto-off included.
+Maintainer: taym
+Author: taym
+Section: Tweaks
+Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
+Depiction: https://taymoukil999-cpu.github.io/taym-repo/depictions/com.ztr.zcarplay.json

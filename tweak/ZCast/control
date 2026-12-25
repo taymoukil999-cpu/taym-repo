@@ -1,0 +1,10 @@
+Package: com.ztr.zcast
+Name: ZCast
+Version: 1.0.0
+Architecture: iphoneos-arm
+Description: ZCast 1.0 by taym / ZTR. Cast and mirror helper panel: real system AirPlay route picker, screen mirroring steps, Wi-Fi and AirPlay Settings shortcuts, media prev/play-pause/next, deep settings. Honest limits: iOS decides AirPlay and mirroring; TV must support AirPlay 2 on same Wi-Fi, Chromecast-only TVs need their own app, no tweak can bypass that. Nothing created at startup; panel only from Settings, close chip and auto-close.
+Maintainer: taym
+Author: taym
+Section: Tweaks
+Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
+Depiction: https://taymoukil999-cpu.github.io/taym-repo/depictions/com.ztr.zcast.json
