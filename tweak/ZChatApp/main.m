@@ -17,14 +17,15 @@ typedef struct { CGPoint origin; CGSize size; } CGRect;
 typedef struct objc_class *Class; typedef struct objc_selector *SEL;
 SEL sel_registerName(const char*); Class objc_getClass(const char*);
 @protocol UIApplicationDelegate @end
-@interface NSObject { Class isa; } + (id)alloc; + (Class)class; - (id)init; - (BOOL)respondsToSelector:(SEL)s; @end
-@interface NSString : NSObject + (id)stringWithUTF8String:(const char*)s; @end
+@interface NSObject { Class isa; } + (id)alloc; + (Class)class; - (id)init; - (BOOL)respondsToSelector:(SEL)s; - (void)performSelector:(SEL)s withObject:(id)o afterDelay:(double)d; @end
+@interface NSString : NSObject + (id)stringWithUTF8String:(const char*)s; + (id)stringWithContentsOfFile:(id)p encoding:(NSUInteger)e error:(void*)err; @end
 @interface NSDictionary : NSObject @end
 @interface NSURL : NSObject + (id)fileURLWithPath:(id)p; - (id)URLByDeletingLastPathComponent; @end
 @interface NSURLRequest : NSObject @end
-@interface NSBundle : NSObject + (id)mainBundle; - (id)pathForResource:(id)n ofType:(id)t; @end
-@interface UIColor : NSObject + (id)blackColor; @end
+@interface NSBundle : NSObject + (id)mainBundle; - (id)pathForResource:(id)n ofType:(id)t; - (id)bundlePath; @end
+@interface UIColor : NSObject + (id)blackColor; + (id)whiteColor; + (id)greenColor; @end
 @interface UIView : NSObject - (id)initWithFrame:(CGRect)f; @property CGRect frame; @property CGRect bounds; @property NSUInteger autoresizingMask; @property (nonatomic,strong) UIColor *backgroundColor; - (void)addSubview:(id)v; @end
+@interface UILabel : UIView @property (nonatomic,strong) NSString *text; @property NSUInteger textAlignment; @property (nonatomic,strong) id textColor; @end
 @interface UIScreen : NSObject + (UIScreen*)mainScreen; @property CGRect bounds; @end
 @interface UIViewController : NSObject @property (nonatomic,strong) UIView *view; - (void)presentViewController:(id)vc animated:(BOOL)a completion:(id)c; @end
 @interface UIWindow : UIView @property (nonatomic,strong) UIViewController *rootViewController; - (void)makeKeyAndVisible; @end
@@ -58,6 +59,7 @@ enum { UIViewAutoresizingFlexibleWidth=2, UIViewAutoresizingFlexibleHeight=16, U
 @property (nonatomic) BOOL allowsBackForwardNavigationGestures;
 - (id)loadFileURL:(NSURL *)url allowingReadAccessToURL:(NSURL *)readAccessURL;
 - (id)loadRequest:(NSURLRequest *)request;
+- (id)loadHTMLString:(NSString *)string baseURL:(NSURL *)baseURL;
 @end
 
 @interface ZChatDelegate : NSObject <UIApplicationDelegate>
@@ -67,30 +69,51 @@ enum { UIViewAutoresizingFlexibleWidth=2, UIViewAutoresizingFlexibleHeight=16, U
 
 @implementation ZChatDelegate
 - (BOOL)application:(UIApplication *)app didFinishLaunchingWithOptions:(NSDictionary *)opts {
+    // 1.0.1 launch fix: native window FIRST and visible, WKWebView only
+    // after launch completes. If WebKit/container setup fails on a
+    // jailbroken platform app, the app still opens and shows why instead
+    // of dying on tap.
     self.window = [[UIWindow alloc] initWithFrame:[UIScreen mainScreen].bounds];
     UIViewController *vc = [[UIViewController alloc] init];
+    vc.view.frame = [UIScreen mainScreen].bounds;
     vc.view.backgroundColor = [UIColor blackColor];
-
-    WKWebViewConfiguration *cfg = [[WKWebViewConfiguration alloc] init];
-    cfg.allowsInlineMediaPlayback = YES;
-    cfg.mediaTypesRequiringUserActionForPlayback = 0; // WKAudiovisualMediaTypeNone
-    if ([cfg.preferences respondsToSelector:@selector(setJavaScriptEnabled:)])
-        cfg.preferences.javaScriptEnabled = YES;
-
-    self.web = [[WKWebView alloc] initWithFrame:vc.view.bounds configuration:cfg];
-    self.web.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-    self.web.UIDelegate = self;
-    self.web.navigationDelegate = self;
-    [vc.view addSubview:self.web];
-
-    NSString *path = [[NSBundle mainBundle] pathForResource:@"index" ofType:@"html"];
-    if (path) {
-        NSURL *url = [NSURL fileURLWithPath:path];
-        [self.web loadFileURL:url allowingReadAccessToURL:[url URLByDeletingLastPathComponent]];
-    }
+    UILabel *label = [[UILabel alloc] initWithFrame:vc.view.bounds];
+    label.text = @"ZChat loading...";
+    label.textAlignment = 1; // NSTextAlignmentCenter
+    label.textColor = [UIColor whiteColor];
+    label.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    [vc.view addSubview:label];
     self.window.rootViewController = vc;
     [self.window makeKeyAndVisible];
+    [self performSelector:@selector(loadWeb) withObject:nil afterDelay:0.25];
     return YES;
+}
+- (void)loadWeb {
+    @try {
+        UIViewController *vc = self.window.rootViewController;
+        WKWebViewConfiguration *cfg = [[WKWebViewConfiguration alloc] init];
+        cfg.allowsInlineMediaPlayback = YES;
+        cfg.mediaTypesRequiringUserActionForPlayback = 0;
+        self.web = [[WKWebView alloc] initWithFrame:vc.view.bounds configuration:cfg];
+        self.web.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        self.web.UIDelegate = self;
+        self.web.navigationDelegate = self;
+        [vc.view addSubview:self.web];
+        NSString *path = [[NSBundle mainBundle] pathForResource:@"index" ofType:@"html"];
+        NSString *html = path ? [NSString stringWithContentsOfFile:path encoding:4 error:(void*)0] : nil; // NSUTF8StringEncoding
+        if (html) {
+            NSURL *base = [NSURL fileURLWithPath:[[NSBundle mainBundle] bundlePath]];
+            [self.web loadHTMLString:html baseURL:base];
+        } else {
+            [self.web loadHTMLString:@"<body style='background:#0e1512;color:#fff;font-family:sans-serif;padding:24px'><h1>ZChat</h1><p>index.html missing from app bundle.</p></body>" baseURL:nil];
+        }
+    } @catch (id e) {
+        UILabel *label = [[UILabel alloc] initWithFrame:self.window.rootViewController.view.bounds];
+        label.text = @"ZChat opened, WebView failed. Remove/reinstall from Sileo.";
+        label.textAlignment = 1;
+        label.textColor = [UIColor whiteColor];
+        [self.window.rootViewController.view addSubview:label];
+    }
 }
 // JS alert() -> native alert, so call rings / errors are visible in-app.
 - (void)webView:(WKWebView *)web runJavaScriptAlertPanelWithMessage:(NSString *)message

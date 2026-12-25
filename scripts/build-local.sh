@@ -146,7 +146,7 @@ PYEOF
     cp tweak/ZChatApp/Info.plist tweak/ZChatApp/index.html "$root/${prefix}Applications/ZChat.app/"
     cp build/AppIcon*.png "$root/${prefix}Applications/ZChat.app/"
     sed "s/^Architecture:.*/Architecture: $arch/" tweak/ZChatApp/control > "$root/DEBIAN/control"
-    printf '#!/bin/sh\nuicache -p /%sApplications/ZChat.app 2>/dev/null || uicache 2>/dev/null || true\nexit 0\n' "$prefix" > "$root/DEBIAN/postinst"
+    printf '#!/bin/sh\nchmod 755 /%sApplications/ZChat.app/ZChat 2>/dev/null || true\nuicache -p /%sApplications/ZChat.app 2>/dev/null || uicache -a 2>/dev/null || true\nexit 0\n' "$prefix" "$prefix" > "$root/DEBIAN/postinst"
     printf '#!/bin/sh\nuicache -u /%sApplications/ZChat.app 2>/dev/null || uicache 2>/dev/null || true\nexit 0\n' "$prefix" > "$root/DEBIAN/postrm"
     chmod 755 "$root/DEBIAN/postinst" "$root/DEBIAN/postrm" "$root/${prefix}Applications/ZChat.app/ZChat"
     find "$root" -type d -exec chmod 0755 {} + -exec chmod g-s {} +
