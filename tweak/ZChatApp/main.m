@@ -1,6 +1,6 @@
 
-// ZChat 1.0.6: persistent file-backed session/cache, auto-login,
-// clean HIG layout, springy fade/pop animations. 1.0.5 base: NO UIViewController subclass at all (fake-header subclass
+// ZChat 1.0.7 PERFORMANCE: no animations, opaque bars, coalesced
+// prefs writes, JSON off main thread, capped rows, no re-render if unchanged. 1.0.5 base: NO UIViewController subclass at all (fake-header subclass
 // layout corrupted UIKit), plain UIViewController + delegate actions,
 // minimal hello screen first, no ARC, copied async blocks. Native UIKit
 // screens (auth, chats, room, tab bar) so launch cannot go black in
@@ -46,8 +46,6 @@ static id BUTTON(id parent,CGRect f,id title,id target,SEL act,BOOL primary){
  ((void(*)(id,SEL,id,NSUInteger))objc_msgSend)(b,S("setTitleColor:forState:"),primary?COLOR(1,1,1,1):COLOR(0,.48,1,1),0);
  SET(b,"setBackgroundColor:",primary?COLOR(0,.48,1,1):COLOR(.47,.47,.5,.14));ROUND(b,f.size.height/2);
  ((void(*)(id,SEL,id,SEL,NSUInteger))objc_msgSend)(b,S("addTarget:action:forControlEvents:"),target,act,64);
- ((void(*)(id,SEL,id,SEL,NSUInteger))objc_msgSend)(b,S("addTarget:action:forControlEvents:"),target,S("pressDown:"),1);
- ((void(*)(id,SEL,id,SEL,NSUInteger))objc_msgSend)(b,S("addTarget:action:forControlEvents:"),target,S("pressUp:"),64|128|256);
  M1(parent,"addSubview:",b);return b;}
 static id FIELD(id parent,CGRect f,id ph,BOOL secure){
  id t=NEW("UITextField",f);SET(t,"setPlaceholder:",ph);SET(t,"setFont:",FONT(17,NO));
@@ -63,14 +61,17 @@ static id PREFS(void){ if(!_prefs){ id d=((id(*)(id,SEL,id))objc_msgSend)(C("NSD
   ((void(*)(id,SEL))objc_msgSend)(_prefs,S("retain")); } return _prefs; }
 static id DEF(id k){ id v=M1(PREFS(),"objectForKey:",k); if(v)return v;
   id d=M(C("NSUserDefaults"),"standardUserDefaults"); return M1(d,"objectForKey:",k); }
-static void SETDEF(id k,id v){ id prefs=PREFS();
-  if(v)((void(*)(id,SEL,id,id))objc_msgSend)(prefs,S("setObject:forKey:"),v,k); else M1(prefs,"removeObjectForKey:",k);
+static BOOL _prefsDirty;
+static void FLUSHPREFS(void){ if(!_prefsDirty)return; _prefsDirty=NO;
   id fm=M(C("NSFileManager"),"defaultManager");
   ((BOOL(*)(id,SEL,id,BOOL,id,void*))objc_msgSend)(fm,S("createDirectoryAtPath:withIntermediateDirectories:attributes:error:"),NS("/var/mobile/Library/ZChat"),YES,nil,(void*)0);
-  ((BOOL(*)(id,SEL,id,BOOL))objc_msgSend)(prefs,S("writeToFile:atomically:"),PREFPATH(),YES);
-  id d=M(C("NSUserDefaults"),"standardUserDefaults");
-  if(v)((void(*)(id,SEL,id,id))objc_msgSend)(d,S("setObject:forKey:"),v,k); else M1(d,"removeObjectForKey:",k);
-  M(d,"synchronize"); }
+  ((BOOL(*)(id,SEL,id,BOOL))objc_msgSend)(PREFS(),S("writeToFile:atomically:"),PREFPATH(),YES); }
+static void SETDEF(id k,id v){ id prefs=PREFS(); id old=M1(prefs,"objectForKey:",k);
+  if(old==v)return;
+  if(old&&v&&((BOOL(*)(id,SEL,id))objc_msgSend)(old,S("isEqual:"),v))return;
+  if(v)((void(*)(id,SEL,id,id))objc_msgSend)(prefs,S("setObject:forKey:"),v,k); else M1(prefs,"removeObjectForKey:",k);
+  _prefsDirty=YES;
+  if(((BOOL(*)(id,SEL,id))objc_msgSend)(k,S("isEqualToString:"),NS("zc_token")))FLUSHPREFS(); }
 static id JSONSTR(id obj){ if(!obj)return nil;
   id data=((id(*)(id,SEL,id,NSUInteger,void*))objc_msgSend)(C("NSJSONSerialization"),S("dataWithJSONObject:options:error:"),obj,0,(void*)0);
   if(!data)return nil; return ((id(*)(id,SEL,id,NSUInteger))objc_msgSend)(M(C("NSString"),"alloc"),S("initWithData:encoding:"),data,4); }
@@ -78,17 +79,13 @@ static id JSONPARSE(id str){ if(!str)return nil;
   id data=((id(*)(id,SEL,NSUInteger))objc_msgSend)(str,S("dataUsingEncoding:"),4); if(!data)return nil;
   return ((id(*)(id,SEL,id,NSUInteger,void*))objc_msgSend)(C("NSJSONSerialization"),S("JSONObjectWithData:options:error:"),data,0,(void*)0); }
 typedef struct { CGFloat a,b,c,d,tx,ty; } CGAffineTransform;
-static void POP(id v){ CGAffineTransform t={0.92,0,0,0.92,0,6};
-  ((void(*)(id,SEL,CGAffineTransform))objc_msgSend)(v,S("setTransform:"),t); SETF(v,"setAlpha:",0);
-  ((void(*)(id,SEL,CGFloat,id))objc_msgSend)(C("UIView"),S("animateWithDuration:animations:"),0.32,_Block_copy(^{
-    CGAffineTransform idt={1,0,0,1,0,0};
-    ((void(*)(id,SEL,CGAffineTransform))objc_msgSend)(v,S("setTransform:"),idt); SETF(v,"setAlpha:",1); })); }
+static void POP(id v){ (void)v; } // animations removed: lagged 6s Plus
 
 // NO ivars here: declared UIViewController size != real UIKit size, ivars
 // would land on top of UIViewController internal state and crash launch.
 static id _server,_display,_user,_pass,_search,_text,_status,_content,_tabbar;
 static id _token,_me,_conv,_other; static BOOL _login; static NSInteger _screen;
-static id _window,_vc,_selfRef;
+static id _window,_vc,_selfRef; static BOOL _loadingChats,_loadingMsgs; static id _lastChatsJSON,_lastMsgsJSON;
 @interface ZDelegate : NSObject <UIApplicationDelegate>
 @end
 @implementation ZDelegate
@@ -97,16 +94,17 @@ static id _window,_vc,_selfRef;
 - (void)clear{ id subs=M([self zcView],"subviews"); NSInteger n=((NSInteger(*)(id,SEL))objc_msgSend)(subs,S("count"));
  for(NSInteger i=n-1;i>=0;i--) M(AT(subs,i),"removeFromSuperview"); }
 - (void)chrome:(id)title{
+ FLUSHPREFS();
  CGRect b=[self bounds]; [self clear];
  SET([self zcView],"setBackgroundColor:",COLOR(.95,.95,.97,1));
  id bar=NEW("UIView",R(0,0,b.size.width,96));
- SET(bar,"setBackgroundColor:",COLOR(.98,.98,.99,.86)); M1([self zcView],"addSubview:",bar);
+ SET(bar,"setBackgroundColor:",COLOR(.98,.98,.99,1)); M1([self zcView],"addSubview:",bar);
  LABEL([self zcView],R(20,44,b.size.width-40,40),title,30,YES,COLOR(0,0,0,1));
  _content=NEW("UIScrollView",R(0,96,b.size.width,b.size.height-96-70));
  M1([self zcView],"addSubview:",_content);
  _status=LABEL([self zcView],R(20,b.size.height-104,b.size.width-40,28),NS(""),13,NO,COLOR(1,.23,.19,1));
  // bottom tab bar, translucent
- id tab=NEW("UIView",R(0,b.size.height-70,b.size.width,70));SET(tab,"setBackgroundColor:",COLOR(.98,.98,.99,.86));
+ id tab=NEW("UIView",R(0,b.size.height-70,b.size.width,70));SET(tab,"setBackgroundColor:",COLOR(.98,.98,.99,1));
  M1([self zcView],"addSubview:",tab);_tabbar=tab;
  CGFloat w=b.size.width/4;
  const char *tabs[4]={"Chats","Calls","QR","You"}; SEL acts[4]={S("tabChats"),S("tabCalls"),S("tabQR"),S("tabYou")};
@@ -115,14 +113,14 @@ static id _window,_vc,_selfRef;
    ((void(*)(id,SEL,id,NSUInteger))objc_msgSend)(tb,S("setTitleColor:forState:"),COLOR(.5,.5,.55,1),0); }
  POP(_content);
 }
-- (void)pressDown:(id)b{ ((void(*)(id,SEL,CGFloat,id))objc_msgSend)(C("UIView"),S("animateWithDuration:animations:"),0.12,_Block_copy(^{
-   CGAffineTransform t={0.96,0,0,0.96,0,0}; ((void(*)(id,SEL,CGAffineTransform))objc_msgSend)(b,S("setTransform:"),t); })); }
-- (void)pressUp:(id)b{ ((void(*)(id,SEL,CGFloat,id))objc_msgSend)(C("UIView"),S("animateWithDuration:animations:"),0.22,_Block_copy(^{
-   CGAffineTransform t={1,0,0,1,0,0}; ((void(*)(id,SEL,CGAffineTransform))objc_msgSend)(b,S("setTransform:"),t); })); }
+- (void)pressDown:(id)b{}
+- (void)pressUp:(id)b{}
 - (void)say:(id)t{ if(_status)SET(_status,"setText:",t); }
 - (void)alert:(id)t{ id a=((id(*)(id,SEL,id,id,NSInteger))objc_msgSend)(C("UIAlertController"),S("alertControllerWithTitle:message:preferredStyle:"),NS("ZChat"),t,1);
  id ok=((id(*)(id,SEL,id,NSInteger,id))objc_msgSend)(C("UIAlertAction"),S("actionWithTitle:style:handler:"),NS("OK"),0,nil);
  M1(a,"addAction:",ok); ((void(*)(id,SEL,id,BOOL,id))objc_msgSend)(_vc,S("presentViewController:animated:completion:"),a,YES,nil); }
+- (void)applicationWillResignActive:(id)app{ FLUSHPREFS(); }
+- (void)applicationWillTerminate:(id)app{ FLUSHPREFS(); }
 - (void)tabChats{ if(_token)[self home]; else [self auth]; }
 - (void)tabCalls{ [self alert:NS("Open a chat, then Call or Video. Real ring signal; voice/video media needs WebRTC TURN.")]; }
 - (void)tabQR{ if(_token)[self home]; else [self auth]; }
@@ -130,7 +128,7 @@ static id _window,_vc,_selfRef;
 - (void)startApp{ _token=DEF(NS("zc_token"));
  if(_token){ _me=JSONPARSE(DEF(NS("zc_me"))); [self home];
    [self api:NS("/api/me") method:NS("GET") body:nil done:^(id j,id e){
-     if(j){_me=M1(j,"objectForKey:",NS("user")); SETDEF(NS("zc_me"),JSONSTR(_me)); if(_screen==1)[self home];}
+     if(j){_me=M1(j,"objectForKey:",NS("user")); SETDEF(NS("zc_me"),JSONSTR(_me)); }
      else if(e&&((BOOL(*)(id,SEL,id))objc_msgSend)(e,S("containsString:"),NS("login"))){ _token=nil;_me=nil;SETDEF(NS("zc_token"),nil);SETDEF(NS("zc_me"),nil);[self auth]; }
      else [self say:NS("Offline — showing saved chats.")]; }]; }
  else { if(DEF(NS("zc_user")))_login=YES; [self auth]; } }
@@ -182,6 +180,7 @@ static id _window,_vc,_selfRef;
  id url=M1(C("NSURL"),"URLWithString:",urlStr);
  id req=((id(*)(id,SEL,id))objc_msgSend)(C("NSMutableURLRequest"),S("requestWithURL:"),url);
  SET(req,"setHTTPMethod:",method);
+ ((void(*)(id,SEL,double))objc_msgSend)(req,S("setTimeoutInterval:"),15.0);
  ((void(*)(id,SEL,id,id))objc_msgSend)(req,S("setValue:forHTTPHeaderField:"),NS("application/json"),NS("Content-Type"));
  if(_token){ id auth=((id(*)(id,SEL,id,...))objc_msgSend)(C("NSString"),S("stringWithFormat:"),NS("Bearer %@"),_token);
    ((void(*)(id,SEL,id,id))objc_msgSend)(req,S("setValue:forHTTPHeaderField:"),auth,NS("Authorization")); }
@@ -190,18 +189,17 @@ static id _window,_vc,_selfRef;
  id session=M(C("NSURLSession"),"sharedSession");
  id task=((id(*)(id,SEL,id,id))objc_msgSend)(session,S("dataTaskWithRequest:completionHandler:"),req,
    _Block_copy(^(id data,id resp,id err){
+     id j=nil; id e=nil;
+     if(err||!data)e=NS("Network error. Check Server URL.");
+     else { j=((id(*)(id,SEL,id,NSUInteger,void*))objc_msgSend)(C("NSJSONSerialization"),S("JSONObjectWithData:options:error:"),data,0,(void*)0);
+       if(!j)e=NS("Bad server reply."); else e=M1(j,"objectForKey:",NS("error")); }
+     if(e)j=nil;
      id main=M(C("NSOperationQueue"),"mainQueue");
-     ((void(*)(id,SEL,id))objc_msgSend)(main,S("addOperationWithBlock:"),^{
-       if(err||!data){done(nil,NS("Network error. Check Server URL."));return;}
-       id j=((id(*)(id,SEL,id,NSUInteger,void*))objc_msgSend)(C("NSJSONSerialization"),S("JSONObjectWithData:options:error:"),data,0,(void*)0);
-       if(!j){done(nil,NS("Bad server reply."));return;}
-       id e=M1(j,"objectForKey:",NS("error")); if(e){done(nil,e);return;}
-       done(j,nil);
-     });
+     ((void(*)(id,SEL,id))objc_msgSend)(main,S("addOperationWithBlock:"),^{ done(j,e); });
    }));
  M(task,"resume");
 }
-- (void)home{ _screen=1; [self chrome:NS("Chats")]; CGRect b=[self bounds]; CGFloat w=b.size.width-40;
+- (void)home{ _screen=1; _lastChatsJSON=nil; _loadingChats=NO; [self chrome:NS("Chats")]; CGRect b=[self bounds]; CGFloat w=b.size.width-40;
  id name=_me?M1(_me,"objectForKey:",NS("displayName")):NS("ZChat");
  id qr=_me?M1(_me,"objectForKey:",NS("qr")):NS("");
  LABEL(_content,R(20,12,w,30),name,20,YES,COLOR(0,0,0,1));
@@ -231,19 +229,23 @@ static id _window,_vc,_selfRef;
 - (void)renderChats:(id)list{ [self clearTagged];
  NSInteger n=((NSInteger(*)(id,SEL))objc_msgSend)(list,S("count")); CGRect b=[self bounds];
  if(n==0){ id el=LABEL(_content,R(20,232,b.size.width-40,40),NS("No chats yet — search a username above."),15,NO,COLOR(.5,.5,.55,1)); SETI(el,"setTag:",777); }
- for(NSInteger i=0;i<n;i++){ id c=AT(list,i); id other=M1(c,"objectForKey:",NS("other"));
+ for(NSInteger i=0;i<n&&i<50;i++){ id c=AT(list,i); id other=M1(c,"objectForKey:",NS("other"));
    id title=M1(other,"objectForKey:",NS("displayName"));
    id btn=BUTTON(_content,R(20,232+i*62,b.size.width-40,54),title,self,S("openChat:"),NO); SETI(btn,"setTag:",777);
    SET(btn,"setAccessibilityValue:",M1(other,"objectForKey:",NS("username")));
-   SET(btn,"setAccessibilityHint:",M1(c,"objectForKey:",NS("id"))); POP(btn); } }
-- (void)loadChats{ id cached=JSONPARSE(DEF(NS("zc_chats"))); if(cached)[self renderChats:cached];
- [self api:NS("/api/conversations") method:NS("GET") body:nil done:^(id j,id e){
+   SET(btn,"setAccessibilityHint:",M1(c,"objectForKey:",NS("id"))); }
+  ((void(*)(id,SEL,CGSize))objc_msgSend)(_content,S("setContentSize:"),(CGSize){b.size.width,232+(n>50?50:n)*62+20}); }
+- (void)loadChats{ if(_loadingChats)return; _loadingChats=YES;
+ id cachedStr=DEF(NS("zc_chats")); id cached=JSONPARSE(cachedStr);
+ if(cached&&!_lastChatsJSON){_lastChatsJSON=cachedStr;[self renderChats:cached];}
+ [self api:NS("/api/conversations") method:NS("GET") body:nil done:^(id j,id e){ _loadingChats=NO;
  if(e||_screen!=1){ if(e&&!cached)[self say:e]; return; }
- id list=M1(j,"objectForKey:",NS("conversations")); SETDEF(NS("zc_chats"),JSONSTR(list));
- [self renderChats:list]; }]; }
+ id list=M1(j,"objectForKey:",NS("conversations")); id js=JSONSTR(list);
+ if(_lastChatsJSON&&js&&((BOOL(*)(id,SEL,id))objc_msgSend)(_lastChatsJSON,S("isEqualToString:"),js))return;
+ _lastChatsJSON=js; SETDEF(NS("zc_chats"),js); [self renderChats:list]; }]; }
 - (void)openChat:(id)sender{ _other=M(sender,"accessibilityValue"); _conv=M(sender,"accessibilityHint");
  id title=M1(sender,"titleForState:",(id)0); [self room:title]; }
-- (void)room:(id)name{ _screen=2; [self chrome:name?:NS("Chat")]; CGRect b=[self bounds];
+- (void)room:(id)name{ _screen=2; _lastMsgsJSON=nil; _loadingMsgs=NO; [self chrome:name?:NS("Chat")]; CGRect b=[self bounds];
  BUTTON(_content,R(20,8,70,40),NS("Back"),self,S("tabChats"),NO);
  BUTTON(_content,R(b.size.width-190,8,80,40),NS("Call"),self,S("ringCall"),NO);
  BUTTON(_content,R(b.size.width-100,8,80,40),NS("Video"),self,S("ringVideo"),NO);
@@ -254,7 +256,8 @@ static id _window,_vc,_selfRef;
 }
 - (void)renderMsgs:(id)list{ [self clearTagged]; NSInteger n=((NSInteger(*)(id,SEL))objc_msgSend)(list,S("count"));
   CGRect b=[self bounds]; CGFloat y=60;
-  for(NSInteger i=0;i<n;i++){ id m=AT(list,i);
+  NSInteger start=n>50?n-50:0;
+  for(NSInteger i=start;i<n;i++){ id m=AT(list,i);
    BOOL mine=((BOOL(*)(id,SEL,id))objc_msgSend)(M1(m,"objectForKey:",NS("from")),S("isEqualToString:"),M1(_me,"objectForKey:",NS("username")));
    CGFloat w=b.size.width*.72; CGFloat x=mine?b.size.width-w-16:16;
    id bubble=NEW("UIView",R(x,y,w,44)); SETI(bubble,"setTag:",777);SET(bubble,"setBackgroundColor:",mine?COLOR(0,.48,1,1):COLOR(.92,.92,.94,1));ROUND(bubble,20);
@@ -262,13 +265,16 @@ static id _window,_vc,_selfRef;
    LABEL(bubble,R(14,6,w-28,34),M1(m,"objectForKey:",NS("text")),16,NO,mine?COLOR(1,1,1,1):COLOR(0,0,0,1)); POP(bubble);
    y+=54; }
   ((void(*)(id,SEL,CGSize))objc_msgSend)(_content,S("setContentSize:"),(CGSize){b.size.width,y+20});
-  ((void(*)(id,SEL,CGPoint,BOOL))objc_msgSend)(_content,S("setContentOffset:animated:"),(CGPoint){0,y>b.size.height-220?y-(b.size.height-220):0},YES); }
-- (void)loadMsgs{ id key=((id(*)(id,SEL,id,...))objc_msgSend)(C("NSString"),S("stringWithFormat:"),NS("zc_msgs_%@"),_conv);
- id cached=JSONPARSE(DEF(key)); if(cached)[self renderMsgs:cached];
+  ((void(*)(id,SEL,CGPoint,BOOL))objc_msgSend)(_content,S("setContentOffset:animated:"),(CGPoint){0,y>b.size.height-220?y-(b.size.height-220):0},NO); }
+- (void)loadMsgs{ if(_loadingMsgs)return; _loadingMsgs=YES;
+ id key=((id(*)(id,SEL,id,...))objc_msgSend)(C("NSString"),S("stringWithFormat:"),NS("zc_msgs_%@"),_conv);
+ id cachedStr=DEF(key); id cached=JSONPARSE(cachedStr);
+ if(cached&&!_lastMsgsJSON){_lastMsgsJSON=cachedStr;[self renderMsgs:cached];}
  id path=((id(*)(id,SEL,id,...))objc_msgSend)(C("NSString"),S("stringWithFormat:"),NS("/api/messages?conv=%@&after=0"),_conv);
- [self api:path method:NS("GET") body:nil done:^(id j,id e){ if(e||_screen!=2)return;
-  id list=M1(j,"objectForKey:",NS("messages")); SETDEF(key,JSONSTR(list));
-  [self renderMsgs:list]; }]; }
+ [self api:path method:NS("GET") body:nil done:^(id j,id e){ _loadingMsgs=NO; if(e||_screen!=2)return;
+  id list=M1(j,"objectForKey:",NS("messages")); id js=JSONSTR(list);
+  if(_lastMsgsJSON&&js&&((BOOL(*)(id,SEL,id))objc_msgSend)(_lastMsgsJSON,S("isEqualToString:"),js))return;
+  _lastMsgsJSON=js; SETDEF(key,js); [self renderMsgs:list]; }]; }
 - (void)doSend{ id t=M(_text,"text"); if(!t||((NSInteger(*)(id,SEL))objc_msgSend)(t,S("length"))==0)return;
  SET(_text,"setText:",NS("")); id body=M(C("NSMutableDictionary"),"dictionary");
  ((void(*)(id,SEL,id,id))objc_msgSend)(body,S("setObject:forKey:"),_conv,NS("conv"));
