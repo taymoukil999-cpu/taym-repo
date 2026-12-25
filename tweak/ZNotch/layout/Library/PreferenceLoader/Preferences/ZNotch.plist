@@ -17,9 +17,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>ZNotch by taym / ZTR</string>
+			<string>ZNotch 3.0 by taym / ZTR</string>
 			<key>footerText</key>
-			<string>Fake notch, Apple proportions. All changes apply live, no respring needed.</string>
+			<string>Real notch proportions, detailed lens, tap to expand. All changes apply live. Tap notch = expand card, long-press = Settings.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -47,11 +47,11 @@
 			<key>label</key>
 			<string>Width</string>
 			<key>default</key>
-			<real>190.0</real>
+			<real>209.0</real>
 			<key>min</key>
-			<real>100.0</real>
+			<real>120.0</real>
 			<key>max</key>
-			<real>320.0</real>
+			<real>340.0</real>
 			<key>showValue</key>
 			<true/>
 			<key>defaults</key>
@@ -69,9 +69,9 @@
 			<key>default</key>
 			<real>30.0</real>
 			<key>min</key>
-			<real>18.0</real>
+			<real>20.0</real>
 			<key>max</key>
-			<real>60.0</real>
+			<real>56.0</real>
 			<key>showValue</key>
 			<true/>
 			<key>defaults</key>
@@ -87,11 +87,11 @@
 			<key>label</key>
 			<string>Corner radius</string>
 			<key>default</key>
-			<real>18.0</real>
+			<real>20.0</real>
 			<key>min</key>
 			<real>0.0</real>
 			<key>max</key>
-			<real>30.0</real>
+			<real>32.0</real>
 			<key>showValue</key>
 			<true/>
 			<key>defaults</key>
@@ -155,15 +155,81 @@
 		</dict>
 		<dict>
 			<key>cell</key>
-			<string>PSGroupCell</string>
+			<string>PSLinkListCell</string>
 			<key>label</key>
-			<string>Details</string>
+			<string>Accent color</string>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>default</key>
+			<integer>1</integer>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+				<integer>3</integer>
+				<integer>4</integer>
+			</array>
+			<key>validTitles</key>
+			<array>
+				<string>White</string>
+				<string>Green</string>
+				<string>Blue</string>
+				<string>Gold</string>
+				<string>Red</string>
+			</array>
+			<key>defaults</key>
+			<string>com.ztr.znotch</string>
+			<key>key</key>
+			<string>accentColor</string>
+			<key>PostNotification</key>
+			<string>com.ztr.znotch/prefsChanged</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Camera dot</string>
+			<string>Shadow</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.znotch</string>
+			<key>key</key>
+			<string>shadow</string>
+			<key>PostNotification</key>
+			<string>com.ztr.znotch/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>label</key>
+			<string>Shadow strength</string>
+			<key>default</key>
+			<real>0.35</real>
+			<key>min</key>
+			<real>0.0</real>
+			<key>max</key>
+			<real>0.8</real>
+			<key>showValue</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.znotch</string>
+			<key>key</key>
+			<string>shadowStrength</string>
+			<key>PostNotification</key>
+			<string>com.ztr.znotch/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Camera &amp; Speaker</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Camera lens</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
@@ -179,17 +245,31 @@
 			<key>label</key>
 			<string>Camera size</string>
 			<key>default</key>
-			<real>11.0</real>
+			<real>12.0</real>
 			<key>min</key>
-			<real>6.0</real>
+			<real>7.0</real>
 			<key>max</key>
-			<real>18.0</real>
+			<real>20.0</real>
 			<key>showValue</key>
 			<true/>
 			<key>defaults</key>
 			<string>com.ztr.znotch</string>
 			<key>key</key>
 			<string>cameraSize</string>
+			<key>PostNotification</key>
+			<string>com.ztr.znotch/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Lens reflection</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.znotch</string>
+			<key>key</key>
+			<string>lensReflection</string>
 			<key>PostNotification</key>
 			<string>com.ztr.znotch/prefsChanged</string>
 		</dict>
@@ -213,11 +293,11 @@
 			<key>label</key>
 			<string>Speaker width</string>
 			<key>default</key>
-			<real>38.0</real>
+			<real>44.0</real>
 			<key>min</key>
 			<real>20.0</real>
 			<key>max</key>
-			<real>70.0</real>
+			<real>80.0</real>
 			<key>showValue</key>
 			<true/>
 			<key>defaults</key>
@@ -229,35 +309,109 @@
 		</dict>
 		<dict>
 			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>label</key>
-			<string>Time</string>
-		</dict>
-		<dict>
-			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>Show time</string>
+			<string>Speaker mesh dots</string>
 			<key>default</key>
 			<true/>
 			<key>defaults</key>
 			<string>com.ztr.znotch</string>
 			<key>key</key>
-			<string>showTime</string>
+			<string>speakerMesh</string>
 			<key>PostNotification</key>
 			<string>com.ztr.znotch/prefsChanged</string>
 		</dict>
 		<dict>
 			<key>cell</key>
-			<string>PSSwitchCell</string>
+			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Show battery % instead</string>
+			<string>Inside the Notch</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>label</key>
+			<string>Left content</string>
+			<key>detail</key>
+			<string>PSListItemsController</string>
 			<key>default</key>
-			<false/>
+			<integer>0</integer>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+				<integer>3</integer>
+			</array>
+			<key>validTitles</key>
+			<array>
+				<string>Time</string>
+				<string>Date</string>
+				<string>Battery %</string>
+				<string>Nothing</string>
+			</array>
 			<key>defaults</key>
 			<string>com.ztr.znotch</string>
 			<key>key</key>
-			<string>showBattery</string>
+			<string>leftContent</string>
+			<key>PostNotification</key>
+			<string>com.ztr.znotch/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>label</key>
+			<string>Right content</string>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+				<integer>3</integer>
+			</array>
+			<key>validTitles</key>
+			<array>
+				<string>Battery %</string>
+				<string>Date</string>
+				<string>Time</string>
+				<string>Nothing</string>
+			</array>
+			<key>defaults</key>
+			<string>com.ztr.znotch</string>
+			<key>key</key>
+			<string>rightContent</string>
+			<key>PostNotification</key>
+			<string>com.ztr.znotch/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>label</key>
+			<string>Date format</string>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+			</array>
+			<key>validTitles</key>
+			<array>
+				<string>Fri 25 Dec</string>
+				<string>25/12</string>
+				<string>Dec 25</string>
+			</array>
+			<key>defaults</key>
+			<string>com.ztr.znotch</string>
+			<key>key</key>
+			<string>dateFormat</string>
 			<key>PostNotification</key>
 			<string>com.ztr.znotch/prefsChanged</string>
 		</dict>
@@ -279,7 +433,7 @@
 			<key>cell</key>
 			<string>PSSliderCell</string>
 			<key>label</key>
-			<string>Time size</string>
+			<string>Text size</string>
 			<key>default</key>
 			<real>13.0</real>
 			<key>min</key>
@@ -292,6 +446,210 @@
 			<string>com.ztr.znotch</string>
 			<key>key</key>
 			<string>timeSize</string>
+			<key>PostNotification</key>
+			<string>com.ztr.znotch/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Charging bolt</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.znotch</string>
+			<key>key</key>
+			<string>chargingBolt</string>
+			<key>PostNotification</key>
+			<string>com.ztr.znotch/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Music equalizer</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.znotch</string>
+			<key>key</key>
+			<string>musicEQ</string>
+			<key>PostNotification</key>
+			<string>com.ztr.znotch/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Activity dot</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.znotch</string>
+			<key>key</key>
+			<string>activityDot</string>
+			<key>PostNotification</key>
+			<string>com.ztr.znotch/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Expand Card</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Tap to expand</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.znotch</string>
+			<key>key</key>
+			<string>tapToExpand</string>
+			<key>PostNotification</key>
+			<string>com.ztr.znotch/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>label</key>
+			<string>Card width</string>
+			<key>default</key>
+			<real>330.0</real>
+			<key>min</key>
+			<real>260.0</real>
+			<key>max</key>
+			<real>400.0</real>
+			<key>showValue</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.znotch</string>
+			<key>key</key>
+			<string>expandWidth</string>
+			<key>PostNotification</key>
+			<string>com.ztr.znotch/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>label</key>
+			<string>Card height</string>
+			<key>default</key>
+			<real>118.0</real>
+			<key>min</key>
+			<real>84.0</real>
+			<key>max</key>
+			<real>170.0</real>
+			<key>showValue</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.znotch</string>
+			<key>key</key>
+			<string>expandHeight</string>
+			<key>PostNotification</key>
+			<string>com.ztr.znotch/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>label</key>
+			<string>Auto-collapse (sec)</string>
+			<key>default</key>
+			<real>5.0</real>
+			<key>min</key>
+			<real>2.0</real>
+			<key>max</key>
+			<real>15.0</real>
+			<key>showValue</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.znotch</string>
+			<key>key</key>
+			<string>expandDuration</string>
+			<key>PostNotification</key>
+			<string>com.ztr.znotch/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>label</key>
+			<string>Morph speed</string>
+			<key>default</key>
+			<real>1.0</real>
+			<key>min</key>
+			<real>0.5</real>
+			<key>max</key>
+			<real>2.0</real>
+			<key>showValue</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.znotch</string>
+			<key>key</key>
+			<string>morphSpeed</string>
+			<key>PostNotification</key>
+			<string>com.ztr.znotch/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>label</key>
+			<string>Spring bounce</string>
+			<key>default</key>
+			<real>0.5</real>
+			<key>min</key>
+			<real>0.0</real>
+			<key>max</key>
+			<real>1.0</real>
+			<key>showValue</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.znotch</string>
+			<key>key</key>
+			<string>springBounce</string>
+			<key>PostNotification</key>
+			<string>com.ztr.znotch/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Charging alert card</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.znotch</string>
+			<key>key</key>
+			<string>chargingAlert</string>
+			<key>PostNotification</key>
+			<string>com.ztr.znotch/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>label</key>
+			<string>Long-press action</string>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+			</array>
+			<key>validTitles</key>
+			<array>
+				<string>Open Settings</string>
+				<string>Expand card</string>
+				<string>Nothing</string>
+			</array>
+			<key>defaults</key>
+			<string>com.ztr.znotch</string>
+			<key>key</key>
+			<string>longPressAction</string>
 			<key>PostNotification</key>
 			<string>com.ztr.znotch/prefsChanged</string>
 		</dict>
@@ -314,6 +672,28 @@
 			<string>hideLandscape</string>
 			<key>PostNotification</key>
 			<string>com.ztr.znotch/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Haptic feedback</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.ztr.znotch</string>
+			<key>key</key>
+			<string>haptic</string>
+			<key>PostNotification</key>
+			<string>com.ztr.znotch/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string></string>
+			<key>footerText</key>
+			<string>Activity dot shows for charging / music / low battery. Music title and controls are best-effort. Conflicts with ZIsland and ZPill: install only one top overlay.</string>
 		</dict>
 	</array>
 </dict>
