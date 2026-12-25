@@ -96,7 +96,7 @@ build_tweak ZCarPlay
 build_tweak ZWeight
 build_tweak Zholdcus
 
-# ZChat iOS app: native arm64 executable + WKWebView, fake-signed with ldid
+# ZChat iOS app: native UIKit arm64 executable, no WebView, fake-signed with ldid
 # entitlements (platform-application). Installs /Applications/ZChat.app only.
 fetch_ldid() {
   local out="build/ldid"
@@ -112,7 +112,7 @@ build_zchat_app() {
     -platform_version ios 15.0.0 15.6.0 \
     -o build/ZChat build/ZChat.o \
     -F tools/stubs -framework UIKit -framework Foundation \
-    -framework WebKit -framework QuartzCore -framework CoreFoundation \
+    -framework QuartzCore -framework CoreFoundation \
     -L tools/stubs -lobjc -lSystem
   build/ldid -Stweak/ZChatApp/entitlements.plist build/ZChat
   chmod 755 build/ZChat

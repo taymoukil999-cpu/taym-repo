@@ -1,13 +1,7 @@
-// ZChat iOS app by taym / ZTR. Native arm64 shell (UIApplicationMain +
-// WKWebView) around the bundled ZChat Real client (index.html). Accounts and
-// messages are real and server-side: set the Server URL on the signup screen
-// to your deployed ZChat backend (see zchat-real worker.js). No APNs push /
-// CallKit: those need Apple developer signing, which a Sileo app cannot have.
 
-#if __has_include(<UIKit/UIKit.h>)
-#import <UIKit/UIKit.h>
-#import <WebKit/WebKit.h>
-#else
+// ZChat 1.0.2 native UIKit app by taym / ZTR. No WKWebView: native
+// screens (auth, chats, room, tab bar) so launch cannot go black in
+// WebKit. Classes resolved at runtime; only UIApplicationMain linked.
 typedef signed char BOOL; typedef long NSInteger; typedef unsigned long NSUInteger; typedef double CGFloat;
 typedef struct { CGFloat x,y; } CGPoint; typedef struct { CGFloat width,height; } CGSize;
 typedef struct { CGPoint origin; CGSize size; } CGRect;
@@ -16,124 +10,222 @@ typedef struct { CGPoint origin; CGSize size; } CGRect;
 #define nil ((id)0)
 typedef struct objc_class *Class; typedef struct objc_selector *SEL;
 SEL sel_registerName(const char*); Class objc_getClass(const char*);
-@protocol UIApplicationDelegate @end
-@interface NSObject { Class isa; } + (id)alloc; + (Class)class; - (id)init; - (BOOL)respondsToSelector:(SEL)s; - (void)performSelector:(SEL)s withObject:(id)o afterDelay:(double)d; @end
-@interface NSString : NSObject + (id)stringWithUTF8String:(const char*)s; + (id)stringWithContentsOfFile:(id)p encoding:(NSUInteger)e error:(void*)err; @end
-@interface NSDictionary : NSObject @end
-@interface NSURL : NSObject + (id)fileURLWithPath:(id)p; - (id)URLByDeletingLastPathComponent; @end
-@interface NSURLRequest : NSObject @end
-@interface NSBundle : NSObject + (id)mainBundle; - (id)pathForResource:(id)n ofType:(id)t; - (id)bundlePath; @end
-@interface UIColor : NSObject + (id)blackColor; + (id)whiteColor; + (id)greenColor; @end
-@interface UIView : NSObject - (id)initWithFrame:(CGRect)f; @property CGRect frame; @property CGRect bounds; @property NSUInteger autoresizingMask; @property (nonatomic,strong) UIColor *backgroundColor; - (void)addSubview:(id)v; @end
-@interface UILabel : UIView @property (nonatomic,strong) NSString *text; @property NSUInteger textAlignment; @property (nonatomic,strong) id textColor; @end
-@interface UIScreen : NSObject + (UIScreen*)mainScreen; @property CGRect bounds; @end
-@interface UIViewController : NSObject @property (nonatomic,strong) UIView *view; - (void)presentViewController:(id)vc animated:(BOOL)a completion:(id)c; @end
-@interface UIWindow : UIView @property (nonatomic,strong) UIViewController *rootViewController; - (void)makeKeyAndVisible; @end
-@interface UIApplication : NSObject @end
-@interface UIAlertAction : NSObject + (id)actionWithTitle:(id)t style:(NSInteger)s handler:(id)h; @end
-@interface UIAlertController : UIViewController + (id)alertControllerWithTitle:(id)t message:(id)m preferredStyle:(NSInteger)s; - (void)addAction:(id)a; @end
+id objc_msgSend(id, SEL, ...);
 int UIApplicationMain(int,char**,id,id);
-NSString *NSStringFromClass(Class);
-enum { UIViewAutoresizingFlexibleWidth=2, UIViewAutoresizingFlexibleHeight=16, UIAlertControllerStyleAlert=1, UIAlertActionStyleDefault=0 };
-#endif
+@protocol UIApplicationDelegate @end
+@interface NSObject { Class isa; } + (id)alloc; + (Class)class; - (id)init; @end
+@interface UIViewController : NSObject @end
+static SEL S(const char*n){return sel_registerName(n);}
+static id C(const char*n){return (id)objc_getClass(n);}
+static id M(id o,const char*n){return ((id(*)(id,SEL))objc_msgSend)(o,S(n));}
+static id M1(id o,const char*n,id a){return ((id(*)(id,SEL,id))objc_msgSend)(o,S(n),a);}
+static id NS(const char*s){return ((id(*)(id,SEL,const char*))objc_msgSend)(C("NSString"),S("stringWithUTF8String:"),s);}
+static CGRect R(CGFloat x,CGFloat y,CGFloat w,CGFloat h){CGRect r={{x,y},{w,h}};return r;}
+static id NEW(const char*cls,CGRect f){id o=M(C(cls),"alloc");return ((id(*)(id,SEL,CGRect))objc_msgSend)(o,S("initWithFrame:"),f);}
+static void SET(id o,const char*n,id v){((void(*)(id,SEL,id))objc_msgSend)(o,S(n),v);}
+static void SETI(id o,const char*n,NSInteger v){((void(*)(id,SEL,NSInteger))objc_msgSend)(o,S(n),v);}
+static void SETB(id o,const char*n,BOOL v){((void(*)(id,SEL,BOOL))objc_msgSend)(o,S(n),v);}
+static void SETF(id o,const char*n,CGFloat v){((void(*)(id,SEL,CGFloat))objc_msgSend)(o,S(n),v);}
+static id COLOR(CGFloat r,CGFloat g,CGFloat b,CGFloat a){return ((id(*)(id,SEL,CGFloat,CGFloat,CGFloat,CGFloat))objc_msgSend)(C("UIColor"),S("colorWithRed:green:blue:alpha:"),r,g,b,a);}
+static id FONT(CGFloat s,BOOL bold){return ((id(*)(id,SEL,CGFloat,CGFloat))objc_msgSend)(C("UIFont"),S(bold?"boldSystemFontOfSize:":"systemFontOfSize:"),s,0);}
+static void ROUND(id v,CGFloat r){id layer=M(v,"layer");SETF(layer,"setCornerRadius:",r);SETB(layer,"setMasksToBounds:",YES);}
+static id LABEL(id parent,CGRect f,id text,CGFloat size,BOOL bold,id color){
+ id l=NEW("UILabel",f);SET(l,"setText:",text);SET(l,"setFont:",FONT(size,bold));SET(l,"setTextColor:",color);
+ SETI(l,"setNumberOfLines:",0);M1(parent,"addSubview:",l);return l;}
+static id BUTTON(id parent,CGRect f,id title,id target,SEL act,BOOL primary){
+ id b=((id(*)(id,SEL,NSInteger))objc_msgSend)(C("UIButton"),S("buttonWithType:"),1);
+ ((void(*)(id,SEL,CGRect))objc_msgSend)(b,S("setFrame:"),f);
+ ((void(*)(id,SEL,id,NSUInteger))objc_msgSend)(b,S("setTitle:forState:"),title,0);
+ SET(M(b,"titleLabel"),"setFont:",FONT(16,YES));
+ ((void(*)(id,SEL,id,NSUInteger))objc_msgSend)(b,S("setTitleColor:forState:"),primary?COLOR(1,1,1,1):COLOR(0,.48,1,1),0);
+ SET(b,"setBackgroundColor:",primary?COLOR(0,.48,1,1):COLOR(.47,.47,.5,.14));ROUND(b,f.size.height/2);
+ ((void(*)(id,SEL,id,SEL,NSUInteger))objc_msgSend)(b,S("addTarget:action:forControlEvents:"),target,act,64);
+ M1(parent,"addSubview:",b);return b;}
+static id FIELD(id parent,CGRect f,id ph,BOOL secure){
+ id t=NEW("UITextField",f);SET(t,"setPlaceholder:",ph);SET(t,"setFont:",FONT(17,NO));
+ SET(t,"setBackgroundColor:",COLOR(.47,.47,.5,.12));ROUND(t,12);SETB(t,"setSecureTextEntry:",secure);
+ SETI(t,"setAutocapitalizationType:",0);SETI(t,"setAutocorrectionType:",1);
+ id pad=NEW("UIView",R(0,0,12,f.size.height));SET(t,"setLeftView:",pad);SETI(t,"setLeftViewMode:",3);
+ M1(parent,"addSubview:",t);return t;}
+static id AT(id a,NSInteger i){return ((id(*)(id,SEL,NSUInteger))objc_msgSend)(a,S("objectAtIndex:"),(NSUInteger)i);}
+static id DEF(id k){id d=M(C("NSUserDefaults"),"standardUserDefaults");return M1(d,"objectForKey:",k);}
+static void SETDEF(id k,id v){id d=M(C("NSUserDefaults"),"standardUserDefaults");if(v)((void(*)(id,SEL,id,id))objc_msgSend)(d,S("setObject:forKey:"),v,k);else M1(d,"removeObjectForKey:",k);M(d,"synchronize");}
 
-@interface WKPreferences : NSObject
-@property (nonatomic) BOOL javaScriptEnabled;
-@end
-@interface WKUserContentController : NSObject
-- (void)addUserScript:(id)script;
-@end
-@interface WKUserScript : NSObject
-- (instancetype)initWithSource:(NSString *)source injectionTime:(NSInteger)time forMainFrameOnly:(BOOL)mainFrameOnly;
-@end
-@interface WKWebViewConfiguration : NSObject
-@property (nonatomic, strong) WKPreferences *preferences;
-@property (nonatomic, strong) WKUserContentController *userContentController;
-@property (nonatomic) BOOL allowsInlineMediaPlayback;
-@property (nonatomic) NSUInteger mediaTypesRequiringUserActionForPlayback;
-@end
-@interface WKWebView : UIView
-- (instancetype)initWithFrame:(CGRect)frame configuration:(WKWebViewConfiguration *)configuration;
-@property (nonatomic, weak) id navigationDelegate;
-@property (nonatomic, weak) id UIDelegate;
-@property (nonatomic) BOOL allowsBackForwardNavigationGestures;
-- (id)loadFileURL:(NSURL *)url allowingReadAccessToURL:(NSURL *)readAccessURL;
-- (id)loadRequest:(NSURLRequest *)request;
-- (id)loadHTMLString:(NSString *)string baseURL:(NSURL *)baseURL;
-@end
-
-@interface ZChatDelegate : NSObject <UIApplicationDelegate>
-@property (nonatomic, strong) UIWindow *window;
-@property (nonatomic, strong) WKWebView *web;
-@end
-
-@implementation ZChatDelegate
-- (BOOL)application:(UIApplication *)app didFinishLaunchingWithOptions:(NSDictionary *)opts {
-    // 1.0.1 launch fix: native window FIRST and visible, WKWebView only
-    // after launch completes. If WebKit/container setup fails on a
-    // jailbroken platform app, the app still opens and shows why instead
-    // of dying on tap.
-    self.window = [[UIWindow alloc] initWithFrame:[UIScreen mainScreen].bounds];
-    UIViewController *vc = [[UIViewController alloc] init];
-    vc.view.frame = [UIScreen mainScreen].bounds;
-    vc.view.backgroundColor = [UIColor blackColor];
-    UILabel *label = [[UILabel alloc] initWithFrame:vc.view.bounds];
-    label.text = @"ZChat loading...";
-    label.textAlignment = 1; // NSTextAlignmentCenter
-    label.textColor = [UIColor whiteColor];
-    label.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-    [vc.view addSubview:label];
-    self.window.rootViewController = vc;
-    [self.window makeKeyAndVisible];
-    [self performSelector:@selector(loadWeb) withObject:nil afterDelay:0.25];
-    return YES;
-}
-- (void)loadWeb {
-    @try {
-        UIViewController *vc = self.window.rootViewController;
-        WKWebViewConfiguration *cfg = [[WKWebViewConfiguration alloc] init];
-        cfg.allowsInlineMediaPlayback = YES;
-        cfg.mediaTypesRequiringUserActionForPlayback = 0;
-        self.web = [[WKWebView alloc] initWithFrame:vc.view.bounds configuration:cfg];
-        self.web.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-        self.web.UIDelegate = self;
-        self.web.navigationDelegate = self;
-        [vc.view addSubview:self.web];
-        NSString *path = [[NSBundle mainBundle] pathForResource:@"index" ofType:@"html"];
-        NSString *html = path ? [NSString stringWithContentsOfFile:path encoding:4 error:(void*)0] : nil; // NSUTF8StringEncoding
-        if (html) {
-            NSURL *base = [NSURL fileURLWithPath:[[NSBundle mainBundle] bundlePath]];
-            [self.web loadHTMLString:html baseURL:base];
-        } else {
-            [self.web loadHTMLString:@"<body style='background:#0e1512;color:#fff;font-family:sans-serif;padding:24px'><h1>ZChat</h1><p>index.html missing from app bundle.</p></body>" baseURL:nil];
-        }
-    } @catch (id e) {
-        UILabel *label = [[UILabel alloc] initWithFrame:self.window.rootViewController.view.bounds];
-        label.text = @"ZChat opened, WebView failed. Remove/reinstall from Sileo.";
-        label.textAlignment = 1;
-        label.textColor = [UIColor whiteColor];
-        [self.window.rootViewController.view addSubview:label];
-    }
-}
-// JS alert() -> native alert, so call rings / errors are visible in-app.
-- (void)webView:(WKWebView *)web runJavaScriptAlertPanelWithMessage:(NSString *)message
-    initiatedByFrame:(id)frame completionHandler:(void (^)(void))completion {
-    UIAlertController *a = [UIAlertController alertControllerWithTitle:@"ZChat"
-        message:message preferredStyle:UIAlertControllerStyleAlert];
-    [a addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault
-        handler:^(UIAlertAction *act) { completion(); }]];
-    [self.window.rootViewController presentViewController:a animated:YES completion:nil];
-}
-// Camera/mic for QR scan + call preview: grant in-app (Info.plist usage strings still apply).
-- (void)webView:(WKWebView *)web requestMediaCapturePermissionForOrigin:(id)origin
-    initiatedByFrame:(id)frame type:(NSInteger)type
-    decisionHandler:(void (^)(NSInteger))handler {
-    handler(1); // WKPermissionDecisionGrant
+@interface ZVC : UIViewController {
+ id _server,_display,_user,_pass,_search,_text,_status,_content,_tabbar;
+ id _token,_me,_conv,_other; BOOL _login; NSInteger _screen;
 }
 @end
+@implementation ZVC
+- (id)view{return M((id)self,"view");}
+- (CGRect)bounds{return ((CGRect(*)(id,SEL))objc_msgSend)([self view],S("bounds"));}
+- (void)clear{ id subs=M([self view],"subviews"); NSInteger n=((NSInteger(*)(id,SEL))objc_msgSend)(subs,S("count"));
+ for(NSInteger i=n-1;i>=0;i--) M(AT(subs,i),"removeFromSuperview"); }
+- (void)chrome:(id)title{
+ CGRect b=[self bounds]; [self clear];
+ SET([self view],"setBackgroundColor:",COLOR(.95,.95,.97,1));
+ id bar=NEW("UIVisualEffectView",R(0,0,b.size.width,96));
+ id eff=((id(*)(id,SEL,NSInteger))objc_msgSend)(C("UIBlurEffect"),S("effectWithStyle:"),8);
+ SET(bar,"setEffect:",eff); M1([self view],"addSubview:",bar);
+ LABEL([self view],R(20,44,b.size.width-40,40),title,30,YES,COLOR(0,0,0,1));
+ _content=NEW("UIScrollView",R(0,96,b.size.width,b.size.height-96-70));
+ M1([self view],"addSubview:",_content);
+ _status=LABEL([self view],R(20,b.size.height-104,b.size.width-40,28),NS(""),13,NO,COLOR(1,.23,.19,1));
+ // bottom tab bar, translucent
+ id tab=NEW("UIVisualEffectView",R(0,b.size.height-70,b.size.width,70));SET(tab,"setEffect:",eff);
+ M1([self view],"addSubview:",tab);_tabbar=tab;
+ CGFloat w=b.size.width/4;
+ BUTTON([self view],R(0,b.size.height-62,w,44),NS("Chats"),self,S("tabChats"),NO);
+ BUTTON([self view],R(w,b.size.height-62,w,44),NS("Calls"),self,S("tabCalls"),NO);
+ BUTTON([self view],R(w*2,b.size.height-62,w,44),NS("QR"),self,S("tabQR"),NO);
+ BUTTON([self view],R(w*3,b.size.height-62,w,44),NS("You"),self,S("tabYou"),NO);
+}
+- (void)say:(id)t{ if(_status)SET(_status,"setText:",t); }
+- (void)alert:(id)t{ id a=((id(*)(id,SEL,id,id,NSInteger))objc_msgSend)(C("UIAlertController"),S("alertControllerWithTitle:message:preferredStyle:"),NS("ZChat"),t,1);
+ id ok=((id(*)(id,SEL,id,NSInteger,id))objc_msgSend)(C("UIAlertAction"),S("actionWithTitle:style:handler:"),NS("OK"),0,nil);
+ M1(a,"addAction:",ok); ((void(*)(id,SEL,id,BOOL,id))objc_msgSend)((id)self,S("presentViewController:animated:completion:"),a,YES,nil); }
+- (void)tabChats{ if(_token)[self home]; else [self auth]; }
+- (void)tabCalls{ [self alert:NS("Open a chat, then Call or Video. Real ring signal; voice/video media needs WebRTC TURN.")]; }
+- (void)tabQR{ if(_token)[self home]; else [self auth]; }
+- (void)tabYou{ if(_token)[self home]; else [self auth]; }
+- (void)viewDidLoad{ M((id)self,"viewDidLoad"); _token=DEF(NS("zc_token")); [self auth];
+ if(_token){ [self api:NS("/api/me") method:NS("GET") body:nil done:^(id j,id e){ if(j){_me=M1(j,"objectForKey:",NS("user"));[self home];} }]; } }
+- (void)auth{ _screen=0; [self chrome:NS("ZChat")]; CGRect b=[self bounds]; CGFloat w=b.size.width-40;
+ LABEL(_content,R(20,14,w,30),_login?NS("Login"):NS("Create account"),22,YES,COLOR(0,0,0,1));
+ _server=FIELD(_content,R(20,54,w,50),NS("Server URL (empty = none yet)"),NO);
+ id sv=DEF(NS("zc_server")); if(sv)SET(_server,"setText:",sv);
+ _display=FIELD(_content,R(20,114,w,50),NS("Display name"),NO);
+ _user=FIELD(_content,R(20,174,w,50),NS("Username"),NO);
+ _pass=FIELD(_content,R(20,234,w,50),NS("Password"),YES);
+ if(_login)SETB(_display,"setHidden:",YES);
+ BUTTON(_content,R(20,298,w,52),_login?NS("Login"):NS("Create account"),self,S("doAuth"),YES);
+ BUTTON(_content,R(20,362,w,48),_login?NS("Create instead"):NS("Login instead"),self,S("toggleAuth"),NO);
+ LABEL(_content,R(20,424,w,60),NS("Native iOS app. Real account on your ZChat server; password hashed server-side. Set Server URL to your deployed backend."),14,NO,COLOR(.5,.5,.55,1));
+}
+- (void)toggleAuth{ _login=!_login; [self auth]; }
+- (void)doAuth{ id server=M(_server,"text"); SETDEF(NS("zc_server"),server);
+ id body=M(C("NSMutableDictionary"),"dictionary");
+ ((void(*)(id,SEL,id,id))objc_msgSend)(body,S("setObject:forKey:"),M(_user,"text")?:NS(""),NS("username"));
+ ((void(*)(id,SEL,id,id))objc_msgSend)(body,S("setObject:forKey:"),M(_pass,"text")?:NS(""),NS("password"));
+ ((void(*)(id,SEL,id,id))objc_msgSend)(body,S("setObject:forKey:"),M(_display,"text")?:NS(""),NS("displayName"));
+ [self say:NS("Connecting...")];
+ [self api:_login?NS("/api/login"):NS("/api/signup") method:NS("POST") body:body done:^(id j,id e){
+   if(e){[self say:e];return;} _token=M1(j,"objectForKey:",NS("token")); _me=M1(j,"objectForKey:",NS("user"));
+   SETDEF(NS("zc_token"),_token); [self home]; }]; }
+- (void)api:(id)path method:(id)method body:(id)body done:(void(^)(id,id))done{
+ id server=DEF(NS("zc_server")); if(!server||((NSInteger(*)(id,SEL))objc_msgSend)(server,S("length"))==0){
+   done(nil,NS("Set Server URL first (deployed ZChat backend).")); return; }
+ id urlStr=((id(*)(id,SEL,id,...))objc_msgSend)(C("NSString"),S("stringWithFormat:"),NS("%@%@"),server,path);
+ id url=M1(C("NSURL"),"URLWithString:",urlStr);
+ id req=((id(*)(id,SEL,id))objc_msgSend)(C("NSMutableURLRequest"),S("requestWithURL:"),url);
+ SET(req,"setHTTPMethod:",method);
+ ((void(*)(id,SEL,id,id))objc_msgSend)(req,S("setValue:forHTTPHeaderField:"),NS("application/json"),NS("Content-Type"));
+ if(_token){ id auth=((id(*)(id,SEL,id,...))objc_msgSend)(C("NSString"),S("stringWithFormat:"),NS("Bearer %@"),_token);
+   ((void(*)(id,SEL,id,id))objc_msgSend)(req,S("setValue:forHTTPHeaderField:"),auth,NS("Authorization")); }
+ if(body){ id data=((id(*)(id,SEL,id,NSUInteger,void*))objc_msgSend)(C("NSJSONSerialization"),S("dataWithJSONObject:options:error:"),body,0,(void*)0);
+   SET(req,"setHTTPBody:",data); }
+ id session=M(C("NSURLSession"),"sharedSession");
+ id task=((id(*)(id,SEL,id,id))objc_msgSend)(session,S("dataTaskWithRequest:completionHandler:"),req,
+   ^(id data,id resp,id err){
+     id main=M(C("NSOperationQueue"),"mainQueue");
+     ((void(*)(id,SEL,id))objc_msgSend)(main,S("addOperationWithBlock:"),^{
+       if(err||!data){done(nil,NS("Network error. Check Server URL."));return;}
+       id j=((id(*)(id,SEL,id,NSUInteger,void*))objc_msgSend)(C("NSJSONSerialization"),S("JSONObjectWithData:options:error:"),data,0,(void*)0);
+       if(!j){done(nil,NS("Bad server reply."));return;}
+       id e=M1(j,"objectForKey:",NS("error")); if(e){done(nil,e);return;}
+       done(j,nil);
+     });
+   });
+ M(task,"resume");
+}
+- (void)home{ _screen=1; [self chrome:NS("Chats")]; CGRect b=[self bounds]; CGFloat w=b.size.width-40;
+ id name=_me?M1(_me,"objectForKey:",NS("displayName")):NS("ZChat");
+ id qr=_me?M1(_me,"objectForKey:",NS("qr")):NS("");
+ LABEL(_content,R(20,12,w,30),name,20,YES,COLOR(0,0,0,1));
+ LABEL(_content,R(20,44,w,26),qr,15,NO,COLOR(.5,.5,.55,1));
+ _search=FIELD(_content,R(20,80,w-96,48),NS("Search username / zchat:code"),NO);
+ BUTTON(_content,R(w-66,80,86,48),NS("Search"),self,S("doSearch"),YES);
+ BUTTON(_content,R(20,140,110,44),NS("Logout"),self,S("doLogout"),NO);
+ LABEL(_content,R(20,196,w,28),NS("Conversations"),18,YES,COLOR(0,0,0,1));
+ [self loadChats];
+}
+- (void)doLogout{ _token=nil;_me=nil;SETDEF(NS("zc_token"),nil);[self auth]; }
+- (void)doSearch{ id q=M(_search,"text"); if(!q)return;
+ q=((id(*)(id,SEL,id,id))objc_msgSend)(q,S("stringByReplacingOccurrencesOfString:withString:"),NS("zchat:"),NS(""));
+ id path=((id(*)(id,SEL,id,...))objc_msgSend)(C("NSString"),S("stringWithFormat:"),NS("/api/users?q=%@"),q);
+ [self api:path method:NS("GET") body:nil done:^(id j,id e){ if(e){[self say:e];return;}
+   id users=M1(j,"objectForKey:",NS("users")); NSInteger n=((NSInteger(*)(id,SEL))objc_msgSend)(users,S("count"));
+   if(n==0){[self say:NS("No user found. They must create an account first.")];return;}
+   id u=AT(users,0); [self startChat:M1(u,"objectForKey:",NS("username"))]; }]; }
+- (void)startChat:(id)un{ id body=M(C("NSMutableDictionary"),"dictionary");
+ ((void(*)(id,SEL,id,id))objc_msgSend)(body,S("setObject:forKey:"),un,NS("username"));
+ [self api:NS("/api/conversations") method:NS("POST") body:body done:^(id j,id e){ if(e){[self say:e];return;}
+   _conv=M1(j,"objectForKey:",NS("id")); id other=M1(j,"objectForKey:",NS("other"));
+   _other=M1(other,"objectForKey:",NS("username")); [self room:M1(other,"objectForKey:",NS("displayName"))]; }]; }
+- (void)loadChats{ [self api:NS("/api/conversations") method:NS("GET") body:nil done:^(id j,id e){
+ if(e||_screen!=1)return; id list=M1(j,"objectForKey:",NS("conversations"));
+ NSInteger n=((NSInteger(*)(id,SEL))objc_msgSend)(list,S("count")); CGRect b=[self bounds];
+ if(n==0)LABEL(_content,R(20,232,b.size.width-40,40),NS("No chats yet — search a username above."),15,NO,COLOR(.5,.5,.55,1));
+ for(NSInteger i=0;i<n;i++){ id c=AT(list,i); id other=M1(c,"objectForKey:",NS("other"));
+   id title=M1(other,"objectForKey:",NS("displayName"));
+   id btn=BUTTON(_content,R(20,232+i*62,b.size.width-40,54),title,self,S("openChat:"),NO);
+   SET(btn,"setAccessibilityValue:",M1(other,"objectForKey:",NS("username")));
+   SET(btn,"setAccessibilityHint:",M1(c,"objectForKey:",NS("id"))); }
+ }]; }
+- (void)openChat:(id)sender{ _other=M(sender,"accessibilityValue"); _conv=M(sender,"accessibilityHint");
+ id title=M1(sender,"titleForState:",(id)0); [self room:title]; }
+- (void)room:(id)name{ _screen=2; [self chrome:name?:NS("Chat")]; CGRect b=[self bounds];
+ BUTTON(_content,R(20,8,70,40),NS("Back"),self,S("tabChats"),NO);
+ BUTTON(_content,R(b.size.width-190,8,80,40),NS("Call"),self,S("ringCall"),NO);
+ BUTTON(_content,R(b.size.width-100,8,80,40),NS("Video"),self,S("ringVideo"),NO);
+ _text=FIELD([self view],R(12,b.size.height-128,b.size.width-84,48),NS("Message"),NO);
+ ROUND(_text,24);
+ BUTTON([self view],R(b.size.width-64,b.size.height-128,52,48),NS("↑"),self,S("doSend"),YES);
+ [self loadMsgs];
+}
+- (void)loadMsgs{ id path=((id(*)(id,SEL,id,...))objc_msgSend)(C("NSString"),S("stringWithFormat:"),NS("/api/messages?conv=%@&after=0"),_conv);
+ [self api:path method:NS("GET") body:nil done:^(id j,id e){ if(e||_screen!=2)return;
+  id list=M1(j,"objectForKey:",NS("messages")); NSInteger n=((NSInteger(*)(id,SEL))objc_msgSend)(list,S("count"));
+  CGRect b=[self bounds]; CGFloat y=60;
+  for(NSInteger i=0;i<n;i++){ id m=AT(list,i);
+   BOOL mine=((BOOL(*)(id,SEL,id))objc_msgSend)(M1(m,"objectForKey:",NS("from")),S("isEqualToString:"),M1(_me,"objectForKey:",NS("username")));
+   CGFloat w=b.size.width*.72; CGFloat x=mine?b.size.width-w-16:16;
+   id bubble=NEW("UIView",R(x,y,w,44));SET(bubble,"setBackgroundColor:",mine?COLOR(0,.48,1,1):COLOR(.92,.92,.94,1));ROUND(bubble,20);
+   M1(_content,"addSubview:",bubble);
+   LABEL(bubble,R(14,6,w-28,34),M1(m,"objectForKey:",NS("text")),16,NO,mine?COLOR(1,1,1,1):COLOR(0,0,0,1));
+   y+=54; }
+  ((void(*)(id,SEL,CGSize))objc_msgSend)(_content,S("setContentSize:"),(CGSize){b.size.width,y+20});
+ }]; }
+- (void)doSend{ id t=M(_text,"text"); if(!t||((NSInteger(*)(id,SEL))objc_msgSend)(t,S("length"))==0)return;
+ SET(_text,"setText:",NS("")); id body=M(C("NSMutableDictionary"),"dictionary");
+ ((void(*)(id,SEL,id,id))objc_msgSend)(body,S("setObject:forKey:"),_conv,NS("conv"));
+ ((void(*)(id,SEL,id,id))objc_msgSend)(body,S("setObject:forKey:"),t,NS("text"));
+ [self api:NS("/api/messages") method:NS("POST") body:body done:^(id j,id e){ if(e)[self say:e]; else [self loadMsgs]; }]; }
+- (void)ring:(id)type{ id body=M(C("NSMutableDictionary"),"dictionary");
+ ((void(*)(id,SEL,id,id))objc_msgSend)(body,S("setObject:forKey:"),_other,NS("to"));
+ ((void(*)(id,SEL,id,id))objc_msgSend)(body,S("setObject:forKey:"),type,NS("type"));
+ [self api:NS("/api/signal") method:NS("POST") body:body done:^(id j,id e){
+   [self alert:e?:NS("Ringing... real signal sent; voice/video media needs WebRTC TURN.")]; }]; }
+- (void)ringCall{ [self ring:NS("call")]; }
+- (void)ringVideo{ [self ring:NS("video")]; }
+@end
 
-int main(int argc, char *argv[]) {
-    @autoreleasepool {
-        return UIApplicationMain(argc, argv, nil, NSStringFromClass([ZChatDelegate class]));
-    }
+@interface ZDelegate : NSObject <UIApplicationDelegate> { id _window; }
+@end
+@implementation ZDelegate
+- (BOOL)application:(id)app didFinishLaunchingWithOptions:(id)opts{
+ id screen=M(C("UIScreen"),"mainScreen"); CGRect b=((CGRect(*)(id,SEL))objc_msgSend)(screen,S("bounds"));
+ _window=NEW("UIWindow",b);
+ id vc=M(M(C("ZVC"),"alloc"),"init");
+ SET(_window,"setRootViewController:",vc);
+ SET(_window,"setBackgroundColor:",COLOR(.95,.95,.97,1));
+ M(_window,"makeKeyAndVisible");
+ return YES;
+}
+@end
+int main(int argc,char*argv[]){
+ id pool=M(M(C("NSAutoreleasePool"),"alloc"),"init"); (void)pool;
+ id name=((id(*)(id,SEL,Class))objc_msgSend)(C("NSString"),S("stringWithUTF8String:"),(Class)0);
+ (void)name;
+ return UIApplicationMain(argc,argv,nil,NS("ZDelegate"));
 }
