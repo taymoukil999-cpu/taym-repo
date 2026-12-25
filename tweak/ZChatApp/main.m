@@ -1,5 +1,6 @@
 
-// ZChat 1.0.7 PERFORMANCE: no animations, opaque bars, coalesced
+// ZChat 1.0.8 REAL NATIVE: UINavigationBar + UITabBar + UITableView
+// (cell reuse), async network, file persistence, no animations. 1.0.7: no animations, opaque bars, coalesced
 // prefs writes, JSON off main thread, capped rows, no re-render if unchanged. 1.0.5 base: NO UIViewController subclass at all (fake-header subclass
 // layout corrupted UIKit), plain UIViewController + delegate actions,
 // minimal hello screen first, no ARC, copied async blocks. Native UIKit
@@ -85,7 +86,7 @@ static void POP(id v){ (void)v; } // animations removed: lagged 6s Plus
 // would land on top of UIViewController internal state and crash launch.
 static id _server,_display,_user,_pass,_search,_text,_status,_content,_tabbar;
 static id _token,_me,_conv,_other; static BOOL _login; static NSInteger _screen;
-static id _window,_vc,_selfRef; static BOOL _loadingChats,_loadingMsgs; static id _lastChatsJSON,_lastMsgsJSON;
+static id _window,_vc,_selfRef; static BOOL _loadingChats,_loadingMsgs; static id _lastChatsJSON,_lastMsgsJSON; static id _table,_tableData; static NSInteger _tableMode;
 @interface ZDelegate : NSObject <UIApplicationDelegate>
 @end
 @implementation ZDelegate
@@ -94,25 +95,79 @@ static id _window,_vc,_selfRef; static BOOL _loadingChats,_loadingMsgs; static i
 - (void)clear{ id subs=M([self zcView],"subviews"); NSInteger n=((NSInteger(*)(id,SEL))objc_msgSend)(subs,S("count"));
  for(NSInteger i=n-1;i>=0;i--) M(AT(subs,i),"removeFromSuperview"); }
 - (void)chrome:(id)title{
- FLUSHPREFS();
+ FLUSHPREFS(); _table=nil;
  CGRect b=[self bounds]; [self clear];
  SET([self zcView],"setBackgroundColor:",COLOR(.95,.95,.97,1));
- id bar=NEW("UIView",R(0,0,b.size.width,96));
- SET(bar,"setBackgroundColor:",COLOR(.98,.98,.99,1)); M1([self zcView],"addSubview:",bar);
- LABEL([self zcView],R(20,44,b.size.width-40,40),title,30,YES,COLOR(0,0,0,1));
- _content=NEW("UIScrollView",R(0,96,b.size.width,b.size.height-96-70));
+ // real UINavigationBar
+ id nav=NEW("UINavigationBar",R(0,0,b.size.width,96));
+ SET(nav,"setBarTintColor:",COLOR(.98,.98,.99,1));
+ SETB(nav,"setTranslucent:",NO);
+ id item=((id(*)(id,SEL,id))objc_msgSend)(M(C("UINavigationItem"),"alloc"),S("initWithTitle:"),title);
+ ((void(*)(id,SEL,id,BOOL))objc_msgSend)(nav,S("pushNavigationItem:animated:"),item,NO);
+ M1([self zcView],"addSubview:",nav);
+ _content=NEW("UIView",R(0,96,b.size.width,b.size.height-96-70));
  M1([self zcView],"addSubview:",_content);
  _status=LABEL([self zcView],R(20,b.size.height-104,b.size.width-40,28),NS(""),13,NO,COLOR(1,.23,.19,1));
- // bottom tab bar, translucent
- id tab=NEW("UIView",R(0,b.size.height-70,b.size.width,70));SET(tab,"setBackgroundColor:",COLOR(.98,.98,.99,1));
+ // real UITabBar
+ id tab=NEW("UITabBar",R(0,b.size.height-70,b.size.width,70));
+ SET(tab,"setBarTintColor:",COLOR(.98,.98,.99,1)); SETB(tab,"setTranslucent:",NO);
+ SET(tab,"setDelegate:",(id)self); SET(tab,"setTintColor:",COLOR(0,.48,1,1));
+ id items=M(C("NSMutableArray"),"array");
+ const char *tabs[4]={"Chats","Calls","QR","You"};
+ for(int i=0;i<4;i++){ id ti=((id(*)(id,SEL,id,id,NSInteger))objc_msgSend)(M(C("UITabBarItem"),"alloc"),S("initWithTitle:image:tag:"),NS(tabs[i]),nil,i);
+   M1(items,"addObject:",ti); }
+ ((void(*)(id,SEL,id,BOOL))objc_msgSend)(tab,S("setItems:animated:"),items,NO);
+ SET(tab,"setSelectedItem:",AT(items,_screen==2?0:0));
  M1([self zcView],"addSubview:",tab);_tabbar=tab;
- CGFloat w=b.size.width/4;
- const char *tabs[4]={"Chats","Calls","QR","You"}; SEL acts[4]={S("tabChats"),S("tabCalls"),S("tabQR"),S("tabYou")};
- for(int i=0;i<4;i++){ id tb=BUTTON([self zcView],R(w*i,b.size.height-62,w,44),NS(tabs[i]),self,acts[i],NO);
-   SET(tb,"setBackgroundColor:",COLOR(0,0,0,0));
-   ((void(*)(id,SEL,id,NSUInteger))objc_msgSend)(tb,S("setTitleColor:forState:"),COLOR(.5,.5,.55,1),0); }
- POP(_content);
 }
+- (void)tabBar:(id)tab didSelectItem:(id)item{
+ NSInteger t=((NSInteger(*)(id,SEL))objc_msgSend)(item,S("tag"));
+ if(t==1)[self tabCalls]; else if(_token)[self home]; else [self auth]; }
+// UITableView data source / delegate (real native table, cell reuse)
+- (NSInteger)tableView:(id)tv numberOfRowsInSection:(NSInteger)sec{
+ return _tableData?((NSInteger(*)(id,SEL))objc_msgSend)(_tableData,S("count")):0; }
+- (CGFloat)tableView:(id)tv heightForRowAtIndexPath:(id)ip{ return _tableMode==2?56:62; }
+- (id)tableView:(id)tv cellForRowAtIndexPath:(id)ip{
+ NSInteger row=((NSInteger(*)(id,SEL))objc_msgSend)(ip,S("row"));
+ id cell=M1(tv,"dequeueReusableCellWithIdentifier:",NS("zc"));
+ if(!cell)cell=((id(*)(id,SEL,NSInteger,id))objc_msgSend)(M(C("UITableViewCell"),"alloc"),S("initWithStyle:reuseIdentifier:"),1,NS("zc"));
+ id d=AT(_tableData,row); id tl=M(cell,"textLabel"); id dl=M(cell,"detailTextLabel");
+ SETI(tl,"setNumberOfLines:",0); SET(tl,"setFont:",FONT(16,NO));
+ if(_tableMode==1){ id other=M1(d,"objectForKey:",NS("other"));
+   SET(tl,"setText:",M1(other,"objectForKey:",NS("displayName")));
+   SET(dl,"setText:",M1(other,"objectForKey:",NS("username")));
+   SETI(cell,"setAccessoryType:",1); SET(cell,"setBackgroundColor:",COLOR(1,1,1,1));
+   SET(tl,"setTextColor:",COLOR(0,0,0,1));
+ } else {
+   BOOL mine=_me&&((BOOL(*)(id,SEL,id))objc_msgSend)(M1(d,"objectForKey:",NS("from")),S("isEqualToString:"),M1(_me,"objectForKey:",NS("username")));
+   SET(tl,"setText:",M1(d,"objectForKey:",NS("text")));
+   SET(dl,"setText:",mine?NS("You"):M1(d,"objectForKey:",NS("from")));
+   SETI(cell,"setAccessoryType:",0);
+   SET(cell,"setBackgroundColor:",mine?COLOR(.85,.93,1,1):COLOR(1,1,1,1));
+   SET(tl,"setTextColor:",COLOR(0,0,0,1));
+ }
+ return cell; }
+- (void)tableView:(id)tv didSelectRowAtIndexPath:(id)ip{
+ ((void(*)(id,SEL,id,BOOL))objc_msgSend)(tv,S("deselectRowAtIndexPath:animated:"),ip,NO);
+ if(_tableMode!=1)return;
+ NSInteger row=((NSInteger(*)(id,SEL))objc_msgSend)(ip,S("row"));
+ id c=AT(_tableData,row); id other=M1(c,"objectForKey:",NS("other"));
+ _other=M1(other,"objectForKey:",NS("username")); _conv=M1(c,"objectForKey:",NS("id"));
+ [self room:M1(other,"objectForKey:",NS("displayName"))]; }
+- (void)showTable:(id)list mode:(NSInteger)mode y:(CGFloat)y{
+ _tableMode=mode;
+ NSInteger n=list?((NSInteger(*)(id,SEL))objc_msgSend)(list,S("count")):0;
+ if(mode==2&&n>50){ id sub=M(C("NSMutableArray"),"array");
+   for(NSInteger i=n-50;i<n;i++)M1(sub,"addObject:",AT(list,i)); list=sub; }
+ _tableData=list;
+ CGRect b=[self bounds];
+ if(!_table){ _table=NEW("UITableView",R(0,y,b.size.width,b.size.height-96-70-y));
+   SET(_table,"setDataSource:",(id)self); SET(_table,"setDelegate:",(id)self);
+   SET(_table,"setBackgroundColor:",COLOR(.95,.95,.97,1));
+   M1(_content,"addSubview:",_table); }
+ M(_table,"reloadData");
+ if(mode==2&&n>0){ id ip=((id(*)(id,SEL,NSInteger,NSInteger))objc_msgSend)(C("NSIndexPath"),S("indexPathForRow:inSection:"),((NSInteger(*)(id,SEL))objc_msgSend)(list,S("count"))-1,0);
+   ((void(*)(id,SEL,id,NSInteger,BOOL))objc_msgSend)(_table,S("scrollToRowAtIndexPath:atScrollPosition:animated:"),ip,2,NO); } }
 - (void)pressDown:(id)b{}
 - (void)pressUp:(id)b{}
 - (void)say:(id)t{ if(_status)SET(_status,"setText:",t); }
@@ -226,15 +281,7 @@ static id _window,_vc,_selfRef; static BOOL _loadingChats,_loadingMsgs; static i
    _other=M1(other,"objectForKey:",NS("username")); [self room:M1(other,"objectForKey:",NS("displayName"))]; }]; }
 - (void)clearTagged{ id subs=M(_content,"subviews"); NSInteger n=((NSInteger(*)(id,SEL))objc_msgSend)(subs,S("count"));
  for(NSInteger i=n-1;i>=0;i--){ id v=AT(subs,i); if(((NSInteger(*)(id,SEL))objc_msgSend)(v,S("tag"))==777)M(v,"removeFromSuperview"); } }
-- (void)renderChats:(id)list{ [self clearTagged];
- NSInteger n=((NSInteger(*)(id,SEL))objc_msgSend)(list,S("count")); CGRect b=[self bounds];
- if(n==0){ id el=LABEL(_content,R(20,232,b.size.width-40,40),NS("No chats yet — search a username above."),15,NO,COLOR(.5,.5,.55,1)); SETI(el,"setTag:",777); }
- for(NSInteger i=0;i<n&&i<50;i++){ id c=AT(list,i); id other=M1(c,"objectForKey:",NS("other"));
-   id title=M1(other,"objectForKey:",NS("displayName"));
-   id btn=BUTTON(_content,R(20,232+i*62,b.size.width-40,54),title,self,S("openChat:"),NO); SETI(btn,"setTag:",777);
-   SET(btn,"setAccessibilityValue:",M1(other,"objectForKey:",NS("username")));
-   SET(btn,"setAccessibilityHint:",M1(c,"objectForKey:",NS("id"))); }
-  ((void(*)(id,SEL,CGSize))objc_msgSend)(_content,S("setContentSize:"),(CGSize){b.size.width,232+(n>50?50:n)*62+20}); }
+- (void)renderChats:(id)list{ [self showTable:list mode:1 y:232]; }
 - (void)loadChats{ if(_loadingChats)return; _loadingChats=YES;
  id cachedStr=DEF(NS("zc_chats")); id cached=JSONPARSE(cachedStr);
  if(cached&&!_lastChatsJSON){_lastChatsJSON=cachedStr;[self renderChats:cached];}
@@ -254,18 +301,7 @@ static id _window,_vc,_selfRef; static BOOL _loadingChats,_loadingMsgs; static i
  BUTTON([self zcView],R(b.size.width-64,b.size.height-128,52,48),NS("↑"),self,S("doSend"),YES);
  [self loadMsgs];
 }
-- (void)renderMsgs:(id)list{ [self clearTagged]; NSInteger n=((NSInteger(*)(id,SEL))objc_msgSend)(list,S("count"));
-  CGRect b=[self bounds]; CGFloat y=60;
-  NSInteger start=n>50?n-50:0;
-  for(NSInteger i=start;i<n;i++){ id m=AT(list,i);
-   BOOL mine=((BOOL(*)(id,SEL,id))objc_msgSend)(M1(m,"objectForKey:",NS("from")),S("isEqualToString:"),M1(_me,"objectForKey:",NS("username")));
-   CGFloat w=b.size.width*.72; CGFloat x=mine?b.size.width-w-16:16;
-   id bubble=NEW("UIView",R(x,y,w,44)); SETI(bubble,"setTag:",777);SET(bubble,"setBackgroundColor:",mine?COLOR(0,.48,1,1):COLOR(.92,.92,.94,1));ROUND(bubble,20);
-   M1(_content,"addSubview:",bubble);
-   LABEL(bubble,R(14,6,w-28,34),M1(m,"objectForKey:",NS("text")),16,NO,mine?COLOR(1,1,1,1):COLOR(0,0,0,1)); POP(bubble);
-   y+=54; }
-  ((void(*)(id,SEL,CGSize))objc_msgSend)(_content,S("setContentSize:"),(CGSize){b.size.width,y+20});
-  ((void(*)(id,SEL,CGPoint,BOOL))objc_msgSend)(_content,S("setContentOffset:animated:"),(CGPoint){0,y>b.size.height-220?y-(b.size.height-220):0},NO); }
+- (void)renderMsgs:(id)list{ [self showTable:list mode:2 y:56]; }
 - (void)loadMsgs{ if(_loadingMsgs)return; _loadingMsgs=YES;
  id key=((id(*)(id,SEL,id,...))objc_msgSend)(C("NSString"),S("stringWithFormat:"),NS("zc_msgs_%@"),_conv);
  id cachedStr=DEF(key); id cached=JSONPARSE(cachedStr);
