@@ -117,14 +117,25 @@ build_zchat_app() {
   build/ldid -Stweak/ZChatApp/entitlements.plist build/ZChat
   chmod 755 build/ZChat
   python3 - <<'PYEOF'
-from PIL import Image, ImageDraw, ImageFont
+import struct,zlib
+def png(size,name):
+    rows=bytearray()
+    for y in range(size):
+        rows.append(0)
+        for x in range(size):
+            r,g,b=48,209,88
+            # white Z: top/bottom bars + diagonal
+            u,v=x/size,y/size
+            if (0.28<u<0.72 and (0.28<v<0.40 or 0.60<v<0.72)) or (0.28<u<0.72 and abs(v-(1-u))<0.07):
+                r,g,b=255,255,255
+            rows+=bytes((r,g,b))
+    def chunk(t,data):
+        c=struct.pack('>I',len(data))+t+data
+        return c+struct.pack('>I',zlib.crc32(t+data)&0xffffffff)
+    data=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',size,size,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(bytes(rows)))+chunk(b'IEND',b'')
+    open('build/'+name,'wb').write(data)
 for size,name in [(120,'AppIcon60x60@2x.png'),(180,'AppIcon60x60@3x.png'),(152,'AppIcon76x76@2x.png')]:
-    im=Image.new('RGB',(size,size),(10,40,24)); d=ImageDraw.Draw(im)
-    d.rounded_rectangle([size*0.08,size*0.08,size*0.92,size*0.92],radius=size*0.24,fill=(48,209,88))
-    try: f=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',int(size*0.52))
-    except Exception: f=ImageFont.load_default()
-    d.text((size/2,size/2),'Z',font=f,fill=(255,255,255),anchor='mm')
-    im.save('build/'+name)
+    png(size,name)
 print('icons ok')
 PYEOF
   local version; version="$(awk -F': ' '/^Version:/{print $2}' tweak/ZChatApp/control)"
