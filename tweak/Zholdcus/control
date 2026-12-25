@@ -1,8 +1,8 @@
 Package: com.ztr.zholdcus
 Name: Zholdcus
-Version: 1.0.0
+Version: 1.0.1
 Architecture: iphoneos-arm
-Description: Zholdcus 1.0 by taym / ZTR. iOS 16-18 style hold-to-customize Lock Screen on iOS 15: long-press Lock Screen for wallpaper carousel with side peeks, dots, Customize/+ buttons, Focus pill, clock/date/widgets, customize sheet (8 clock fonts, 8 colours, widget sets, wallpaper styles), add-wallpaper grid, 7 procedural wallpapers (Astronomy Earth, Photo Shuffle, Emoji, Weather, Kaleidoscope, Colour, ZTR Zeo). Original drawn art, no Apple code/assets. Safety: no window at startup, nothing blocks touches idle; panel only when opened, X/swipe-down/auto-close exit. Fallback: Settings > Zholdcus > Open Customize. Remove: Sileo > Installed > Zholdcus > Remove > Respring.
+Description: Zholdcus 1.0.1 SAFE by taym / ZTR. iOS 16-18 style hold-to-customize Lock Screen on iOS 15: Settings > Zholdcus > Open Customize (lockscreen hold is BETA, off by default after 1.0.0 Safe Mode) for wallpaper carousel with side peeks, dots, Customize/+ buttons, Focus pill, clock/date/widgets, customize sheet (8 clock fonts, 8 colours, widget sets, wallpaper styles), add-wallpaper grid, 7 procedural wallpapers (Astronomy Earth, Photo Shuffle, Emoji, Weather, Kaleidoscope, Colour, ZTR Zeo). Original drawn art, no Apple code/assets. Safety: no window at startup, nothing blocks touches idle; panel only when opened, X/swipe-down/auto-close exit. Fallback: Settings > Zholdcus > Open Customize. Remove: Sileo > Installed > Zholdcus > Remove > Respring.
 Maintainer: taym
 Author: taym
 Section: Tweaks

@@ -15,9 +15,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Long-press Lock Screen to customize like iOS 16-18. No window at startup, nothing blocks touches when idle. Remove anytime: Sileo &gt; Installed &gt; Zholdcus &gt; Remove &gt; Respring.</string>
+			<string>1.0.1 SAFE: lockscreen hold BETA off by default (1.0.0 Safe Mode fix). Use Open Customize below. Enable Beta Hold only to test, respring after. No window at startup, nothing blocks touches when idle. Remove anytime: Sileo &gt; Installed &gt; Zholdcus &gt; Remove &gt; Respring.</string>
 			<key>label</key>
-			<string>Zholdcus 1.0 by taym / ZTR</string>
+			<string>Zholdcus 1.0.1 SAFE by taym / ZTR</string>
 		</dict>
 		<dict>
 			<key>PostNotification</key>
@@ -46,6 +46,20 @@
 			<string>openPanel</string>
 			<key>label</key>
 			<string>Open Customize (test)</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.ztr.zholdcus/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.ztr.zholdcus</string>
+			<key>key</key>
+			<string>betaHold</string>
+			<key>label</key>
+			<string>Beta: Lockscreen Hold (respring)</string>
 		</dict>
 		<dict>
 			<key>cell</key>

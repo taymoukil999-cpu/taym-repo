@@ -1,5 +1,5 @@
 void *memcpy(void *, const void *, unsigned long);
-// Zholdcus 1.0.0 by taym/ZTR — original iOS 16-18 style hold-to-
+// Zholdcus 1.0.1 SAFE by taym/ZTR — original iOS 16-18 style hold-to-
 // customize Lock Screen for iOS 15. Long-press the Lock Screen ->
 // wallpaper carousel (centre card + side peeks), dots, Customize/+,
 // Focus pill, clock/date/widgets on card, customize sheet (clock
@@ -119,7 +119,7 @@ static id ZC(CGFloat r,CGFloat g,CGFloat b,CGFloat a){return [UIColor colorWithR
 static CGAffineTransform ZScale(CGFloat s){CGAffineTransform t;t.a=s;t.b=0;t.c=0;t.d=s;t.tx=0;t.ty=0;return t;}
 
 // ---- prefs ----
-static BOOL gEnabled=YES,gHaptic=YES,gBlur=YES,gDots=YES,gFocus=YES,gDepth=YES,gWidgets=YES,g24h=NO;
+static BOOL gBetaHold=NO,gEnabled=YES,gHaptic=YES,gBlur=YES,gDots=YES,gFocus=YES,gDepth=YES,gWidgets=YES,g24h=NO;
 static double gHold=0.55,gDim=0.55,gRadius=44,gCardScale=1.0,gPeek=26,gClockSize=76,gWeight=0.62,gAutoClose=90,gAnim=0.45;
 static int gIndex=0,gFont=0,gColor=0,gStyle=0,gWidgetSet=0;
 static double ZPrefD(const char*k,double d,double lo,double hi){
@@ -131,7 +131,7 @@ static void ZSaveD(const char*k,double v){
   CFPreferencesSetAppValue(kk,(__bridge CFTypeRef)[NSNumber numberWithDouble:v],a);
   CFPreferencesAppSynchronize(a);CFRelease(kk);CFRelease(a);}
 static void ZLoadPrefs(void){
-  gEnabled=ZPrefD("enabled",1,0,1)>0.5;gHaptic=ZPrefD("haptic",1,0,1)>0.5;
+  gEnabled=ZPrefD("enabled",1,0,1)>0.5;gBetaHold=ZPrefD("betaHold",0,0,1)>0.5;gHaptic=ZPrefD("haptic",1,0,1)>0.5;
   gBlur=ZPrefD("blur",1,0,1)>0.5;gDots=ZPrefD("dots",1,0,1)>0.5;
   gFocus=ZPrefD("focusPill",1,0,1)>0.5;gDepth=ZPrefD("depth",1,0,1)>0.5;
   gWidgets=ZPrefD("widgets",1,0,1)>0.5;g24h=ZPrefD("clock24h",0,0,1)>0.5;
@@ -186,7 +186,7 @@ static void ZGrad(UIView*p,CGRect f,id c1,id c2){
   Class ac=objc_getClass("NSArray");
   id cols=objc_msgSend((id)ac,sel_registerName("arrayWithObjects:"),(id)[c1 CGColor],(id)[c2 CGColor],nil);
   objc_msgSend(g,sel_registerName("setColors:"),cols);
-  objc_msgSend(g,sel_registerName("setStartPoint:"),CGPointMake(0,0));objc_msgSend(g,sel_registerName("setEndPoint:"),CGPointMake(0.6,1));
+  ((void(*)(id,SEL,CGPoint))objc_msgSend)(g,sel_registerName("setStartPoint:"),CGPointMake(0,0));((void(*)(id,SEL,CGPoint))objc_msgSend)(g,sel_registerName("setEndPoint:"),CGPointMake(0.6,1));
   [[p layer]addSublayer:g];}
 static void ZShape(UIView*p,UIBezierPath*path,id fill,id stroke,double lw){
   CAShapeLayer*s=[CAShapeLayer layer];[s setPath:[path CGPath]];
@@ -265,7 +265,7 @@ static void ZDrawWall(UIView*card,int idx,CGFloat W,CGFloat H){
 
 @interface ZholdcusCtl : NSObject @end
 @implementation ZholdcusCtl
-- (void)onHold:(id)g{if([g state]==1&&gEnabled){ZHaptic();ZOpen();}}
+- (void)onHold:(id)g{if([g state]==1&&gEnabled&&gBetaHold){ZHaptic();ZOpen();}}
 - (void)onTapSide:(id)g{int t=(int)[[g view]tag];if(t!=gIndex){gIndex=t;ZSaveD("wallpaper",t);ZHaptic();ZLayout(YES);ZRefreshCardText();}}
 - (void)onSwipeL:(id)g{if(gIndex<6){gIndex++;ZSaveD("wallpaper",gIndex);ZHaptic();ZLayout(YES);ZRefreshCardText();}}
 - (void)onSwipeR:(id)g{if(gIndex>0){gIndex--;ZSaveD("wallpaper",gIndex);ZHaptic();ZLayout(YES);ZRefreshCardText();}}
@@ -386,8 +386,7 @@ static void ZOpenInner(void){
   gWin=[[UIWindow alloc]initWithFrame:scr];
   @try{id kw=[[UIApplication sharedApplication]keyWindow];
     if(kw)[gWin setWindowScene:[kw windowScene]];}@catch(id e){}
-  [gWin setWindowLevel:100000.0];
-  @try{[gWin _setSecure:YES];}@catch(id e){}
+  [gWin setWindowLevel:2000.0];
   UIViewController*vc=[[UIViewController alloc]init];gRoot=[vc view];
   [gRoot setFrame:scr];[gWin setRootViewController:vc];
   if(gBlur){UIVisualEffectView*bl=[[UIVisualEffectView alloc]
@@ -451,7 +450,8 @@ static void ZOpenInner(void){
   gTimer=[NSTimer scheduledTimerWithTimeInterval:5 target:gCtl
     selector:sel_registerName("tick:") userInfo:nil repeats:YES];
 }
-static void ZOpen(void){@try{ZOpenInner();}@catch(id e){gWin=nil;}}
+static void ZOpenMain(void*ctx){(void)ctx;@try{ZOpenInner();}@catch(id e){gWin=nil;}}
+static void ZOpen(void){dispatch_after_f(dispatch_time(0,0),&_dispatch_main_q,0,ZOpenMain);}
 
 // guarded CoverSheet hook: add long-press to lock screen view
 static void (*origViewDidLoad)(id,SEL)=0;
@@ -465,21 +465,32 @@ static void zh_viewDidLoad(id self,SEL _cmd){
       [lp setMinimumPressDuration:gHold];[v addGestureRecognizer:lp];}
   }@catch(id e){}
 }
+static void ZHook(void*ctx);
 static void ZPrefsChanged(const void*c,void*o,CFStringRef n,const void*ob,const void*u){
   (void)c;(void)o;(void)n;(void)ob;(void)u;ZLoadPrefs();
+  if(gBetaHold)dispatch_after_f(dispatch_time(0,0),&_dispatch_main_q,0,ZHook);
   if(ZPrefD("openPanel",0,0,1)>0.5){ZSaveD("openPanel",0);ZOpen();}}
+// 1.0.1 SAFE: CoverSheet hook is BETA, OFF by default. 1.0.0 replaced
+// viewDidLoad via class_getInstanceMethod, which can return an INHERITED
+// method and mutate UIViewController itself -> SpringBoard Safe Mode,
+// and the recognizer never attached to the real lock view. Now: only
+// hook if betaHold is ON *and* the class defines its OWN viewDidLoad.
+Method *class_copyMethodList(Class,unsigned int*); void free(void*);
+SEL method_getName(Method);
+static BOOL ZOwnsMethod(Class c,SEL sel){unsigned int n=0;Method*ms=class_copyMethodList(c,&n);
+  BOOL found=NO;for(unsigned int i=0;i<n;i++)if(method_getName(ms[i])==sel)found=YES;
+  if(ms)free(ms);return found;}
+static BOOL gHooked=NO;
 static void ZHook(void*ctx){(void)ctx;ZLoadPrefs();
+  if(!gBetaHold||gHooked)return;
   const char*classes[3]={"SBDashBoardViewController","CSMainPageViewController","SBCoverSheetPrimarySlidingViewController"};
   for(int i=0;i<3;i++){Class c=objc_getClass(classes[i]);if(!c)continue;
+    if(!ZOwnsMethod(c,sel_registerName("viewDidLoad")))continue;
     Method m=class_getInstanceMethod(c,sel_registerName("viewDidLoad"));
     if(m&&!origViewDidLoad){
-      // add our impl under a new selector then exchange
-      Class ctl=objc_getClass("ZholdcusCtl");
-      Method mine=class_getInstanceMethod(ctl,sel_registerName("tick:"));
-      (void)mine;
       origViewDidLoad=(void(*)(id,SEL))method_getImplementation(m);
       method_setImplementation(m,(IMP)zh_viewDidLoad);
-      break;}}
+      gHooked=YES;break;}}
 }
 __attribute__((constructor))static void ZInit(void){
   ZLoadPrefs();
