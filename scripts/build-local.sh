@@ -94,5 +94,6 @@ build_tweak ZBattery
 build_tweak ZCast
 build_tweak ZCarPlay
 build_tweak ZWeight
+build_tweak Zholdcus
 bash scripts/update-repo.sh
 echo "Done. Packages in debs/, repo index regenerated."
