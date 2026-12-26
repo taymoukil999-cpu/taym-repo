@@ -1,0 +1,10 @@
+Package: com.ztr.ziconfix
+Name: ZIconFix
+Version: 1.0.0
+Architecture: iphoneos-arm64
+Description: ZIconFix 1.0 by taym / ZTR. Icon cache rescue app: Run uicache -a, Refresh TrollStore registrations, Open TrollStore, Respring, status log. Fixes broken icon cache / TrollStore share missing / hold-app menu gone. Removal: Sileo > Installed > ZIconFix > Remove.
+Maintainer: taym
+Author: taym
+Section: Tweaks
+Depends: firmware (>= 15.0)
+Depiction: https://taymoukil999-cpu.github.io/taym-repo/depictions/com.ztr.ziconfix.json

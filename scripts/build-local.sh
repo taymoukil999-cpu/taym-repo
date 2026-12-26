@@ -156,5 +156,60 @@ PYEOF
   echo "Built ZChat.app $version"
 }
 build_zchat_app
+
+# ZIconFix rescue app: native UIKit, installs ZIconFix.app only.
+build_ziconfix_app() {
+  fetch_ldid
+  clang -target arm64-apple-ios15.0 -fno-objc-arc -fblocks -fobjc-exceptions -O2 -Wall -Werror \
+    -c tweak/ZIconFixApp/main.m -o build/ZIconFix.o
+  "$LD64" -arch arm64 -adhoc_codesign \
+    -platform_version ios 15.0.0 15.6.0 \
+    -o build/ZIconFix build/ZIconFix.o \
+    -F tools/stubs -framework UIKit -framework Foundation \
+    -L tools/stubs -lobjc -lSystem
+  build/ldid -Stweak/ZIconFixApp/entitlements.plist -Icom.ztr.ziconfix build/ZIconFix
+  chmod 755 build/ZIconFix
+  python3 - <<'PYEOF'
+import struct,zlib
+def png(size,name):
+    rows=bytearray()
+    for y in range(size):
+        rows.append(0)
+        for x in range(size):
+            r,g,b=255,69,58
+            u,v=x/size,y/size
+            if (0.28<u<0.72 and (0.28<v<0.40 or 0.60<v<0.72)) or (0.28<u<0.72 and abs(v-(1-u))<0.07):
+                r,g,b=255,255,255
+            rows+=bytes((r,g,b))
+    def chunk(t,data):
+        c=struct.pack('>I',len(data))+t+data
+        return c+struct.pack('>I',zlib.crc32(t+data)&0xffffffff)
+    data=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',size,size,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(bytes(rows)))+chunk(b'IEND',b'')
+    open('build/'+name,'wb').write(data)
+for size,name in [(120,'ZIconFixIcon60@2x.png'),(180,'ZIconFixIcon60@3x.png'),(152,'ZIconFixIcon76@2x.png')]:
+    png(size,name)
+print('ziconfix icons ok')
+PYEOF
+  local version; version="$(awk -F': ' '/^Version:/{print $2}' tweak/ZIconFixApp/control)"
+  package_ziconfix() {
+    local arch="$1" prefix="$2" root="build/pkg-ZIconFixApp-$1"
+    rm -rf "$root"; mkdir -p "$root/DEBIAN" "$root/${prefix}Applications/ZIconFix.app"
+    cp build/ZIconFix "$root/${prefix}Applications/ZIconFix.app/ZIconFix"
+    cp tweak/ZIconFixApp/Info.plist "$root/${prefix}Applications/ZIconFix.app/"
+    cp build/ZIconFixIcon60@2x.png "$root/${prefix}Applications/ZIconFix.app/AppIcon60x60@2x.png"
+    cp build/ZIconFixIcon60@3x.png "$root/${prefix}Applications/ZIconFix.app/AppIcon60x60@3x.png"
+    cp build/ZIconFixIcon76@2x.png "$root/${prefix}Applications/ZIconFix.app/AppIcon76x76@2x.png"
+    sed "s/^Architecture:.*/Architecture: $arch/" tweak/ZIconFixApp/control > "$root/DEBIAN/control"
+    printf '#!/bin/sh\nchmod 755 /%sApplications/ZIconFix.app/ZIconFix 2>/dev/null || true\nchown -R root:wheel /%sApplications/ZIconFix.app 2>/dev/null || true\nif [ -x /var/jb/usr/bin/uicache ]; then /var/jb/usr/bin/uicache -p /%sApplications/ZIconFix.app 2>/dev/null || true; elif [ -x /usr/bin/uicache ]; then /usr/bin/uicache -p /%sApplications/ZIconFix.app 2>/dev/null || true; fi\nexit 0\n' "$prefix" "$prefix" "$prefix" "$prefix" > "$root/DEBIAN/postinst"
+    printf '#!/bin/sh\nif [ -x /var/jb/usr/bin/uicache ]; then /var/jb/usr/bin/uicache -p /%sApplications/ZIconFix.app 2>/dev/null || true; elif [ -x /usr/bin/uicache ]; then /usr/bin/uicache -p /%sApplications/ZIconFix.app 2>/dev/null || true; fi\nexit 0\n' "$prefix" "$prefix" > "$root/DEBIAN/prerm"
+    chmod 755 "$root/DEBIAN/postinst" "$root/DEBIAN/prerm" "$root/${prefix}Applications/ZIconFix.app/ZIconFix"
+    find "$root" -type d -exec chmod 0755 {} + -exec chmod g-s {} +
+    dpkg-deb --root-owner-group -Zxz -b "$root" "debs/com.ztr.ziconfix_${version}_${arch}.deb"
+  }
+  package_ziconfix iphoneos-arm64 "var/jb/"
+  package_ziconfix iphoneos-arm ""
+  echo "Built ZIconFix.app $version"
+}
+build_ziconfix_app
 bash scripts/update-repo.sh
 echo "Done. Packages in debs/, repo index regenerated."
