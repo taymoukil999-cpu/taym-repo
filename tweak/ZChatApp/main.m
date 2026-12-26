@@ -1,5 +1,10 @@
 
-// ZChat 1.3.0 WhatsApp-like: green header, visible labeled tabs, beige chat,
+// ZChat 1.4.0 notifications/calls + fast WhatsApp animations: 2s foreground polling,
+// UNUserNotificationCenter local notifications (new message + incoming call, incl. brief
+// ~30s background grace via background task), call re-alert ring, icon/tab badge count.
+// Honest: NO APNs/CallKit - fully closed app gets nothing until reopened. Animations are
+// transform/alpha-only springs (compositor, no layout), Reduce-Motion aware, last-bubble
+// pop only, so a 6s Plus holds 60fps. 1.3.0 WhatsApp-like: green header, visible labeled tabs, beige chat,
 // green bubbles, light animations, synthesized ringtone/ringback (original tones,
 // no copyrighted audio). 1.2.0 GOD NATIVE: SF Symbol tabs, native QR image+share, pull-refresh,
 // search filter, haptics, dark-mode system colors, avatar cells, reactions tap,
@@ -47,14 +52,16 @@ static id FONT(CGFloat s,BOOL bold){return ((id(*)(id,SEL,CGFloat))objc_msgSend)
 static id SYSCOLOR(const char*n,CGFloat r,CGFloat g,CGFloat b){ id c=C("UIColor");
  if(((BOOL(*)(id,SEL,SEL))objc_msgSend)(c,S("respondsToSelector:"),S(n)))return M(c,n);
  return COLOR(r,g,b,1); }
-static id BG(void){return SYSCOLOR("systemBackgroundColor",.95,.95,.97);}
-static id LABELC(void){return SYSCOLOR("labelColor",0,0,0);}
-static id SECC(void){return SYSCOLOR("secondaryLabelColor",.5,.5,.55);}
-static id CARD(void){return SYSCOLOR("secondarySystemBackgroundColor",1,1,1);}
-static id WAGREEN(void){return COLOR(.03,.49,.31,1);} // #087C4F-ish WhatsApp header
-static id WAACCENT(void){return COLOR(.15,.83,.40,1);} // #25D366
-static id WABG(void){return COLOR(.93,.90,.85,1);} // beige chat bg
-static id WABUBBLE(void){return COLOR(.85,.97,.78,1);} // light green mine
+static id KEEP(id o);
+static id _cBG,_cLabel,_cSec,_cCard,_cGreen,_cAccent,_cWaBg,_cBubble;
+static id BG(void){if(!_cBG)_cBG=KEEP(SYSCOLOR("systemBackgroundColor",.95,.95,.97));return _cBG;}
+static id LABELC(void){if(!_cLabel)_cLabel=KEEP(SYSCOLOR("labelColor",0,0,0));return _cLabel;}
+static id SECC(void){if(!_cSec)_cSec=KEEP(SYSCOLOR("secondaryLabelColor",.5,.5,.55));return _cSec;}
+static id CARD(void){if(!_cCard)_cCard=KEEP(SYSCOLOR("secondarySystemBackgroundColor",1,1,1));return _cCard;}
+static id WAGREEN(void){if(!_cGreen)_cGreen=KEEP(COLOR(.03,.49,.31,1));return _cGreen;} // WhatsApp header
+static id WAACCENT(void){if(!_cAccent)_cAccent=KEEP(COLOR(.15,.83,.40,1));return _cAccent;} // #25D366
+static id WABG(void){if(!_cWaBg)_cWaBg=KEEP(COLOR(.93,.90,.85,1));return _cWaBg;} // beige chat bg
+static id WABUBBLE(void){if(!_cBubble)_cBubble=KEEP(COLOR(.85,.97,.78,1));return _cBubble;} // light green mine
 static id SYM(const char*n){ id img=((id(*)(id,SEL,id))objc_msgSend)(C("UIImage"),S("systemImageNamed:"),NS(n));
  return img; }
 static void HAPTIC(void){ id g=((id(*)(id,SEL,NSInteger))objc_msgSend)(M(C("UIImpactFeedbackGenerator"),"alloc"),S("initWithStyle:"),1);
@@ -71,6 +78,8 @@ static id BUTTON(id parent,CGRect f,id title,id target,SEL act,BOOL primary){
  ((void(*)(id,SEL,id,NSUInteger))objc_msgSend)(b,S("setTitleColor:forState:"),primary?COLOR(1,1,1,1):COLOR(0,.48,1,1),0);
  SET(b,"setBackgroundColor:",primary?COLOR(0,.48,1,1):COLOR(.47,.47,.5,.14));ROUND(b,f.size.height/2);
  ((void(*)(id,SEL,id,SEL,NSUInteger))objc_msgSend)(b,S("addTarget:action:forControlEvents:"),target,act,64);
+ ((void(*)(id,SEL,id,SEL,NSUInteger))objc_msgSend)(b,S("addTarget:action:forControlEvents:"),target,S("pressDown:"),1);
+ ((void(*)(id,SEL,id,SEL,NSUInteger))objc_msgSend)(b,S("addTarget:action:forControlEvents:"),target,S("pressUp:"),64|128|256);
  M1(parent,"addSubview:",b);return b;}
 static id FIELD(id parent,CGRect f,id ph,BOOL secure){
  id t=NEW("UITextField",f);SET(t,"setPlaceholder:",ph);SET(t,"setFont:",FONT(17,NO));
@@ -126,13 +135,37 @@ static id JSONPARSE(id str){ if(!str)return nil;
   id data=((id(*)(id,SEL,NSUInteger))objc_msgSend)(str,S("dataUsingEncoding:"),4); if(!data)return nil;
   return ((id(*)(id,SEL,id,NSUInteger,void*))objc_msgSend)(C("NSJSONSerialization"),S("JSONObjectWithData:options:error:"),data,0,(void*)0); }
 typedef struct { CGFloat a,b,c,d,tx,ty; } CGAffineTransform;
-static void POP(id v){ if(!v)return; @try{
- SETF(v,"setAlpha:",0);
- id cls=C("UIView");
- ((void(*)(id,SEL,double,double,NSUInteger,id,id))objc_msgSend)(cls,
-  S("animateWithDuration:delay:options:animations:completion:"),0.28,0.0,0,
-  _Block_copy(^{ SETF(v,"setAlpha:",1); }),nil);
+extern void *dlsym(void*,const char*);
+static BOOL REDUCEMOTION(void){ static int cached=-1; if(cached>=0)return cached;
+ cached=0; @try{ void *h=dlopen("/System/Library/Frameworks/UIKit.framework/UIKit",2);
+  if(h){ typedef BOOL (*Fn)(void); Fn f=(Fn)dlsym(h,"UIAccessibilityIsReduceMotionEnabled");
+   if(f)cached=f()?1:0; } }@catch(id ex){} return cached; }
+// One cheap spring: transform+alpha only (GPU compositor, zero layout/reflow).
+static void SPRING(id v,CGAffineTransform from,double dur){
+ if(!v)return; @try{
+  if(REDUCEMOTION()){ SETF(v,"setAlpha:",1);
+   CGAffineTransform idt={1,0,0,1,0,0};
+   ((void(*)(id,SEL,CGAffineTransform))objc_msgSend)(v,S("setTransform:"),idt); return; }
+  SETF(v,"setAlpha:",0);
+  ((void(*)(id,SEL,CGAffineTransform))objc_msgSend)(v,S("setTransform:"),from);
+  ((void(*)(id,SEL,double,double,double,double,NSUInteger,id,id))objc_msgSend)(C("UIView"),
+   S("animateWithDuration:delay:usingSpringWithDamping:initialSpringVelocity:options:animations:completion:"),
+   dur,0.0,0.86,0.55,2|4, // AllowUserInteraction|BeginFromCurrentState: never blocks touches
+   _Block_copy(^{ SETF(v,"setAlpha:",1);
+     CGAffineTransform idt={1,0,0,1,0,0};
+     ((void(*)(id,SEL,CGAffineTransform))objc_msgSend)(v,S("setTransform:"),idt); }),nil);
  }@catch(id ex){ SETF(v,"setAlpha:",1); } }
+static void POP(id v){ CGAffineTransform t={0.98,0,0,0.98,0,10}; SPRING(v,t,0.32); }
+static void SLIDEIN(id v,CGFloat dx){ CGAffineTransform t={0.99,0,0,0.99,dx,6}; SPRING(v,t,0.34); }
+static void SCALEANIM(id v,CGFloat from,double dur){ if(!v||REDUCEMOTION())return; @try{
+  CGAffineTransform t={from,0,0,from,0,0};
+  ((void(*)(id,SEL,CGAffineTransform))objc_msgSend)(v,S("setTransform:"),t);
+  ((void(*)(id,SEL,double,double,double,double,NSUInteger,id,id))objc_msgSend)(C("UIView"),
+   S("animateWithDuration:delay:usingSpringWithDamping:initialSpringVelocity:options:animations:completion:"),
+   dur,0.0,0.62,0.7,2|4,
+   _Block_copy(^{ CGAffineTransform idt={1,0,0,1,0,0};
+     ((void(*)(id,SEL,CGAffineTransform))objc_msgSend)(v,S("setTransform:"),idt); }),nil);
+ }@catch(id ex){} }
 
 // NO ivars here: declared UIViewController size != real UIKit size, ivars
 // would land on top of UIViewController internal state and crash launch.
@@ -142,6 +175,8 @@ static id _window,_vc,_selfRef; static BOOL _loadingChats,_loadingMsgs; static i
 static id _sendBtn,_timer,_callView,_webView; static BOOL _kbUp; static CGFloat _kbTop;
 static BOOL _loadingSignal,_incomingAlert,_incomingVideo; static id _ringPlayer,_ringTimer;
 static id _incomingFrom,_incomingCallId,_lastSignalKey;
+static NSInteger _badge,_pollCount,_lastMsgCount; static BOOL _inBackground,_seenInit,_animateLast;
+static id _seenLast; static NSUInteger _bgTask; static CGFloat _slideDir;
 @interface ZDelegate : NSObject <UIApplicationDelegate>
 @end
 @implementation ZDelegate
@@ -182,7 +217,9 @@ static id _incomingFrom,_incomingCallId,_lastSignalKey;
  ((void(*)(id,SEL,id,BOOL))objc_msgSend)(tab,S("setItems:animated:"),items,NO);
  NSInteger sel=_tab; if(sel<0||sel>3)sel=0; SET(tab,"setSelectedItem:",AT(items,sel));
  M1([self zcView],"addSubview:",tab);_tabbar=KEEP(tab); _content=KEEP(_content); _status=KEEP(_status);
- POP(_content);
+ if(_slideDir!=0){ SLIDEIN(_content,_slideDir); _slideDir=0; } else POP(_content);
+ if(_badge>0){ id its=M(tab,"items"); id it0=AT(its,0);
+   if(it0)SET(it0,"setBadgeValue:",((id(*)(id,SEL,id,...))objc_msgSend)(C("NSString"),S("stringWithFormat:"),NS("%ld"),(long)_badge)); }
  if(_kbUp)[self layoutKB];
 }
 - (void)tabBar:(id)tab didSelectItem:(id)item{
@@ -192,7 +229,7 @@ static id _incomingFrom,_incomingCallId,_lastSignalKey;
  ((void(*)(id,SEL,SEL,id,double))objc_msgSend)((id)self,S("performSelector:withObject:afterDelay:"),S("handleTab"),nil,0.0); }
 - (void)handleTab{ HAPTIC(); NSInteger t=_pendingTab; if(t<0||t>3)t=0;
  if(t==_tab&&_screen!=2&&_content)return;
- _tab=t;
+ _slideDir=(t>_tab)?28:-28; _tab=t;
  if(t==1)[self tabCalls]; else if(t==2)[self tabQR]; else if(t==3)[self tabYou];
  else if(_token)[self home]; else [self auth]; }
 // UITableView data source / delegate (real native table, cell reuse)
@@ -203,6 +240,9 @@ static id _incomingFrom,_incomingCallId,_lastSignalKey;
  NSInteger row=((NSInteger(*)(id,SEL))objc_msgSend)(ip,S("row"));
  id cell=M1(tv,"dequeueReusableCellWithIdentifier:",NS("zc"));
  if(!cell)cell=((id(*)(id,SEL,NSInteger,id))objc_msgSend)(M(C("UITableViewCell"),"alloc"),S("initWithStyle:reuseIdentifier:"),1,NS("zc"));
+ { CGAffineTransform idt={1,0,0,1,0,0};
+   ((void(*)(id,SEL,CGAffineTransform))objc_msgSend)(cell,S("setTransform:"),idt);
+   SETF(cell,"setAlpha:",1); }
  id d=DICT(AT(_tableData,row)); id tl=M(cell,"textLabel"); id dl=M(cell,"detailTextLabel");
  if(!d){ SET(tl,"setText:",NS("")); if(dl)SET(dl,"setText:",NS("")); return cell; }
  SETI(tl,"setNumberOfLines:",0); SET(tl,"setFont:",FONT(16,NO));
@@ -232,6 +272,11 @@ static id _incomingFrom,_incomingCallId,_lastSignalKey;
    id iv2=M(cell,"imageView"); if(iv2)SET(iv2,"setImage:",nil);
  }
  return cell; }
+- (void)tableView:(id)tv willDisplayCell:(id)cell forRowAtIndexPath:(id)ip{
+ if(_tableMode!=2||!_animateLast)return;
+ NSInteger row=((NSInteger(*)(id,SEL))objc_msgSend)(ip,S("row"));
+ if(row!=COUNT(_tableData)-1)return; _animateLast=NO;
+ CGAffineTransform t={0.95,0,0,0.95,0,10}; SPRING(cell,t,0.30); }
 - (void)tableView:(id)tv didSelectRowAtIndexPath:(id)ip{
  ((void(*)(id,SEL,id,BOOL))objc_msgSend)(tv,S("deselectRowAtIndexPath:animated:"),ip,NO);
  if(_tableMode==2){ NSInteger r2=((NSInteger(*)(id,SEL))objc_msgSend)(ip,S("row"));
@@ -271,14 +316,27 @@ static id _incomingFrom,_incomingCallId,_lastSignalKey;
  ((void(*)(id,SEL,SEL,id,double))objc_msgSend)(rc,S("performSelector:withObject:afterDelay:"),S("endRefreshing"),nil,0.8); }
 - (BOOL)textFieldShouldReturn:(id)f{ if(f==_text)[self doSend]; else if(f==_search)[self doSearch];
  else if(f==_pass)[self doAuth]; return YES; }
-- (void)pressDown:(id)b{}
-- (void)pressUp:(id)b{}
+- (void)pressDown:(id)b{ if(!b||REDUCEMOTION())return; @try{
+  CGAffineTransform t={0.96,0,0,0.96,0,0};
+  ((void(*)(id,SEL,double,double,NSUInteger,id,id))objc_msgSend)(C("UIView"),
+   S("animateWithDuration:delay:options:animations:completion:"),0.12,0.0,2|4|131072,
+   _Block_copy(^{ ((void(*)(id,SEL,CGAffineTransform))objc_msgSend)(b,S("setTransform:"),t); }),nil);
+ }@catch(id ex){} }
+- (void)pressUp:(id)b{ SCALEANIM(b,0.96,0.28); }
 - (void)say:(id)t{ if(_status)SET(_status,"setText:",t); }
 - (void)setFrame:(id)v rect:(CGRect)f{ if(v)((void(*)(id,SEL,CGRect))objc_msgSend)(v,S("setFrame:"),f); }
 // Keyboard: composer+Send ride above the keyboard, tab bar hides, table
 // shrinks so last messages stay visible; auth/search content shifts up
 // only if the focused field would be covered. Restored on hide.
-- (void)layoutKB{ CGRect b=[self bounds]; CGFloat w=b.size.width,h=b.size.height;
+- (void)layoutKB{ [self layoutKBAnim:NO]; }
+- (void)layoutKBAnim:(BOOL)anim{
+ if(anim&&!REDUCEMOTION()){ @try{
+  ((void(*)(id,SEL,double,double,NSUInteger,id,id))objc_msgSend)(C("UIView"),
+   S("animateWithDuration:delay:options:animations:completion:"),0.25,0.0,2|4|131072,
+   _Block_copy(^{ [self layoutKBBody]; }),nil); return;
+ }@catch(id ex){} }
+ [self layoutKBBody]; }
+- (void)layoutKBBody{ CGRect b=[self bounds]; CGFloat w=b.size.width,h=b.size.height;
  if(!_kbUp){ if(_tabbar)SETB(_tabbar,"setHidden:",NO);
    [self setFrame:_content rect:R(0,96,w,h-96-76)];
    [self setFrame:_status rect:R(20,h-104,w-40,28)];
@@ -308,17 +366,40 @@ static id _incomingFrom,_incomingCallId,_lastSignalKey;
  CGRect kf=((CGRect(*)(id,SEL))objc_msgSend)(val,S("CGRectValue")); CGRect b=[self bounds];
  if(kf.origin.y>=b.size.height-1){_kbUp=NO;_kbTop=b.size.height;}
  else{_kbUp=YES;_kbTop=kf.origin.y;}
- [self layoutKB]; }
-- (void)kbHide:(id)note{ _kbUp=NO; [self layoutKB]; }
+ [self layoutKBAnim:YES]; }
+- (void)kbHide:(id)note{ _kbUp=NO; [self layoutKBAnim:YES]; }
 - (void)alert:(id)t{ id a=((id(*)(id,SEL,id,id,NSInteger))objc_msgSend)(C("UIAlertController"),S("alertControllerWithTitle:message:preferredStyle:"),NS("ZChat"),t,1);
  id ok=((id(*)(id,SEL,id,NSInteger,id))objc_msgSend)(C("UIAlertAction"),S("actionWithTitle:style:handler:"),NS("OK"),0,nil);
  M1(a,"addAction:",ok); ((void(*)(id,SEL,id,BOOL,id))objc_msgSend)(_vc,S("presentViewController:animated:completion:"),a,YES,nil); }
-- (void)applicationWillResignActive:(id)app{ FLUSHPREFS(); }
+- (void)stampActive{ double now=((double(*)(id,SEL))objc_msgSend)(M(C("NSDate"),"date"),S("timeIntervalSince1970"))*1000.0;
+ SETDEF(NS("zc_last_active"),((id(*)(id,SEL,double))objc_msgSend)(C("NSNumber"),S("numberWithDouble:"),now)); FLUSHPREFS(); }
+- (void)applicationWillResignActive:(id)app{ [self stampActive]; }
+- (void)applicationDidEnterBackground:(id)app{ _inBackground=YES; [self stampActive];
+ if(!_token)return;
+ // Brief grace (~30s system limit): keep 2s polling alive so a message/call
+ // arriving just after backgrounding still notifies + rings. NOT APNs: once
+ // iOS suspends us (or the app is closed) nothing arrives until reopen.
+ @try{ id ui=M(C("UIApplication"),"sharedApplication");
+  if(_bgTask==0)_bgTask=((NSUInteger(*)(id,SEL,id,id))objc_msgSend)(ui,
+   S("beginBackgroundTaskWithName:expirationHandler:"),NS("ZChatPoll"),
+   (id)_Block_copy(^{ [self endBgTask]; }));
+ }@catch(id ex){}
+ [self pollTick]; }
+- (void)endBgTask{ if(_bgTask==0)return; NSUInteger t=_bgTask; _bgTask=0;
+ @try{ ((void(*)(id,SEL,NSUInteger))objc_msgSend)(M(C("UIApplication"),"sharedApplication"),
+  S("endBackgroundTask:"),t); }@catch(id ex){} }
+- (void)applicationWillEnterForeground:(id)app{ _inBackground=NO; [self endBgTask]; }
+- (void)applicationDidBecomeActive:(id)app{ _inBackground=NO; [self endBgTask];
+ @try{ dlopen("/System/Library/Frameworks/UserNotifications.framework/UserNotifications",2);
+  id center=M(C("UNUserNotificationCenter"),"currentNotificationCenter");
+  if(center)M(center,"removeAllDeliveredNotifications"); }@catch(id ex){}
+ if(_screen==1||_screen==2)[self setBadge:0];
+ if(_token)[self pollTick]; }
 - (void)applicationWillTerminate:(id)app{ FLUSHPREFS(); }
 - (void)tabChats{ _tab=0; if(_token)[self home]; else [self auth]; }
 - (void)tabCalls{ _tab=1; _screen=3; [self chrome:NS("Calls")]; CGRect b=[self bounds]; CGFloat w=b.size.width-40;
  LABEL(_content,R(20,20,w,34),NS("Calls"),24,YES,COLOR(0,0,0,1));
- LABEL(_content,R(20,64,w,110),NS("Open a chat, then tap Call or Video for a real WebRTC call screen. Incoming calls ring here while ZChat is open (checked every ~3s). No APNs/CallKit; calls may fail on strict NAT."),16,NO,COLOR(.3,.3,.35,1));
+ LABEL(_content,R(20,64,w,110),NS("Open a chat, then tap Call or Video for a real WebRTC call screen. Incoming calls ring + notify while ZChat is open or briefly backgrounded (checked every 2s). No APNs/CallKit: fully closed = no ring until reopened. Calls may fail on strict NAT."),16,NO,COLOR(.3,.3,.35,1));
  BUTTON(_content,R(20,170,w,52),NS("Go to Chats"),self,S("tabChats"),YES);
  LABEL(_content,R(20,236,w,28),NS("Tap a person to open chat + call"),16,YES,LABELC());
  id cached=JSONPARSE(DEF(NS("zc_chats"))); if(cached)[self showTable:cached mode:1 y:272]; }
@@ -330,7 +411,7 @@ static id _incomingFrom,_incomingCallId,_lastSignalKey;
  id qimg=[self qrImage:qr];
  if(qimg){ id iv=NEW("UIImageView",R(b.size.width/2-80,150,160,160));
    SET(iv,"setImage:",qimg); SETI(iv,"setContentMode:",1);
-   SET(iv,"setBackgroundColor:",COLOR(1,1,1,1)); ROUND(iv,16); M1(_content,"addSubview:",iv); }
+   SET(iv,"setBackgroundColor:",COLOR(1,1,1,1)); ROUND(iv,16); M1(_content,"addSubview:",iv); POP(iv); }
  _search=FIELD(_content,R(20,326,w,50),NS("zchat:username"),NO);
  SET(_search,"setDelegate:",(id)self);
  BUTTON(_content,R(20,386,w,52),NS("Add / Open chat"),self,S("doSearch"),YES);
@@ -342,11 +423,13 @@ static id _incomingFrom,_incomingCallId,_lastSignalKey;
  LABEL(_content,R(20,20,w,36),name,26,YES,COLOR(0,0,0,1));
  LABEL(_content,R(20,62,w,30),un,17,NO,COLOR(.5,.5,.55,1));
  LABEL(_content,R(20,104,w,60),NS("Signed in. Login, contacts and chats are remembered on this iPhone."),16,NO,COLOR(.3,.3,.35,1));
- LABEL(_content,R(20,170,w,30),NS("ZChat 1.3.0 · Native iOS"),15,NO,SECC());
+ LABEL(_content,R(20,170,w,30),NS("ZChat 1.4.0 · Native iOS"),15,NO,SECC());
  id srv=DEF(NS("zc_server")); LABEL(_content,R(20,202,w,44),srv?:NS("https://zchat-real.taym-ztr.workers.dev"),13,NO,SECC());
- BUTTON(_content,R(20,254,w,52),NS("Share my code"),self,S("shareCode"),NO);
- BUTTON(_content,R(20,316,w,52),NS("Clear saved chats"),self,S("clearCache"),NO);
- BUTTON(_content,R(20,378,w,52),NS("Logout"),self,S("doLogout"),YES); }
+ BUTTON(_content,R(20,254,w,52),NS("Enable notifications"),self,S("enableNotifs"),YES);
+ LABEL(_content,R(20,312,w,44),NS("Local alerts + badge while open or briefly backgrounded. No APNs: closed app = no alerts until reopened."),13,NO,SECC());
+ BUTTON(_content,R(20,362,w,48),NS("Share my code"),self,S("shareCode"),NO);
+ BUTTON(_content,R(20,418,w,48),NS("Clear saved chats"),self,S("clearCache"),NO);
+ BUTTON(_content,R(20,474,w,48),NS("Logout"),self,S("doLogout"),NO); }
 - (id)qrImage:(id)text{ if(!text||((NSInteger(*)(id,SEL))objc_msgSend)(STR(text),S("length"))==0)return nil;
  @try{ id data=((id(*)(id,SEL,NSUInteger))objc_msgSend)(STR(text),S("dataUsingEncoding:"),4);
   id f=((id(*)(id,SEL,id))objc_msgSend)(C("CIFilter"),S("filterWithName:"),NS("CIQRCodeGenerator"));
@@ -394,9 +477,10 @@ static id _incomingFrom,_incomingCallId,_lastSignalKey;
  ((void(*)(id,SEL,id,SEL,id,id))objc_msgSend)(nc,S("addObserver:selector:name:object:"),(id)self,S("kbChange:"),NS("UIKeyboardWillChangeFrameNotification"),nil);
  ((void(*)(id,SEL,id,SEL,id,id))objc_msgSend)(nc,S("addObserver:selector:name:object:"),(id)self,S("kbHide:"),NS("UIKeyboardWillHideNotification"),nil);
  if(!_timer){ _timer=KEEP(((id(*)(id,SEL,double,id,SEL,id,BOOL))objc_msgSend)(C("NSTimer"),
-   S("scheduledTimerWithTimeInterval:target:selector:userInfo:repeats:"),3.0,(id)self,S("pollTick"),nil,YES));
+   S("scheduledTimerWithTimeInterval:target:selector:userInfo:repeats:"),2.0,(id)self,S("pollTick"),nil,YES));
+   ((void(*)(id,SEL,double))objc_msgSend)(_timer,S("setTolerance:"),0.25);
    ((void(*)(id,SEL,id,id))objc_msgSend)(M(C("NSRunLoop"),"mainRunLoop"),S("addTimer:forMode:"),_timer,NS("kCFRunLoopCommonModes")); }
- if(DEF(NS("zc_token")))((void(*)(id,SEL,SEL,id,CGFloat))objc_msgSend)((id)self,S("performSelector:withObject:afterDelay:"),S("startApp"),nil,0.35);
+ if(DEF(NS("zc_token"))){ [self setupNotifications]; ((void(*)(id,SEL,SEL,id,CGFloat))objc_msgSend)((id)self,S("performSelector:withObject:afterDelay:"),S("startApp"),nil,0.35); }
  return YES;
 }
 - (void)auth{ _screen=0; _tab=0; [self chrome:NS("ZChat")]; CGRect b=[self bounds]; CGFloat w=b.size.width-40;
@@ -425,7 +509,7 @@ static id _incomingFrom,_incomingCallId,_lastSignalKey;
    if(e){[self say:e];return;} _token=KEEP(STR(M1(j,"objectForKey:",NS("token")))); _me=KEEP(DICT(M1(j,"objectForKey:",NS("user"))));
    SETDEF(NS("zc_token"),_token); SETDEF(NS("zc_me"),JSONSTR(_me));
    SETDEF(NS("zc_user"),M1(_me,"objectForKey:",NS("username")));
-   SETDEF(NS("zc_display"),M1(_me,"objectForKey:",NS("displayName"))); [self home]; }]; }
+   SETDEF(NS("zc_display"),M1(_me,"objectForKey:",NS("displayName"))); [self setupNotifications]; [self home]; }]; }
 - (void)api:(id)path method:(id)method body:(id)body done:(void(^)(id,id))doneIn{ void(^done)(id,id)=_Block_copy(doneIn);
  id server=DEF(NS("zc_server")); if(!server||((NSInteger(*)(id,SEL))objc_msgSend)(server,S("length"))==0){
    done(nil,NS("Set Server URL first (deployed ZChat backend).")); return; }
@@ -452,7 +536,7 @@ static id _incomingFrom,_incomingCallId,_lastSignalKey;
    }));
  M(task,"resume");
 }
-- (void)home{ _screen=1; _tab=0; _lastChatsJSON=nil; _loadingChats=NO; [self chrome:NS("Chats")]; CGRect b=[self bounds]; CGFloat w=b.size.width-40;
+- (void)home{ if(_screen==2)_slideDir=-28; _screen=1; _tab=0; [self setBadge:0]; _lastChatsJSON=nil; _loadingChats=NO; [self chrome:NS("Chats")]; CGRect b=[self bounds]; CGFloat w=b.size.width-40;
  id name=_me?STR(M1(_me,"objectForKey:",NS("displayName"))):NS("ZChat");
  id qr=_me?STR(M1(_me,"objectForKey:",NS("qr"))):NS("");
  LABEL(_content,R(20,12,w,30),name,20,YES,LABELC());
@@ -467,6 +551,7 @@ static id _incomingFrom,_incomingCallId,_lastSignalKey;
 }
 - (void)doLogout{ if(_callView)[self closeCall];
  _incomingAlert=NO;_lastSignalKey=nil;_incomingFrom=nil;_incomingCallId=nil;
+ _seenInit=NO;_seenLast=nil;[self setBadge:0];
  _token=nil;_me=nil;SETDEF(NS("zc_token"),nil);SETDEF(NS("zc_me"),nil);
  SETDEF(NS("zc_chats"),nil); _login=YES; [self auth]; }
 - (void)doSearch{ id q=STR(M(_search,"text")); if(((NSInteger(*)(id,SEL))objc_msgSend)(q,S("length"))==0){[self say:NS("Type a username first.")];return;}
@@ -485,22 +570,26 @@ static id _incomingFrom,_incomingCallId,_lastSignalKey;
 - (void)clearTagged{ id subs=M(_content,"subviews"); NSInteger n=((NSInteger(*)(id,SEL))objc_msgSend)(subs,S("count"));
  for(NSInteger i=n-1;i>=0;i--){ id v=AT(subs,i); if(((NSInteger(*)(id,SEL))objc_msgSend)(v,S("tag"))==777)M(v,"removeFromSuperview"); } }
 - (void)renderChats:(id)list{ [self showTable:list mode:1 y:232]; }
-- (void)loadChats{ if(_loadingChats)return; _loadingChats=YES;
+- (void)loadChats{ if(_loadingChats||!_token)return; _loadingChats=YES;
  id cachedStr=DEF(NS("zc_chats")); id cached=JSONPARSE(cachedStr);
- if(cached&&!_lastChatsJSON){_lastChatsJSON=KEEP(cachedStr);[self renderChats:cached];}
+ if(cached&&!_lastChatsJSON){_lastChatsJSON=KEEP(cachedStr); if(_screen==1)[self renderChats:cached];}
  [self api:NS("/api/conversations") method:NS("GET") body:nil done:^(id j,id e){ _loadingChats=NO;
- if(e||_screen!=1){ if(e&&!cached)[self say:e]; return; }
- id list=M1(j,"objectForKey:",NS("conversations")); id js=JSONSTR(list);
+ if(e||!j){ if(e&&!cached&&_screen==1)[self say:e]; return; }
+ id list=M1(j,"objectForKey:",NS("conversations"));
+ [self detectNewMessages:list]; // cheap key compare; runs on all screens + bg grace
+ id js=JSONSTR(list);
  if(_lastChatsJSON&&js&&((BOOL(*)(id,SEL,id))objc_msgSend)(_lastChatsJSON,S("isEqualToString:"),js))return;
- _lastChatsJSON=KEEP(js); SETDEF(NS("zc_chats"),js); [self renderChats:list]; }]; }
+ _lastChatsJSON=KEEP(js); SETDEF(NS("zc_chats"),js);
+ if(_screen==1)[self renderChats:list]; }]; }
 - (void)openChat:(id)sender{ _other=M(sender,"accessibilityValue"); _conv=M(sender,"accessibilityHint");
  id title=((id(*)(id,SEL,NSUInteger))objc_msgSend)(sender,S("titleForState:"),0); [self room:title]; }
-- (void)room:(id)name{ _screen=2; _tab=0; name=STR(name); _lastMsgsJSON=nil; _loadingMsgs=NO; [self chrome:name?:NS("Chat")]; CGRect b=[self bounds];
+- (void)room:(id)name{ _slideDir=36; _screen=2; _tab=0; _lastMsgCount=0; [self setBadge:0]; name=STR(name); _lastMsgsJSON=nil; _loadingMsgs=NO; [self chrome:name?:NS("Chat")]; CGRect b=[self bounds];
  BUTTON(_content,R(20,8,70,40),NS("Back"),self,S("tabChats"),NO);
  BUTTON(_content,R(b.size.width-190,8,80,40),NS("Call"),self,S("ringCall"),NO);
  BUTTON(_content,R(b.size.width-100,8,80,40),NS("Video"),self,S("ringVideo"),NO);
  _text=KEEP(FIELD([self zcView],R(12,b.size.height-128,b.size.width-84,48),NS("Message"),NO));
  ROUND(_text,24); SET(_text,"setDelegate:",(id)self); SETI(_text,"setReturnKeyType:",7);
+ ((void(*)(id,SEL,id,SEL,NSUInteger))objc_msgSend)(_text,S("addTarget:action:forControlEvents:"),(id)self,S("textChanged:"),131072);
  _sendBtn=KEEP(BUTTON([self zcView],R(b.size.width-64,b.size.height-128,52,48),NS("➤"),self,S("doSend"),YES)); SET(_sendBtn,"setBackgroundColor:",WAACCENT()); ROUND(_sendBtn,24); SET(_content,"setBackgroundColor:",WABG());
  if(_kbUp)[self layoutKB];
  [self loadMsgs];
@@ -514,19 +603,33 @@ static id _incomingFrom,_incomingCallId,_lastSignalKey;
  [self api:path method:NS("GET") body:nil done:^(id j,id e){ _loadingMsgs=NO; if(e||_screen!=2||conv!=_conv)return;
   id list=M1(j,"objectForKey:",NS("messages")); id js=JSONSTR(list);
   if(_lastMsgsJSON&&js&&((BOOL(*)(id,SEL,id))objc_msgSend)(_lastMsgsJSON,S("isEqualToString:"),js))return;
+  NSInteger mc=COUNT(list);
+  if(_lastMsgCount>0&&mc>_lastMsgCount)_animateLast=YES;
+  _lastMsgCount=mc;
   _lastMsgsJSON=KEEP(js); SETDEF(key,js); [self renderMsgs:list]; }]; }
+- (void)textChanged:(id)f{ id t=M(_text,"text");
+ BOOL has=t&&((NSInteger(*)(id,SEL))objc_msgSend)(t,S("length"))>0;
+ SCALEANIM(_sendBtn,has?0.82:1.06,0.30); }
 - (void)doSend{ if(!_conv)return; id t=M(_text,"text"); if(!t||((NSInteger(*)(id,SEL))objc_msgSend)(t,S("length"))==0)return;
- HAPTIC(); SET(_text,"setText:",NS("")); id body=M(C("NSMutableDictionary"),"dictionary");
+ HAPTIC(); SCALEANIM(_sendBtn,0.72,0.34); SET(_text,"setText:",NS("")); id body=M(C("NSMutableDictionary"),"dictionary");
  ((void(*)(id,SEL,id,id))objc_msgSend)(body,S("setObject:forKey:"),_conv,NS("conv"));
  ((void(*)(id,SEL,id,id))objc_msgSend)(body,S("setObject:forKey:"),t,NS("text"));
  [self api:NS("/api/messages") method:NS("POST") body:body done:^(id j,id e){ if(e)[self say:e]; else [self loadMsgs]; }]; }
 - (void)ringCall{ [self openCall:NO answer:nil]; }
 - (void)ringVideo{ [self openCall:YES answer:nil]; }
-// Live polling (~3s, app-open only): chats on home, messages in room,
-// incoming-call signal everywhere. All network async; loaders already
-// guard reentrancy and skip re-render when JSON is unchanged.
-- (void)pollTick{ if(!_token||_callView||_incomingAlert)return;
- if(_screen==1)[self loadChats]; else if(_screen==2)[self loadMsgs];
+// Live polling (2s foreground + brief background grace): messages in room,
+// conversation scan everywhere else (new-message notifications/badge), and
+// incoming-call signal. Async only; reentrancy-guarded; unchanged JSON
+// skips re-render. In-room scan every other tick (4s) to save battery/data.
+- (void)pollTick{ if(!_token||_callView)return; _pollCount++;
+ if(_screen==2){ [self loadMsgs]; if(_pollCount%2==0)[self loadChats]; }
+ else [self loadChats];
+ if(_incomingAlert){ // re-alert ring while backgrounded (~every 10s)
+   if(_inBackground&&_pollCount%5==0&&_incomingFrom)
+     [self postNotif:((id(*)(id,SEL,id,...))objc_msgSend)(C("NSString"),S("stringWithFormat:"),NS("zc-call-%@"),_incomingCallId?:_incomingFrom)
+       title:_incomingVideo?NS("Incoming video call"):NS("Incoming call")
+       body:((id(*)(id,SEL,id,...))objc_msgSend)(C("NSString"),S("stringWithFormat:"),NS("%@ is calling on ZChat"),_incomingFrom)];
+   return; }
  [self checkSignal]; }
 - (void)checkSignal{ if(_loadingSignal||!_token)return; _loadingSignal=YES;
  [self api:NS("/api/signal") method:NS("GET") body:nil done:^(id j,id e){
@@ -581,9 +684,106 @@ static id _incomingFrom,_incomingCallId,_lastSignalKey;
      (id)_Block_copy(^(id act){ [self acceptCall]; }));
    M1(a,"addAction:",dec); M1(a,"addAction:",acc);
    ((void(*)(id,SEL,id,BOOL,id))objc_msgSend)(_vc,S("presentViewController:animated:completion:"),a,YES,nil);
+   [self postNotif:((id(*)(id,SEL,id,...))objc_msgSend)(C("NSString"),S("stringWithFormat:"),NS("zc-call-%@"),callId)
+     title:video?NS("Incoming video call"):NS("Incoming call")
+     body:((id(*)(id,SEL,id,...))objc_msgSend)(C("NSString"),S("stringWithFormat:"),NS("%@ is calling on ZChat"),from)];
    [self startRing:YES];
    return; }
  if(!found&&!_incomingAlert)_lastSignalKey=nil; }
+// ---- Local notifications + badge (UNUserNotificationCenter, dlopen'd) ----
+// Real local notifications only. No APNs entitlement/server push exists, so
+// a fully closed/suspended app receives nothing until reopened - stated in UI.
+- (void)setBadge:(NSInteger)n{ if(n<0)n=0; _badge=n;
+ @try{ ((void(*)(id,SEL,NSInteger))objc_msgSend)(M(C("UIApplication"),"sharedApplication"),
+  S("setApplicationIconBadgeNumber:"),n); }@catch(id ex){}
+ if(_tabbar){ id it0=AT(M(_tabbar,"items"),0);
+  if(it0)SET(it0,"setBadgeValue:",n>0?((id(*)(id,SEL,id,...))objc_msgSend)(C("NSString"),S("stringWithFormat:"),NS("%ld"),(long)n):nil); } }
+- (id)notifCenter{ dlopen("/System/Library/Frameworks/UserNotifications.framework/UserNotifications",2);
+ id cls=C("UNUserNotificationCenter"); if(!cls)return nil;
+ return M(cls,"currentNotificationCenter"); }
+- (void)setupNotifications{ @try{ id center=[self notifCenter]; if(!center)return;
+  SET(center,"setDelegate:",(id)self);
+  // UNAuthorizationOptions badge|sound|alert = 1|2|4
+  ((void(*)(id,SEL,NSUInteger,id))objc_msgSend)(center,
+   S("requestAuthorizationWithOptions:completionHandler:"),(NSUInteger)7,
+   (id)_Block_copy(^(BOOL granted,id err){}));
+ }@catch(id ex){} }
+- (void)enableNotifs{ HAPTIC(); [self setupNotifications];
+ [self alert:NS("If iOS asked, tap Allow. Then background ZChat and have someone message/call you within ~30 seconds to test. Fully closed ZChat cannot receive alerts (no APNs).")]; }
+- (void)postNotif:(id)ident title:(id)title body:(id)body{ @try{
+  id center=[self notifCenter]; if(!center)return;
+  SET(center,"setDelegate:",(id)self);
+  id content=M(M(C("UNMutableNotificationContent"),"alloc"),"init"); if(!content)return;
+  SET(content,"setTitle:",STR(title)); SET(content,"setBody:",STR(body));
+  SET(content,"setThreadIdentifier:",NS("zchat"));
+  id snd=M(C("UNNotificationSound"),"defaultSound"); if(snd)SET(content,"setSound:",snd);
+  if(_badge>0)SET(content,"setBadge:",((id(*)(id,SEL,NSInteger))objc_msgSend)(C("NSNumber"),S("numberWithInteger:"),_badge));
+  id req=((id(*)(id,SEL,id,id,id))objc_msgSend)(C("UNNotificationRequest"),
+   S("requestWithIdentifier:content:trigger:"),ident,content,nil);
+  if(req)((void(*)(id,SEL,id,id))objc_msgSend)(center,
+   S("addNotificationRequest:withCompletionHandler:"),req,nil);
+ }@catch(id ex){} }
+// Foreground presentation: banner+list+sound+badge (16|8|2|1) for messages
+// we posted because that chat is not on screen; call already has alert+ring.
+- (void)userNotificationCenter:(id)center willPresentNotification:(id)note
+    withCompletionHandler:(void(^)(NSUInteger))handler{
+ id ident=note?M(M(note,"request"),"identifier"):nil;
+ BOOL isCall=ident&&((BOOL(*)(id,SEL,id))objc_msgSend)(STR(ident),S("hasPrefix:"),NS("zc-call-"));
+ if(handler)handler(isCall&&!_inBackground?(NSUInteger)1:(NSUInteger)27); }
+- (void)userNotificationCenter:(id)center didReceiveNotificationResponse:(id)resp
+    withCompletionHandler:(void(^)(void))handler{
+ id ident=resp?M(M(M(resp,"notification"),"request"),"identifier"):nil;
+ [self setBadge:0];
+ if(ident&&((BOOL(*)(id,SEL,id))objc_msgSend)(STR(ident),S("hasPrefix:"),NS("zc-call-"))){
+   if(!_incomingAlert)[self checkSignal]; }
+ else if(_token){ // open that chat if we can find it in cache, else Chats
+   id cid=nil;
+   if(ident&&((BOOL(*)(id,SEL,id))objc_msgSend)(STR(ident),S("hasPrefix:"),NS("zc-msg-")))
+     cid=((id(*)(id,SEL,NSUInteger))objc_msgSend)(STR(ident),S("substringFromIndex:"),(NSUInteger)7);
+   id cached=JSONPARSE(DEF(NS("zc_chats"))); BOOL opened=NO;
+   for(NSInteger i=0;cid&&i<COUNT(cached);i++){ id c=DICT(AT(cached,i)); if(!c)continue;
+     if(EQ(GETS(c,"id"),((const char*(*)(id,SEL))objc_msgSend)(cid,S("UTF8String")))){
+       id other=DICT(M1(c,"objectForKey:",NS("other")));
+       _conv=KEEP(M1(c,"objectForKey:",NS("id")));
+       _other=KEEP(STR(other?M1(other,"objectForKey:",NS("username")):nil));
+       [self room:STR(other?M1(other,"objectForKey:",NS("displayName")):nil)];
+       opened=YES; break; } }
+   if(!opened)[self home]; }
+ if(handler)handler(); }
+// New-message detection from the conversations scan: key = conv|ts|from|text.
+// First scan is a silent baseline (plus badge for anything newer than the
+// last time the app was active); later changes notify unless that exact
+// chat (or the chats list, foreground) is already on screen.
+- (void)detectNewMessages:(id)list{ if(!ISCLASS(list,"NSArray"))return;
+ if(!_seenLast)_seenLast=KEEP(M(C("NSMutableDictionary"),"dictionary"));
+ id myName=_me?GETS(_me,"username"):nil;
+ double lastActive=0; id la=DEF(NS("zc_last_active"));
+ if(ISCLASS(la,"NSNumber"))lastActive=((double(*)(id,SEL))objc_msgSend)(la,S("doubleValue"));
+ for(NSInteger i=0;i<COUNT(list);i++){ id c=DICT(AT(list,i)); if(!c)continue;
+  id cid=GETS(c,"id"); id last=DICT(M1(c,"objectForKey:",NS("last")));
+  if(!cid||!last)continue;
+  id from=GETS(last,"from"); id text=GETS(last,"text")?:NS("");
+  id ts=GETS(last,"ts")?:NS("0");
+  id key=((id(*)(id,SEL,id,...))objc_msgSend)(C("NSString"),S("stringWithFormat:"),
+   NS("%@|%@|%@|%@"),cid,ts,from?:NS(""),text);
+  id prev=M1(_seenLast,"objectForKey:",cid);
+  if(prev&&((BOOL(*)(id,SEL,id))objc_msgSend)(prev,S("isEqualToString:"),key))continue;
+  ((void(*)(id,SEL,id,id))objc_msgSend)(_seenLast,S("setObject:forKey:"),key,cid);
+  BOOL mine=myName&&from&&EQ(from,((const char*(*)(id,SEL))objc_msgSend)(myName,S("UTF8String")));
+  if(mine||!from)continue;
+  if(!_seenInit){ // baseline: badge only for messages since last active
+    double tsd=((double(*)(id,SEL))objc_msgSend)(ts,S("doubleValue"));
+    if(lastActive>0&&tsd>lastActive)[self setBadge:_badge+1];
+    continue; }
+  BOOL viewing=_screen==2&&_conv&&EQ(cid,((const char*(*)(id,SEL))objc_msgSend)(STR(_conv),S("UTF8String")));
+  BOOL listVisible=_screen==1&&!_inBackground;
+  if(viewing||listVisible)continue;
+  [self setBadge:_badge+1];
+  id other=DICT(M1(c,"objectForKey:",NS("other")));
+  id name=other?STR(M1(other,"objectForKey:",NS("displayName"))):from;
+  [self postNotif:((id(*)(id,SEL,id,...))objc_msgSend)(C("NSString"),S("stringWithFormat:"),NS("zc-msg-%@"),cid)
+    title:name body:text]; }
+ _seenInit=YES; }
 - (void)acceptCall{ _incomingAlert=NO; if(_incomingFrom)_other=KEEP(_incomingFrom);
  [self openCall:_incomingVideo answer:_incomingCallId]; }
 - (void)declineCall{ [self stopRing]; _incomingAlert=NO; if(!_incomingFrom)return;
@@ -623,6 +823,9 @@ static id _incomingFrom,_incomingCallId,_lastSignalKey;
  return data; }
 - (void)startRing:(BOOL)incoming{ [self stopRing];
  @try{ dlopen("/System/Library/Frameworks/AVFoundation.framework/AVFoundation",2);
+  id sess=M(C("AVAudioSession"),"sharedInstance");
+  if(sess){ ((BOOL(*)(id,SEL,id,void*))objc_msgSend)(sess,S("setCategory:error:"),NS("AVAudioSessionCategoryPlayback"),(void*)0);
+   ((BOOL(*)(id,SEL,BOOL,void*))objc_msgSend)(sess,S("setActive:error:"),YES,(void*)0); }
   id cls=C("AVAudioPlayer"); if(!cls)return;
   id player=((id(*)(id,SEL,id,void*))objc_msgSend)(M(cls,"alloc"),S("initWithData:error:"),[self ringWav:incoming],(void*)0);
   if(!player)return; _ringPlayer=KEEP(player);
@@ -677,7 +880,7 @@ static id _incomingFrom,_incomingCallId,_lastSignalKey;
   LABEL(overlay,R(20,44,b.size.width-140,44),title,20,YES,COLOR(1,1,1,1));
   BUTTON(overlay,R(b.size.width-110,44,90,44),NS("Close"),self,S("closeCall"),NO);
   M1(overlay,"addSubview:",web);
-  M1([self zcView],"addSubview:",overlay);
+  M1([self zcView],"addSubview:",overlay); POP(overlay);
   _callView=KEEP(overlay); _webView=KEEP(web);
   id url=M1(C("NSURL"),"URLWithString:",urlStr);
   if(!url){ M(overlay,"removeFromSuperview"); _callView=nil; _webView=nil;
