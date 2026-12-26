@@ -1,4 +1,4 @@
-// ZIconFix 1.1.0 DEEP FIX by taym / ZTR — icon cache rescue app (jailbreak deb).
+// ZIconFix 1.2.0 DEEP FIX by taym / ZTR — icon cache rescue app (jailbreak deb).
 // TrollTools iconcache broke TrollStore share/open + hold-app menu.
 // Big buttons: uicache -a, Refresh TrollStore registrations, Open TrollStore,
 // Respring (confirm), Open Sileo, status log. posix_spawn, guarded paths.
@@ -129,17 +129,62 @@ static BOOL containsCI(id str,const char*key){
   NSR r=((NSR(*)(id,SEL,id))objc_msgSend)(low,S("rangeOfString:"),NS(key));
   return r.loc!=(NSUInteger)-1;
 }
-// Find container apps (TrollStore-installed apps live here, NOT /Applications)
-static int findContainerApps(const char*nameKey,char out[][512],int maxOut){
+// Exact bundle-id matching: scan containers, read Info.plist CFBundleIdentifier,
+// compare EQUALITY (case-insensitive). No substring name matching (Stocks bug).
+static BOOL eqCI(id a,const char*b){
+  if(!a)return NO;
+  NSInteger r=((NSInteger(*)(id,SEL,id))objc_msgSend)(a,S("caseInsensitiveCompare:"),NS(b));
+  return r==0;
+}
+static id bundleIdOf(const char*appPath){
+  char plist[700]; snprintf(plist,sizeof(plist),"%s/Info.plist",appPath);
+  id info=((id(*)(id,SEL,id))objc_msgSend)(C("NSDictionary"),S("dictionaryWithContentsOfFile:"),NS(plist));
+  return info?M1(info,"objectForKey:",NS("CFBundleIdentifier")):nil;
+}
+// wanted bundle ids per label
+static const char* wantedId(const char*label){
+  if(!strstr(label,"x")){}
+  // label is key
+  struct {const char*k,*v;} map[]={
+    {"trollstore","com.opa334.trollstore"},
+    {"trollstorelite","com.opa334.trollstorelite"},
+    {"dopamine","com.opa334.Dopamine"},
+    {"trolltools","net.sourceloc.TrollTools"},
+    {"persistence","com.apple.stocks"},
+    {"sileo","org.coolstar.SileoStore"},
+  };
+  for(int i=0;i<6;i++){ // exact key equality via strcmp emulation
+    const char*a=label,*b=map[i].k; int eq=1;
+    while(*a&&*b){ if(*a!=*b){eq=0;break;} a++;b++; }
+    if(eq&&*a==*b)return map[i].v;
+  }
+  return label;
+}
+static int findContainerApps(const char*key,char out[][512],int maxOut){
+  const char*want=wantedId(key);
   int found=0; id dirs=dirList("/var/containers/Bundle/Application");
   for(NSInteger i=0;i<countOf(dirs)&&found<maxOut;i++){
     char base[512]; snprintf(base,sizeof(base),"/var/containers/Bundle/Application/%s",UTF(itemAt(dirs,i)));
     id subs=dirList(base);
     for(NSInteger j=0;j<countOf(subs)&&found<maxOut;j++){
       id nm=itemAt(subs,j);
-      if(containsCI(nm,".app")&&containsCI(nm,nameKey)){
-        snprintf(out[found],512,"%s/%s",base,UTF(nm)); found++;
-      }
+      if(!containsCI(nm,".app"))continue;
+      char full[512]; snprintf(full,sizeof(full),"%s/%s",base,UTF(nm));
+      id bid=bundleIdOf(full);
+      if(eqCI(bid,want)){ snprintf(out[found],512,"%s",full); found++; }
+    }
+  }
+  return found;
+}
+// system apps exact too
+static int findSystemApps(const char*key,char out[][512],int maxOut){
+  const char*want=wantedId(key); int found=0;
+  const char*roots[]={"/Applications","/var/jb/Applications"};
+  for(int r=0;r<2;r++){ id subs=dirList(roots[r]);
+    for(NSInteger j=0;j<countOf(subs)&&found<maxOut;j++){
+      id nm=itemAt(subs,j); if(!containsCI(nm,".app"))continue;
+      char full[512]; snprintf(full,sizeof(full),"%s/%s",roots[r],UTF(nm));
+      if(eqCI(bundleIdOf(full),want)){ snprintf(out[found],512,"%s",full); found++; }
     }
   }
   return found;
@@ -213,24 +258,26 @@ static void describeApp(id self,const char*label,const char*path){
       else{ [self bgLog:"TrollStore registration refreshed. Respring, then test Share > TrollStore."]; [self bgStatus:"TrollStore refreshed. Respring next."]; }
     }
   } else if(code[0]=='d'){ // DIAGNOSE deep
-    [self bgLog:"=== DIAGNOSE 1.1 ==="];
+    [self bgLog:"=== DIAGNOSE 1.2 ==="];
     snprintf(line,sizeof(line),"uid=%d (0=root, 501=mobile)",getuid()); [self bgLog:line];
     const char*tools[]={"uicache","trollstorehelper","lsregister","sbreload","killall","ldid","dpkg"};
     for(int i=0;i<7;i++){ const char*t=findTool(tools[i]);
       snprintf(line,sizeof(line),"tool %s: %s",tools[i],t?t:"MISSING"); [self bgLog:line]; }
-    const char*sysApps[]={"/Applications/TrollStore.app","/var/jb/Applications/TrollStore.app",
-      "/Applications/Dopamine.app","/var/jb/Applications/Dopamine.app",
-      "/Applications/TrollTools.app","/var/jb/Applications/TrollTools.app","/var/jb/Applications/Sileo.app"};
-    for(int i=0;i<7;i++) if(existsP(sysApps[i])) describeApp(self,"system-app",sysApps[i]);
-    const char*keys[]={"trollstore","dopamine","trolltools","persistence"};
-    for(int k=0;k<4;k++){ char found[6][512]; int n=findContainerApps(keys[k],found,6);
-      snprintf(line,sizeof(line),"container apps matching %s: %d",keys[k],n); [self bgLog:line];
-      for(int i=0;i<n;i++) describeApp(self,keys[k],found[i]); }
+    const char*keys[]={"trollstore","trollstorelite","dopamine","trolltools","persistence","sileo"};
+    for(int k=0;k<6;k++){
+      char sf[4][512]; int sn=findSystemApps(keys[k],sf,4);
+      char found[6][512]; int n=findContainerApps(keys[k],found,6);
+      snprintf(line,sizeof(line),"%s (%s): system=%d container=%d",keys[k],wantedId(keys[k]),sn,n); [self bgLog:line];
+      for(int i=0;i<sn;i++) describeApp(self,keys[k],sf[i]);
+      for(int i=0;i<n;i++) describeApp(self,keys[k],found[i]);
+      if(keys[k][0]=='p'&&n+sn>0)[self bgLog:"  persistence host = Stocks.app com.apple.stocks (normal TrollStore helper host, NOT TrollStore itself)"];
+    }
+    if(!findTool("trollstorehelper"))[self bgLog:"trollstorehelper MISSING -> real route: TrollStore Lite (Havoc) button > install in Sileo > Settings > Transfer TrollStore Apps + Refresh App Registrations. Helper binary not bundled (opa334 TrollStore code, install official)."];
     id prefs=dirList("/var/mobile/Library/Preferences"); int hits=0;
     for(NSInteger i=0;i<countOf(prefs);i++){ id nm=itemAt(prefs,i);
-      if(containsCI(nm,"trolltools")||containsCI(nm,"opa")||containsCI(nm,"carrier")){ hits++;
+      if(containsCI(nm,"trolltools")||containsCI(nm,"sourceloc")||containsCI(nm,".opa.")||containsCI(nm,"opa334")){ hits++; if(hits>10)continue;
         snprintf(line,sizeof(line),"leftover pref: %s",UTF(nm)); [self bgLog:line]; } }
-    snprintf(line,sizeof(line),"TrollTools/opa/carrier prefs: %d",hits); [self bgLog:line];
+    snprintf(line,sizeof(line),"TrollTools/opa prefs (only exact names, max 10 shown): %d",hits); [self bgLog:line];
     [self bgLog:existsP("/var/mobile/Library/ZIconFix-backup/IconState.plist")?
       "Layout backup EXISTS (Restore Layout button can bring icons back).":
       "No layout backup found."];
@@ -247,8 +294,8 @@ static void describeApp(id self,const char*label,const char*path){
       [self bgStatus:"Layout restored. Respring next."];
     }
 
-  } else if(code[0]=='f'){ // DEEP FIX 1.1 (no uicache -a, no layout wipe)
-    [self bgLog:"=== DEEP FIX 1.1 start (no icon relayout) ==="];
+  } else if(code[0]=='f'){ // DEEP FIX 1.2 (no uicache -a, no layout wipe)
+    [self bgLog:"=== DEEP FIX 1.2 start (no icon relayout) ==="];
     const char*uic=findTool("uicache");
     spawnTool("mkdir",(char*)"-p",(char*)"/var/mobile/Library/ZIconFix-backup",NULL);
     // 1 TrollTools prefs backup-move + opa/carrier restore
@@ -269,12 +316,14 @@ static void describeApp(id self,const char*label,const char*path){
     snprintf(line,sizeof(line),"  TrollTools prefs moved=%d, opa/carrier restored=%d",moved,restored); [self bgLog:line];
     // 2 fix exec perms on found apps
     [self bgLog:"[2/7] Fixing app exec permissions..."];
-    const char*keys[]={"trollstore","dopamine","trolltools","persistence"};
+    const char*keys[]={"trollstore","trollstorelite","dopamine","trolltools","persistence","sileo"};
     char allApps[24][512]; int na=0;
-    const char*sysApps[]={"/Applications/TrollStore.app","/var/jb/Applications/TrollStore.app","/var/jb/Applications/Sileo.app","/var/jb/Applications/ZIconFix.app"};
-    for(int i=0;i<4;i++) if(existsP(sysApps[i])&&na<24){ snprintf(allApps[na],512,"%s",sysApps[i]); na++; }
-    for(int k=0;k<4;k++){ char found[6][512]; int n=findContainerApps(keys[k],found,6);
+    for(int k=0;k<6;k++){
+      char sf[4][512]; int sn=findSystemApps(keys[k],sf,4);
+      for(int i=0;i<sn&&na<24;i++){ snprintf(allApps[na],512,"%s",sf[i]); na++; }
+      char found[6][512]; int n=findContainerApps(keys[k],found,6);
       for(int i=0;i<n&&na<24;i++){ snprintf(allApps[na],512,"%s",found[i]); na++; } }
+    if(existsP("/var/jb/Applications/ZIconFix.app")&&na<24){ snprintf(allApps[na],512,"/var/jb/Applications/ZIconFix.app"); na++; }
     snprintf(line,sizeof(line),"  apps found to repair: %d",na); [self bgLog:line];
     for(int i=0;i<na;i++){
       char plist[600]; snprintf(plist,sizeof(plist),"%s/Info.plist",allApps[i]);
@@ -297,7 +346,7 @@ static void describeApp(id self,const char*label,const char*path){
       snprintf(line,sizeof(line),"  trollstorehelper refresh exit %d",rc); [self bgLog:line];
       if(out&&((NSInteger(*)(id,SEL))objc_msgSend)(out,S("length"))>0)
         ((void(*)(id,SEL,SEL,id,BOOL))objc_msgSend)((id)self,S("performSelectorOnMainThread:withObject:waitUntilDone:"),S("uiLog:"),out,NO);
-    } else [self bgLog:"  trollstorehelper MISSING: install TrollStore Lite from Havoc (button below), it re-registers apps under jailbreak."];
+    } else [self bgLog:"  trollstorehelper MISSING (not bundled, opa334 official code): tap TrollStore Lite (Havoc) button > Sileo install > open Lite > Settings > Transfer TrollStore Apps > Refresh App Registrations > Respring. That is the real re-register."];
     // 4 targeted uicache -p each app (NOT -a)
     [self bgLog:"[4/7] Targeted registration uicache -p (no relayout)..."];
     if(uic){ for(int i=0;i<na;i++){ char *argv[]={(char*)uic,(char*)"-p",allApps[i],NULL}; id out=nil;
@@ -374,7 +423,7 @@ static void describeApp(id self,const char*label,const char*path){
 
 - (void)diagTap:(id)b{ setStatus(NS("Diagnosing...")); [self startJob:"d"]; }
 - (void)layoutTap:(id)b{ setStatus(NS("Restoring layout...")); [self startJob:"l"]; }
-- (void)liteTap:(id)b{ logLine(NS("Opening Havoc TrollStore Lite (install in Sileo, transfer TrollStore apps, Refresh App Registrations)...")); [self openURL:"https://havoc.app/package/trollstorelite"]; }
+- (void)liteTap:(id)b{ logLine(NS("TrollStore Lite steps: 1 Sileo add source https://havoc.app 2 search TrollStore Lite by opa334 install 3 open Lite Settings 4 Transfer TrollStore Apps 5 Refresh App Registrations 6 Respring. Opening Havoc page...")); [self openURL:"https://havoc.app/package/trollstorelite"]; }
 - (void)dopaTap:(id)b{ logLine(NS("Dopamine cert cannot be un-revoked. Download Dopamine IPA, install via TrollStore/TrollStore Lite permanent.")); [self openURL:"https://github.com/opa334/Dopamine/releases/download/3.0.13/Dopamine.ipa"]; }
 - (void)jbTap:(id)b{ logLine(NS("Opening jailbreaks.app fallback signed Dopamine (cert may die again)...")); [self openURL:"https://jailbreaks.app"]; }
 - (void)shareTap:(id)b{
@@ -429,7 +478,7 @@ static void describeApp(id self,const char*label,const char*path){
   SET(title,"setText:",NS("ZIconFix")); SET(title,"setFont:",FONT(34,YES));
   SET(title,"setTextColor:",SYSCOL("labelColor")); ADD(_content,title);
   id sub=NEW("UILabel",R(20,96,W-40,44));
-  SET(sub,"setText:",NS("DEEP FIX 1.1 by taym / ZTR. Diagnose first, DEEP FIX re-registers TrollStore apps, no relayout."));
+  SET(sub,"setText:",NS("DEEP FIX 1.2 by taym / ZTR. Diagnose first, DEEP FIX re-registers TrollStore apps, no relayout."));
   SET(sub,"setFont:",FONT(15,NO)); SET(sub,"setTextColor:",SYSCOL("secondaryLabelColor"));
   SETI(sub,"setNumberOfLines:",2); ADD(_content,sub);
   _status=KEEP(NEW("UILabel",R(20,142,W-40,24)));
@@ -456,7 +505,7 @@ static void describeApp(id self,const char*label,const char*path){
   SET(_log,"setTextColor:",SYSCOL("labelColor")); SET(_log,"setFont:",FONT(13,NO));
   SETB(_log,"setEditable:",NO); ROUND(_log,12); ADD(_content,_log);
   char line[256];
-  snprintf(line,sizeof(line),"ZIconFix 1.1.0 DEEP FIX ready. uid=%d. Diagnose first bro.",getuid()); logLine(NS(line));
+  snprintf(line,sizeof(line),"ZIconFix 1.2.0 DEEP FIX ready. uid=%d. Diagnose first bro.",getuid()); logLine(NS(line));
   const char*paths[]={"/var/jb/usr/bin/uicache","/usr/bin/uicache"};
   const char*uic=firstExisting(paths,2);
   logLine(uic?NS("uicache found. Diagnose, then DEEP FIX. Do NOT reboot.")
